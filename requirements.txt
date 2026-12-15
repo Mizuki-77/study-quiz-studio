@@ -1,0 +1,3 @@
+# Optional: the app runs with Python 3.10+ standard library only.
+# Installing Pillow enables photo EXIF auto-rotation, JPEG compression, and 90-degree rotation.
+Pillow>=10.0.0

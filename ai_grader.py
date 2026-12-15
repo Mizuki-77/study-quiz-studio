@@ -1,0 +1,913 @@
+# -*- coding: utf-8 -*-
+"""Multimodal Vision LLM auto-grader, local fallback grader, and Obsidian review exporter."""
+
+from __future__ import annotations
+
+import base64
+import datetime as _dt
+import json
+import os
+import re
+import ssl
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any
+
+PROVIDER_PRESETS: dict[str, dict[str, Any]] = {
+    "dashscope": {
+        "id": "dashscope",
+        "name": "通义千问 DashScope（阿里云百炼）",
+        "protocol": "openai_compatible",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "default_model": "qwen-vl-max",
+        "suggested_models": ["qwen-vl-max", "qwen2.5-vl-72b-instruct", "qwen-vl-plus"],
+        "default_proxy_mode": "direct",
+        "default_proxy_url": "",
+        "tip": "国内直连免代理，中文手写识别很稳",
+    },
+    "gemini": {
+        "id": "gemini",
+        "name": "Google Gemini API（AI Studio）",
+        "protocol": "gemini_native",
+        "base_url": "https://generativelanguage.googleapis.com",
+        "default_model": "gemini-3.5-flash-lite",
+        "suggested_models": ["gemini-3.5-flash-lite", "gemini-2.5-pro", "gemini-2.5-flash"],
+        "default_proxy_mode": "system",
+        "default_proxy_url": "http://127.0.0.1:7890",
+        "tip": "海外接口建议开启系统代理，或手动填入本机代理端口（如 127.0.0.1:7890 / 10808），多模态看图强且便宜",
+    },
+    "siliconflow": {
+        "id": "siliconflow",
+        "name": "硅基流动 SiliconFlow",
+        "protocol": "openai_compatible",
+        "base_url": "https://api.siliconflow.cn/v1",
+        "default_model": "Qwen/Qwen2.5-VL-72B-Instruct",
+        "suggested_models": ["Qwen/Qwen2.5-VL-72B-Instruct", "Qwen/Qwen2.5-VL-32B-Instruct"],
+        "default_proxy_mode": "direct",
+        "default_proxy_url": "",
+        "tip": "国内直连免代理，支持多种开源视觉模型",
+    },
+    "zhipu": {
+        "id": "zhipu",
+        "name": "智谱 GLM（BigModel）",
+        "protocol": "openai_compatible",
+        "base_url": "https://open.bigmodel.cn/api/paas/v4",
+        "default_model": "glm-4v-plus",
+        "suggested_models": ["glm-4v-plus", "glm-4v-flash"],
+        "default_proxy_mode": "direct",
+        "default_proxy_url": "",
+        "tip": "国内直连免代理，glm-4v-flash 性价比高",
+    },
+    "openai_custom": {
+        "id": "openai_custom",
+        "name": "OpenAI / OpenRouter / 自定义兼容",
+        "protocol": "openai_compatible",
+        "base_url": "https://api.openai.com/v1",
+        "default_model": "gpt-4o",
+        "suggested_models": ["gpt-4o", "gpt-4o-mini", "google/gemini-2.5-flash"],
+        "default_proxy_mode": "system",
+        "default_proxy_url": "http://127.0.0.1:7890",
+        "tip": "任意支持视觉输入的 OpenAI 兼容接口或中转站",
+    },
+}
+
+DEFAULT_CONFIG: dict[str, Any] = {
+    "provider": "dashscope",
+    "protocol": "openai_compatible",
+    "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "model": "qwen-vl-max",
+    "api_key": "",
+    "proxy_mode": "direct",  # direct | custom | system
+    "proxy_url": "http://127.0.0.1:7890",
+}
+
+
+def mask_api_key(key: str) -> str:
+    k = (key or "").strip()
+    if not k:
+        return ""
+    if len(k) <= 8:
+        return "*" * len(k)
+    return f"{k[:4]}****{k[-4:]}"
+
+
+def _scrub_secret(msg: str, secret: str) -> str:
+    out = str(msg or "")
+    if secret and len(secret) >= 4:
+        out = out.replace(secret, "***")
+    out = re.sub(r"key=[^&\s\"']+", "key=***", out)
+    return out
+
+
+def _build_opener(config: dict[str, Any]) -> urllib.request.OpenerDirector:
+    mode = (config.get("proxy_mode") or "direct").strip().lower()
+    proxy_url = (config.get("proxy_url") or "").strip()
+    ctx = ssl.create_default_context()
+    https_handler = urllib.request.HTTPSHandler(context=ctx)
+    if mode == "direct":
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}), https_handler)
+    if mode == "custom" and proxy_url:
+        if "://" not in proxy_url:
+            proxy_url = "http://" + proxy_url
+        return urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url}),
+            https_handler,
+        )
+    return urllib.request.build_opener(https_handler)
+
+
+def _http_post_json(
+    url: str,
+    payload: dict[str, Any],
+    headers: dict[str, str],
+    config: dict[str, Any],
+    timeout: int = 90,
+) -> dict[str, Any]:
+    api_key = (config.get("api_key") or "").strip()
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req_headers = {"Content-Type": "application/json", **headers}
+    opener = _build_opener(config)
+
+    last_err = ""
+    for attempt in range(2):
+        req = urllib.request.Request(url, data=data, headers=req_headers, method="POST")
+        try:
+            with opener.open(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8", errors="replace")
+                try:
+                    return json.loads(raw)
+                except json.JSONDecodeError as exc:
+                    raise RuntimeError(f"模型返回了非 JSON 内容：{raw[:240]}") from exc
+        except urllib.error.HTTPError as exc:
+            err_body = ""
+            try:
+                err_body = exc.read().decode("utf-8", errors="replace")[:320]
+            except Exception:
+                pass
+            code = exc.code
+            if code in (429, 503) and attempt == 0:
+                time.sleep(2.0)
+                continue
+            if code in (401, 403):
+                raise RuntimeError(f"鉴权失败 (HTTP {code})：请检查 API Key 是否正确或已过期。{_scrub_secret(err_body, api_key)}") from exc
+            if code == 404:
+                raise RuntimeError(f"接口或模型不存在 (HTTP 404)：请检查 Base URL 与模型名称。{_scrub_secret(err_body, api_key)}") from exc
+            raise RuntimeError(f"模型接口报错 (HTTP {code})：{_scrub_secret(err_body, api_key)}") from exc
+        except urllib.error.URLError as exc:
+            reason = _scrub_secret(str(exc.reason), api_key)
+            if (config.get("proxy_mode") or "") == "custom":
+                last_err = f"无法连接代理或接口（请确认代理 {config.get('proxy_url')} 已开启）：{reason}"
+            else:
+                last_err = f"网络连接失败（若是海外接口请开启系统代理或本机代理，如 127.0.0.1:7890 / 10808）：{reason}"
+            if attempt == 0:
+                time.sleep(1.0)
+                continue
+            raise RuntimeError(last_err) from exc
+        except TimeoutError as exc:
+            raise RuntimeError(f"请求超时（>{timeout}s），请稍后重试或检查网络/代理") from exc
+    raise RuntimeError(last_err or "请求失败")
+
+
+def _detect_mime(path: str, raw: bytes) -> str:
+    if raw.startswith(b"\x89PNG"):
+        return "image/png"
+    if raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+        return "image/webp"
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".png":
+        return "image/png"
+    if ext == ".webp":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def _call_llm(
+    system_prompt: str,
+    user_text: str,
+    image_paths: list[str],
+    config: dict[str, Any],
+    expect_json: bool = False,
+    timeout: int = 90,
+) -> str:
+    api_key = (config.get("api_key") or "").strip()
+    if not api_key:
+        raise RuntimeError("尚未配置 API Key")
+    protocol = (config.get("protocol") or "openai_compatible").strip().lower()
+    base_url = (config.get("base_url") or "").strip().rstrip("/")
+    model = (config.get("model") or "").strip()
+    if not base_url or not model:
+        raise RuntimeError("请填写完整的 Base URL 和模型名称")
+
+    encoded_images: list[tuple[str, str]] = []
+    for p in image_paths[:6]:
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                raw = f.read()
+            mime = _detect_mime(p, raw)
+            b64 = base64.b64encode(raw).decode("ascii")
+            encoded_images.append((mime, b64))
+
+    if protocol == "gemini_native":
+        model_id = model[7:] if model.startswith("models/") else model
+        url = f"{base_url}/v1beta/models/{urllib.parse.quote(model_id, safe='')}:generateContent?key={urllib.parse.quote(api_key, safe='')}"
+        parts: list[dict[str, Any]] = [{"text": user_text}]
+        for mime, b64 in encoded_images:
+            parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+        payload: dict[str, Any] = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": {"temperature": 0.2},
+        }
+        if expect_json:
+            payload["generationConfig"]["responseMimeType"] = "application/json"
+        resp = _http_post_json(url, payload, {}, config, timeout=timeout)
+        cands = resp.get("candidates") or []
+        if not cands:
+            raise RuntimeError(f"Gemini 未返回有效内容：{json.dumps(resp, ensure_ascii=False)[:240]}")
+        out_parts = (cands[0].get("content") or {}).get("parts") or []
+        text = "".join(str(p.get("text") or "") for p in out_parts).strip()
+        if not text:
+            raise RuntimeError("Gemini 返回内容为空")
+        return text
+
+    # OpenAI-compatible protocol
+    if base_url.endswith("/chat/completions"):
+        url = base_url
+    else:
+        url = f"{base_url}/chat/completions"
+
+    if encoded_images:
+        user_content: Any = [{"type": "text", "text": user_text}]
+        for mime, b64 in encoded_images:
+            user_content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime};base64,{b64}"},
+                }
+            )
+    else:
+        user_content = user_text
+
+    payload = {
+        "model": model,
+        "temperature": 0.2,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_content},
+        ],
+    }
+    headers = {"Authorization": f"Bearer {api_key}"}
+    resp = _http_post_json(url, payload, headers, config, timeout=timeout)
+    choices = resp.get("choices") or []
+    if not choices:
+        raise RuntimeError(f"模型未返回有效 choices：{json.dumps(resp, ensure_ascii=False)[:240]}")
+    msg = choices[0].get("message") or {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        text = "".join(str(part.get("text") or "") for part in content if isinstance(part, dict)).strip()
+    else:
+        text = str(content or "").strip()
+    if not text:
+        raise RuntimeError("模型返回内容为空")
+    return text
+
+
+def _extract_json_object(raw_text: str) -> dict[str, Any]:
+    s = raw_text.strip()
+    # Strip markdown fences
+    m_fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", s, flags=re.S)
+    if m_fence:
+        s = m_fence.group(1).strip()
+    try:
+        obj = json.loads(s)
+        if isinstance(obj, dict):
+            return obj
+    except json.JSONDecodeError:
+        pass
+    start = s.find("{")
+    end = s.rfind("}")
+    if start != -1 and end > start:
+        obj = json.loads(s[start : end + 1])
+        if isinstance(obj, dict):
+            return obj
+    raise ValueError(f"无法从模型输出解析 JSON：{raw_text[:200]}")
+
+
+def test_ai_connection(config: dict[str, Any]) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        reply = _call_llm(
+            system_prompt="你是一个连通性测试助手。",
+            user_text="只回复 OK 两个字母，不要解释。",
+            image_paths=[],
+            config=config,
+            expect_json=False,
+            timeout=25,
+        )
+        ms = int((time.perf_counter() - t0) * 1000)
+        return {"ok": True, "latency_ms": ms, "reply": reply[:80], "error": ""}
+    except Exception as exc:
+        ms = int((time.perf_counter() - t0) * 1000)
+        return {"ok": False, "latency_ms": ms, "reply": "", "error": str(exc)}
+
+
+# ------------------------- Objective Grading -------------------------
+
+def _norm_fill(s: str) -> str:
+    s = s.strip().lower()
+    s = re.sub(r"[\s,，。.;；:：!！?？'\"“”‘’()（）\-_]+", "", s)
+    return s
+
+
+def grade_objective_question(q: dict[str, Any], user_answer: Any) -> dict[str, Any]:
+    qtype = q.get("type", "single")
+    max_score = float(q.get("score", 1))
+    correct_ans = [str(x).strip().upper() for x in (q.get("answer") or [])]
+
+    if qtype == "fill":
+        ua = str(user_answer or "").strip()
+        acceptable = q.get("acceptable_answers") or q.get("answer") or []
+        if not ua:
+            return {
+                "qid": q["id"],
+                "kind": "objective",
+                "type": qtype,
+                "earned": 0,
+                "max_score": max_score,
+                "correct": False,
+                "status": "unanswered",
+                "user_answer": "",
+                "correct_answer": acceptable,
+                "explanation": q.get("explanation", ""),
+                "wrong_reason": "未作答",
+                "how_to_fix": f"记住标准答案：{' / '.join(acceptable)}",
+            }
+        ok = any(_norm_fill(ua) == _norm_fill(str(a)) for a in acceptable)
+        return {
+            "qid": q["id"],
+            "kind": "objective",
+            "type": qtype,
+            "earned": max_score if ok else 0,
+            "max_score": max_score,
+            "correct": ok,
+            "status": "correct" if ok else "wrong",
+            "user_answer": ua,
+            "correct_answer": acceptable,
+            "explanation": q.get("explanation", ""),
+            "wrong_reason": "" if ok else f"填写为「{ua}」，与标准答案不符",
+            "how_to_fix": "" if ok else f"改为：{' / '.join(acceptable)}",
+        }
+
+    # single / multi / true_false
+    if isinstance(user_answer, list):
+        ua_list = sorted({str(x).strip().upper() for x in user_answer if str(x).strip()})
+    elif isinstance(user_answer, str) and user_answer.strip():
+        ua_list = sorted({user_answer.strip().upper()})
+    else:
+        ua_list = []
+
+    sorted_correct = sorted(set(correct_ans))
+    if not ua_list:
+        return {
+            "qid": q["id"],
+            "kind": "objective",
+            "type": qtype,
+            "earned": 0,
+            "max_score": max_score,
+            "correct": False,
+            "status": "unanswered",
+            "user_answer": [],
+            "correct_answer": sorted_correct,
+            "explanation": q.get("explanation", ""),
+            "wrong_reason": "未作答",
+            "how_to_fix": f"正确答案是 {''.join(sorted_correct)}",
+        }
+
+    ok = ua_list == sorted_correct
+    if ok:
+        wrong_reason = ""
+        how_to_fix = ""
+    else:
+        if qtype == "multi":
+            missing = [x for x in sorted_correct if x not in ua_list]
+            extra = [x for x in ua_list if x not in sorted_correct]
+            parts = []
+            if missing:
+                parts.append(f"漏选 {''.join(missing)}")
+            if extra:
+                parts.append(f"误选 {''.join(extra)}")
+            wrong_reason = "、".join(parts) or "选项不匹配"
+        else:
+            wrong_reason = f"误选 {''.join(ua_list)}（应为 {''.join(sorted_correct)}）"
+        exp = q.get("explanation", "")
+        how_to_fix = f"改选 {''.join(sorted_correct)}" + (f"：{exp[:72]}" if exp else "")
+
+    return {
+        "qid": q["id"],
+        "kind": "objective",
+        "type": qtype,
+        "earned": max_score if ok else 0,
+        "max_score": max_score,
+        "correct": ok,
+        "status": "correct" if ok else "wrong",
+        "user_answer": ua_list,
+        "correct_answer": sorted_correct,
+        "explanation": q.get("explanation", ""),
+        "wrong_reason": wrong_reason,
+        "how_to_fix": how_to_fix,
+    }
+
+
+# ------------------------- Subjective Grading -------------------------
+
+def _extract_key_tokens(text: str) -> list[str]:
+    # Extract Chinese chunks (>=2 chars), years/numbers, and English words
+    tokens = re.findall(r"[\u4e00-\u9fff]{2,}|[a-zA-Z]{3,}|\d{4}", text)
+    stop = {"观点", "错误", "正确", "指出", "说明", "阐明", "明确", "总结", "结合", "时期", "提出", "建立", "确立"}
+    out = []
+    for t in tokens:
+        if t in stop:
+            continue
+        if len(t) > 6 and re.fullmatch(r"[\u4e00-\u9fff]+", t):
+            for i in range(0, len(t) - 2, 2):
+                out.append(t[i : i + 3])
+        else:
+            out.append(t.lower())
+    return list(dict.fromkeys(out))
+
+
+def local_fallback_grade_subjective(
+    q: dict[str, Any],
+    text_answer: str,
+    photo_files: list[str],
+    reason_note: str = "",
+) -> dict[str, Any]:
+    max_score = float(q.get("score", 10))
+    rubric = q.get("rubric") or []
+    clean_text = (text_answer or "").strip().lower()
+
+    breakdown: list[dict[str, Any]] = []
+    earned_sum = 0.0
+    for item in rubric:
+        pt = str(item.get("point") or "")
+        pt_max = float(item.get("score", 0))
+        if not clean_text:
+            earned = 0.0
+            comment = "仅上传了照片，未配置大模型 API 暂无法识别手写图" if photo_files else "未作答"
+        else:
+            kws = _extract_key_tokens(pt)
+            hits = sum(1 for kw in kws if kw in clean_text)
+            ratio = (hits / max(len(kws), 1)) if kws else 0.0
+            if ratio >= 0.45:
+                earned = pt_max
+                comment = "本地关键词初评：命中较多核心表述（建议配 API 精批）"
+            elif ratio >= 0.2:
+                earned = round(pt_max * 0.5, 1)
+                comment = "本地关键词初评：命中部分表述，可对照参考答案核对"
+            else:
+                earned = 0.0
+                comment = "本地关键词初评：未检出明显关键词"
+        earned_sum += earned
+        breakdown.append({"point": pt, "earned": earned, "max": pt_max, "comment": comment})
+
+    if not rubric and clean_text:
+        earned_sum = round(max_score * 0.5, 1)
+    earned_sum = round(min(max_score, earned_sum), 1)
+    if earned_sum.is_integer():
+        earned_sum = int(earned_sum)
+
+    note = reason_note or (
+        "尚未配置大模型 API Key：当前大题为本地关键词初评（无法识别手写照片）。在右上角「AI设置」填入 API Key 后，点「重新 AI 批改」即可全自动看图打分。"
+    )
+    status = "correct" if earned_sum >= max_score * 0.85 else "partial" if earned_sum > 0 else "wrong"
+    return {
+        "qid": q["id"],
+        "kind": "subjective",
+        "type": "subjective",
+        "subtype": q.get("subtype") or "大题",
+        "earned": earned_sum,
+        "max_score": max_score,
+        "correct": earned_sum >= max_score * 0.85,
+        "status": status,
+        "graded_by": "local_fallback",
+        "ai_error": reason_note,
+        "user_text": text_answer,
+        "photos": photo_files,
+        "ocr_text": "",
+        "rubric_breakdown": breakdown,
+        "strengths": [],
+        "issues": [note],
+        "detailed_feedback": note,
+        "reference_answer": q.get("reference_answer", ""),
+        "wrong_reason": "待配置 AI 精批或对照采分点补全漏点",
+        "how_to_fix": "对照下方采分点与参考答案查漏补缺",
+    }
+
+
+def grade_subjective_question(
+    q: dict[str, Any],
+    text_answer: str,
+    photo_files: list[str],
+    uploads_dir: str,
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    max_score = float(q.get("score", 10))
+    rubric = q.get("rubric") or []
+
+    # Blank submission
+    if not (text_answer or "").strip() and not photo_files:
+        breakdown = [
+            {"point": str(r.get("point") or ""), "earned": 0, "max": r.get("score", 0), "comment": "未作答"}
+            for r in rubric
+        ]
+        return {
+            "qid": q["id"],
+            "kind": "subjective",
+            "type": "subjective",
+            "subtype": q.get("subtype") or "大题",
+            "earned": 0,
+            "max_score": max_score,
+            "correct": False,
+            "status": "unanswered",
+            "graded_by": "auto_blank",
+            "ai_error": "",
+            "user_text": "",
+            "photos": [],
+            "ocr_text": "",
+            "rubric_breakdown": breakdown,
+            "strengths": [],
+            "issues": ["本题未作答"],
+            "detailed_feedback": "本题留空未作答，建议对照参考答案与采分点先理清答题框架。",
+            "reference_answer": q.get("reference_answer", ""),
+            "wrong_reason": "未作答",
+            "how_to_fix": "先背熟该题核心采分点与三段式答题骨架",
+        }
+
+    api_key = (config.get("api_key") or "").strip()
+    if not api_key:
+        return local_fallback_grade_subjective(q, text_answer, photo_files)
+
+    image_paths = [os.path.join(uploads_dir, os.path.basename(fn)) for fn in photo_files if fn]
+    rubric_lines = "\n".join(
+        f"- [{r.get('score', 0)}分] {r.get('point', '')}" for r in rubric
+    ) or f"（无细分采分点，按满分 {max_score} 分结合参考答案综合给分）"
+
+    system_prompt = (
+        "你是严谨、直爽、不啰嗦的高校课程阅卷老师。请严格依据题目、采分点与参考答案批改学生作答（含敲字和/或手写照片）。\n"
+        "硬性规则：\n"
+        "1. 若学生上传了手写照片，先逐字忠实转写到 ocr_text 字段；遇到确实模糊或潦草辨认不出的字词，必须标为 [看不清] 并如实提示，绝不因为看不清就直接乱扣分或胡乱脑补。\n"
+        "2. 逐条对照采分点打分，每条 earned 不得超过 max，总分 score 必须在 [0, max_score] 之间，保留 0.5 分粒度。\n"
+        "3. 指出错处必须定位到具体表述或漏掉的硬史实/公式/论点，不要说空话套话。\n"
+        "4. 只输出严格合法的 JSON 对象，不要输出任何额外解释文字。"
+    )
+
+    user_prompt = (
+        f"【题型】{q.get('subtype') or '大题'}（满分 {max_score} 分）\n"
+        f"【题干】\n{q.get('stem', '')}\n\n"
+        f"【采分点】\n{rubric_lines}\n\n"
+        f"【参考答案】\n{q.get('reference_answer', '（无）')}\n\n"
+        f"【学生敲字作答】\n{(text_answer or '').strip() or '（无文字输入，请查看附图）'}\n"
+        f"【学生附带手写照片数】{len(image_paths)} 张\n\n"
+        "请返回严格 JSON：\n"
+        "{\n"
+        '  "ocr_text": "手写图识别原文（无图片时为空字符串）",\n'
+        f'  "score": 0.0,\n'
+        '  "verdict": "correct | partial | wrong | unreadable",\n'
+        '  "rubric_breakdown": [{"point": "采分点内容", "earned": 0.0, "max": 0.0, "comment": "简短评语"}],\n'
+        '  "strengths": ["答对的亮点1"],\n'
+        '  "issues": ["具体漏点或错处1"],\n'
+        '  "detailed_feedback": "2-4句精炼批改与提分建议",\n'
+        '  "wrong_reason": "一句话概括失分原因（满分则留空）",\n'
+        '  "how_to_fix": "一句话说明怎么改能拿满分（满分则留空）"\n'
+        "}"
+    )
+
+    try:
+        raw = _call_llm(
+            system_prompt=system_prompt,
+            user_text=user_prompt,
+            image_paths=image_paths,
+            config=config,
+            expect_json=True,
+            timeout=95,
+        )
+        parsed = _extract_json_object(raw)
+
+        score_val = float(parsed.get("score", 0))
+        score_val = max(0.0, min(max_score, round(score_val * 2) / 2))
+        if score_val.is_integer():
+            score_val = int(score_val)
+
+        rb_raw = parsed.get("rubric_breakdown")
+        breakdown: list[dict[str, Any]] = []
+        if isinstance(rb_raw, list) and rb_raw:
+            for item in rb_raw:
+                if not isinstance(item, dict):
+                    continue
+                pt_max = float(item.get("max", 0))
+                pt_earned = max(0.0, min(pt_max if pt_max > 0 else max_score, float(item.get("earned", 0))))
+                breakdown.append(
+                    {
+                        "point": str(item.get("point") or ""),
+                        "earned": int(pt_earned) if pt_earned.is_integer() else round(pt_earned, 1),
+                        "max": int(pt_max) if pt_max.is_integer() else round(pt_max, 1),
+                        "comment": str(item.get("comment") or ""),
+                    }
+                )
+
+        verdict = str(parsed.get("verdict") or "").strip().lower()
+        if verdict not in ("correct", "partial", "wrong", "unreadable"):
+            verdict = "correct" if score_val >= max_score * 0.85 else "partial" if score_val > 0 else "wrong"
+
+        return {
+            "qid": q["id"],
+            "kind": "subjective",
+            "type": "subjective",
+            "subtype": q.get("subtype") or "大题",
+            "earned": score_val,
+            "max_score": max_score,
+            "correct": score_val >= max_score * 0.85,
+            "status": verdict,
+            "graded_by": f"ai:{config.get('model', '')}",
+            "ai_error": "",
+            "user_text": text_answer,
+            "photos": photo_files,
+            "ocr_text": str(parsed.get("ocr_text") or "").strip(),
+            "rubric_breakdown": breakdown,
+            "strengths": [str(x) for x in (parsed.get("strengths") or []) if str(x).strip()],
+            "issues": [str(x) for x in (parsed.get("issues") or []) if str(x).strip()],
+            "detailed_feedback": str(parsed.get("detailed_feedback") or "").strip(),
+            "reference_answer": q.get("reference_answer", ""),
+            "wrong_reason": str(parsed.get("wrong_reason") or "").strip(),
+            "how_to_fix": str(parsed.get("how_to_fix") or "").strip(),
+        }
+    except Exception as exc:
+        fb = local_fallback_grade_subjective(q, text_answer, photo_files, reason_note=f"AI 批改失败：{exc}")
+        fb["graded_by"] = "ai_error"
+        return fb
+
+
+# ------------------------- Summary & Obsidian Export -------------------------
+
+def compute_attempt_stats(quiz: dict[str, Any], graded_items: list[dict[str, Any]]) -> dict[str, Any]:
+    q_map = {q["id"]: q for q in quiz.get("questions", [])}
+    total_earned = 0.0
+    total_max = 0.0
+    obj_earned = 0.0
+    obj_max = 0.0
+    subj_earned = 0.0
+    subj_max = 0.0
+
+    sec_acc: dict[str, dict[str, float]] = {}
+    tag_acc: dict[str, dict[str, float]] = {}
+    wrong_four: list[dict[str, Any]] = []
+
+    for item in graded_items:
+        q = q_map.get(item["qid"], {})
+        e = float(item.get("earned", 0))
+        m = float(item.get("max_score", q.get("score", 0)))
+        total_earned += e
+        total_max += m
+        if item.get("kind") == "objective":
+            obj_earned += e
+            obj_max += m
+        else:
+            subj_earned += e
+            subj_max += m
+
+        sec = q.get("section") or ("选择题" if item.get("kind") == "objective" else "大题")
+        if sec not in sec_acc:
+            sec_acc[sec] = {"earned": 0.0, "max": 0.0, "count": 0, "full": 0}
+        sec_acc[sec]["earned"] += e
+        sec_acc[sec]["max"] += m
+        sec_acc[sec]["count"] += 1
+        if e >= m and m > 0:
+            sec_acc[sec]["full"] += 1
+
+        for tag in q.get("tags") or []:
+            if tag not in tag_acc:
+                tag_acc[tag] = {"earned": 0.0, "max": 0.0, "missed": 0.0, "count": 0}
+            tag_acc[tag]["earned"] += e
+            tag_acc[tag]["max"] += m
+            tag_acc[tag]["missed"] += max(0.0, m - e)
+            tag_acc[tag]["count"] += 1
+
+        if e < m:
+            stem_short = re.sub(r"\s+", " ", q.get("stem", "")).strip()
+            if len(stem_short) > 46:
+                stem_short = stem_short[:46] + "…"
+            wrong_four.append(
+                {
+                    "qid": item["qid"],
+                    "section": sec,
+                    "stem_short": stem_short,
+                    "score_text": f"{_fmt_num(e)}/{_fmt_num(m)}",
+                    "how_wrong": item.get("wrong_reason") or ("未作答" if item.get("status") == "unanswered" else "要点不全或答错"),
+                    "how_to_fix": item.get("how_to_fix") or (item.get("explanation", "")[:68] if item.get("kind") == "objective" else "补全漏掉的采分点"),
+                    "reason": "、".join(q.get("tags") or [sec]),
+                }
+            )
+
+    section_stats = [
+        {
+            "section": sec,
+            "earned": _fmt_num(v["earned"]),
+            "max": _fmt_num(v["max"]),
+            "count": int(v["count"]),
+            "full": int(v["full"]),
+            "pct": round(v["earned"] / v["max"] * 100, 1) if v["max"] > 0 else 0.0,
+        }
+        for sec, v in sec_acc.items()
+    ]
+
+    weak_tags = [
+        {
+            "tag": t,
+            "earned": _fmt_num(v["earned"]),
+            "max": _fmt_num(v["max"]),
+            "missed": _fmt_num(v["missed"]),
+            "pct": round(v["earned"] / v["max"] * 100, 1) if v["max"] > 0 else 0.0,
+        }
+        for t, v in tag_acc.items()
+        if v["missed"] > 0
+    ]
+    weak_tags.sort(key=lambda x: (-float(x["missed"]), float(x["pct"])))
+
+    return {
+        "total_earned": _fmt_num(total_earned),
+        "total_max": _fmt_num(total_max),
+        "accuracy_pct": round(total_earned / total_max * 100, 1) if total_max > 0 else 0.0,
+        "obj_earned": _fmt_num(obj_earned),
+        "obj_max": _fmt_num(obj_max),
+        "subj_earned": _fmt_num(subj_earned),
+        "subj_max": _fmt_num(subj_max),
+        "section_stats": section_stats,
+        "weak_tags": weak_tags[:10],
+        "wrong_four_elements": wrong_four,
+    }
+
+
+def _fmt_num(v: float) -> int | float:
+    r = round(float(v), 1)
+    return int(r) if r.is_integer() else r
+
+
+def _local_rule_summary(quiz: dict[str, Any], stats: dict[str, Any]) -> dict[str, Any]:
+    pct = stats["accuracy_pct"]
+    weak = [w["tag"] for w in stats["weak_tags"][:4]]
+    wrong_cnt = len(stats["wrong_four_elements"])
+    if pct >= 85:
+        headline = f"整体掌握扎实（得分率 {pct}%），只需收口少数易混细节"
+    elif pct >= 65:
+        headline = f"基础框架已成型（得分率 {pct}%），重点补齐失分板块即可冲高分"
+    else:
+        headline = f"核心考点还有明显缺口（得分率 {pct}%），建议先过错题再刷第二轮"
+
+    diag = (
+        f"本次《{quiz.get('title', '')}》得分 {stats['total_earned']}/{stats['total_max']}（客观题 {stats['obj_earned']}/{stats['obj_max']}，大题 {stats['subj_earned']}/{stats['subj_max']}），共 {wrong_cnt} 题未拿满分。"
+    )
+    if weak:
+        diag += f" 主要失分集中在：{'、'.join(weak)}。"
+
+    actions = [
+        f"立刻点「重做错题与失分题」，把这 {wrong_cnt} 道题再过一遍直到全对" if wrong_cnt else "本次已全满分，可切更高难度新题包继续巩固",
+        f"针对薄弱标签（{'、'.join(weak[:3])}）回看对应速背讲义或课件原页" if weak else "考前快速翻一遍易混会议/概念对照表保持手感",
+        "大题按「先给判断/破题 → 分点写硬史实或公式 → 一句话收束」默写骨架，避免漏采分点",
+    ]
+    pitfalls = [
+        f"{w['qid']}：{w['how_wrong']}" for w in stats["wrong_four_elements"][:4]
+    ]
+    return {
+        "source": "local",
+        "headline": headline,
+        "diagnosis": diag,
+        "action_items": actions,
+        "pitfalls": pitfalls,
+    }
+
+
+def generate_overall_summary(
+    quiz: dict[str, Any],
+    graded_items: list[dict[str, Any]],
+    stats: dict[str, Any],
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    api_key = (config.get("api_key") or "").strip()
+    if not api_key:
+        return _local_rule_summary(quiz, stats)
+
+    wrong_brief = "\n".join(
+        f"- {w['qid']}（{w['section']}，得分 {w['score_text']}）：{w['how_wrong']} | 考点：{w['reason']}"
+        for w in stats["wrong_four_elements"][:15]
+    ) or "（全部满分，无错题）"
+    weak_brief = "、".join(f"{w['tag']}(失{w['missed']}分)" for w in stats["weak_tags"][:6]) or "无明显薄弱点"
+
+    system_prompt = (
+        "你是直爽高效的高校备考教练。根据学生本次做题成绩与错题，给出一份简短、直击要害的考前复盘总结。\n"
+        "要求：不说废话、不客套、不喊口号，只输出严格 JSON。"
+    )
+    user_prompt = (
+        f"【试卷】{quiz.get('title')}（学科：{quiz.get('subject')}）\n"
+        f"【总分】{stats['total_earned']}/{stats['total_max']}（得分率 {stats['accuracy_pct']}%）\n"
+        f"【分项】客观题 {stats['obj_earned']}/{stats['obj_max']}；大题 {stats['subj_earned']}/{stats['subj_max']}\n"
+        f"【薄弱标签】{weak_brief}\n"
+        f"【错题与失分明细】\n{wrong_brief}\n\n"
+        "请返回严格 JSON：\n"
+        "{\n"
+        '  "headline": "一句话定性本次表现（25字以内）",\n'
+        '  "diagnosis": "2-3句直指核心失分规律的诊断",\n'
+        '  "action_items": ["下一步立即能做的具体复习动作1", "动作2", "动作3"],\n'
+        '  "pitfalls": ["易混避坑提醒1", "易混避坑提醒2"]\n'
+        "}"
+    )
+
+    try:
+        raw = _call_llm(
+            system_prompt=system_prompt,
+            user_text=user_prompt,
+            image_paths=[],
+            config=config,
+            expect_json=True,
+            timeout=40,
+        )
+        parsed = _extract_json_object(raw)
+        return {
+            "source": f"ai:{config.get('model', '')}",
+            "headline": str(parsed.get("headline") or "").strip() or f"本次得分 {stats['total_earned']}/{stats['total_max']}",
+            "diagnosis": str(parsed.get("diagnosis") or "").strip(),
+            "action_items": [str(x).strip() for x in (parsed.get("action_items") or []) if str(x).strip()][:5],
+            "pitfalls": [str(x).strip() for x in (parsed.get("pitfalls") or []) if str(x).strip()][:5],
+        }
+    except Exception:
+        return _local_rule_summary(quiz, stats)
+
+
+def export_review_markdown(quiz: dict[str, Any], attempt: dict[str, Any]) -> str:
+    stats = attempt.get("stats") or {}
+    summary = attempt.get("summary") or {}
+    created = attempt.get("created_at") or _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    subject = quiz.get("subject") or "通用"
+    title = quiz.get("title") or "做题复盘"
+
+    lines = [
+        "---",
+        "category: 刷题复盘",
+        f"course: {subject}",
+        f"created: {created[:10]}",
+        "tags:",
+        f"  - 学科/{subject}",
+        "  - 错题复盘",
+        "---",
+        "",
+        f"# 刷题复盘：{title}",
+        "",
+        f"> **作答时间**：{created}｜**总分**：{stats.get('total_earned', 0)} / {stats.get('total_max', 0)}（{stats.get('accuracy_pct', 0)}%）｜**客观题**：{stats.get('obj_earned', 0)}/{stats.get('obj_max', 0)}｜**大题**：{stats.get('subj_earned', 0)}/{stats.get('subj_max', 0)}",
+        "",
+        "## 一、总体诊断与行动项",
+        "",
+        f"- **结论**：{summary.get('headline', '')}",
+        f"- **诊断**：{summary.get('diagnosis', '')}",
+    ]
+    for act in summary.get("action_items") or []:
+        lines.append(f"- **行动**：{act}")
+    if summary.get("pitfalls"):
+        lines.append("")
+        lines.append("### 考前易混避坑")
+        for p in summary["pitfalls"]:
+            lines.append(f"- {p}")
+
+    lines.extend(["", "## 二、错题复盘四要素表", ""])
+    wrong_list = stats.get("wrong_four_elements") or []
+    if wrong_list:
+        lines.append("| 哪一题 | 得分 | 怎么错的 | 怎么改 | 原因/考点 |")
+        lines.append("|---|---|---|---|---|")
+        for w in wrong_list:
+            def _esc_cell(v: str) -> str:
+                return str(v or "").replace("|", "\\|").replace("\n", " ")
+
+            lines.append(
+                f"| {_esc_cell(w['qid'])} {_esc_cell(w['stem_short'])} | {_esc_cell(w['score_text'])} | {_esc_cell(w['how_wrong'])} | {_esc_cell(w['how_to_fix'])} | {_esc_cell(w['reason'])} |"
+            )
+    else:
+        lines.append("本次全卷满分，暂无错题。")
+
+    subj_items = [x for x in (attempt.get("graded_items") or []) if x.get("kind") == "subjective"]
+    if subj_items:
+        lines.extend(["", "## 三、大题批改明细", ""])
+        q_map = {q["id"]: q for q in quiz.get("questions", [])}
+        for it in subj_items:
+            q = q_map.get(it["qid"], {})
+            lines.append(f"### {it['qid']}（{it.get('subtype', '大题')} · {it.get('earned', 0)}/{it.get('max_score', 0)} 分）")
+            lines.append("")
+            lines.append(f"- **题干**：{q.get('stem', '')}")
+            if it.get("ocr_text"):
+                lines.append(f"- **手写识别**：{it['ocr_text']}")
+            if it.get("detailed_feedback"):
+                lines.append(f"- **批改反馈**：{it['detailed_feedback']}")
+            for rb in it.get("rubric_breakdown") or []:
+                lines.append(f"  - [{rb.get('earned', 0)}/{rb.get('max', 0)}] {rb.get('point', '')}（{rb.get('comment', '')}）")
+            lines.append("")
+
+    return "\n".join(lines).strip() + "\n"

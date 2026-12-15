@@ -1,0 +1,86 @@
+# 刷题复习工坊 · Study Quiz Studio
+
+轻量级本地桌面刷题与多模态 AI 自动批改工具。支持导入 AI 根据课件/笔记生成的 `.quiz.json` 或 `.md` 试卷，客观题本地秒批，主观大题支持打字作答或**同一 Wi-Fi 手机扫码拍手写卷 1 秒传回电脑**，接入多模态视觉大模型后自动按采分点精批、输出复习总评与错题四要素表。
+
+---
+
+## 功能亮点
+
+- **首页科目索引 + 考试阶段标签**：按课程自动归档，支持「期末 / 月考 / 期中 / 单元测试 / 专项练习」筛选与徽章标注。
+- **多种导入方式**：拖拽或选择 `.quiz.json` / `.md` 试卷、直接粘贴文本预览、或把题包放进 `data/quizzes/` 一键刷新。
+- **客观题秒批 + 大题拍照**：支持单选、多选、判断、填空与主观大题；手机扫码即调起相机拍手写过程，自动纠正方向并支持 90° 旋转。
+- **多模态 AI 精批与复盘**：支持通义千问 DashScope、Google Gemini（AI Studio）、硅基流动、智谱 GLM 及任意 OpenAI 兼容接口；自动按采分点打分、写评语、生成薄弱点总评与错题四要素表，并可导出 Markdown 复习笔记。
+- **独立桌面体验**：暖纸浅色 / 深夜护眼暗色双主题；Windows 绿色免安装，关闭窗口 3 秒后本地服务自动彻底退出，不留后台残留。
+- **隐私安全**：完全本地运行，零遥测、零云端上传；API Key 仅保存在本机 `data/config.json`。
+
+---
+
+## 同学快速上手（推荐下载绿色免安装版）
+
+1. 前往 **[GitHub Releases 最新版本](https://github.com/Mizuki-77/study-quiz-studio/releases/latest)** 下载：
+   - **`StudyQuizStudio-v1.0.0-win64-portable.zip`**（Windows 绿色免安装版，已内置官方 Python 3.14 运行时与 Pillow，**无需安装 Python 或任何依赖**）
+2. 解压到任意文件夹，双击 **`刷题复习工坊.exe`** 即可使用。
+   - 若 Windows SmartScreen 弹出「Windows 已保护你的电脑」（因为未购买商业签名证书），点击 **「更多信息」→「仍要运行」** 即可。
+3. 软件已预装 **4 套示例题库**（思政课史论 2 套 + 数学法语 2 套），打开就能直接开刷。
+
+---
+
+## 配置 AI 自动批改（可选）
+
+- **不填 API Key** 也能完整做题、客观题秒批、查看解析和大题标准参考答案。
+- **填入 API Key** 后即可启用大题打字/手写照片的 AI 自动批改：
+  1. 点击右上角「AI 未配置」打开设置窗口。
+  2. **国内接口（推荐免代理）**：选择「通义千问 DashScope」「硅基流动」或「智谱 GLM」，填入 Key，代理保持「直连」。
+  3. **海外接口（Google Gemini / OpenAI / OpenRouter）**：选择对应预设，填入 Key，代理推荐选「跟随系统代理」（或填入本机代理端口，如 Clash `127.0.0.1:7890` / v2ray `127.0.0.1:10808`）。
+  4. 点击「测试连通性」通过后保存即可。
+
+---
+
+## 如何让 AI 帮你出题并导入
+
+完整题包 Schema 与字段说明见 [出题与导入格式说明.md](出题与导入格式说明.md)。你也可以直接把下面这段话连同你的课件/笔记发给任意 AI（ChatGPT / Gemini / DeepSeek / Claude）：
+
+```text
+请根据我提供的课件/笔记出一套复习题，并直接输出符合 schema_version: 1 的 .quiz.json 文件。
+顶层包含：schema_version(1), id, title, subject, exam_type(期末/月考/期中/单元测试/专项练习), description, duration_minutes, questions。
+题型支持 single(单选), multi(多选), true_false(判断), fill(填空，配 acceptable_answers 数组), subjective(大题，配 hints, rubric[{point, score}], reference_answer)。
+每道题都要有 id, type, section, score, tags, stem, explanation。
+```
+
+拿到 JSON 后，直接拖进软件顶部导入框，预览无误点「确认导入」就能开刷。
+
+---
+
+## 从源码运行（Windows / macOS / Linux）
+
+需要 Python 3.10+（Pillow 为可选依赖，用于拍照 EXIF 自动转正与旋转）：
+
+```bash
+# 可选：安装 Pillow
+pip install -r requirements.txt
+
+# 方式一：跨平台命令行启动（自动打开浏览器 http://127.0.0.1:8765）
+python server.py
+
+# 方式二：Windows 独立桌面窗口模式
+python desktop_app.pyw
+```
+
+重新编译 Windows 启动器 `刷题复习工坊.exe`（需 Windows 自带 `.NET Framework 4.x csc.exe` 与 Pillow）：
+
+```bash
+python scripts/build_desktop.py
+```
+
+构建 GitHub Release 压缩包（便携版 + 源码版）：
+
+```bash
+python scripts/build_release.py
+```
+
+---
+
+## 开源协议与第三方组件声明
+
+- 本项目源码基于 [MIT License](LICENSE) 开源。
+- Windows 绿色免安装版内嵌了官方 [Python Embeddable Package](https://www.python.org/)（PSF License）与 [Pillow](https://python-pillow.org/)（MIT-CMU License），仅用于提供开箱即用的本地运行环境。

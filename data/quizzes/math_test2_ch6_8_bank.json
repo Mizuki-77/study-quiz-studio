@@ -1,0 +1,1299 @@
+{
+  "schema_version": 1,
+  "id": "math_test2_ch6_8_bank",
+  "title": "数学法语 · Test 2 核心刷题库（Ch.6 命令动词 + Ch.7 逻辑量词 + Ch.8 实函数通论）",
+  "subject": "数学法语",
+  "exam_type": "单元测试",
+  "description": "对准 12-25 Test 2 主阵地：20 道 Ch.6–Ch.8 术语与读法填空 + 10 道概念辨析单选 + 8 道防翻车判断 + 6 道讲义原题证明骨架大题（支持手机扫码拍手写证明批改）",
+  "duration_minutes": 60,
+  "created_at": "2026-12-15",
+  "source": "数学法语 · Ch.6–Ch.8 核心讲义与练习题库",
+  "questions": [
+    {
+      "id": "Q1",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.6",
+        "命令动词"
+      ],
+      "stem": "表示「只需代入验证、不需完整推导」的法语命令动词是 ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "vérifier",
+        "verifier"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：vérifier（验证，工作量最小）。注意重音 é。"
+    },
+    {
+      "id": "Q2",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.6",
+        "命令动词"
+      ],
+      "stem": "表示「利用上一问的结果直接推出」的法语命令动词短语是 ______ ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "en déduire",
+        "en deduire"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：en déduire（由此推出，必须用到前一步结论）。注意重音 é。"
+    },
+    {
+      "id": "Q3",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.6",
+        "逻辑"
+      ],
+      "stem": "蕴含 A ⟹ B 的逆否命题（non(B) ⟹ non(A)）在法语中叫做 la ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "contraposée",
+        "la contraposée",
+        "contraposee",
+        "la contraposee"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：contraposée（逆否命题，与原蕴含等价）。注意重音 é。"
+    },
+    {
+      "id": "Q4",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.6",
+        "逻辑"
+      ],
+      "stem": "蕴含 A ⟹ B 的逆命题（B ⟹ A）在法语中叫做 la ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "réciproque",
+        "la réciproque",
+        "reciproque",
+        "la reciproque"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：réciproque（逆命题，不一定与原蕴含同真假，切勿与 contraposée 混）。注意重音 é。"
+    },
+    {
+      "id": "Q5",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.7",
+        "逻辑"
+      ],
+      "stem": "可判断真假（vrai / faux）的数学命题在法语中叫做 un ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "énoncé",
+        "un énoncé",
+        "enonce",
+        "un enonce"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：énoncé（命题）。注意两个重音 é。"
+    },
+    {
+      "id": "Q6",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.7",
+        "量词"
+      ],
+      "stem": "全称量词 ∀ 在法语中读作 ______ ______（或 quel que soit）。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "pour tout",
+        "quel que soit"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：pour tout / quel que soit（对任意一个）。"
+    },
+    {
+      "id": "Q7",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.7",
+        "量词"
+      ],
+      "stem": "存在量词 ∃ 在法语中读作 ______ ______（后常接 tel que）。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "il existe",
+        "il existe ... tel que"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：il existe（存在）。"
+    },
+    {
+      "id": "Q8",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.7",
+        "证明法"
+      ],
+      "stem": "反证法（假设结论否定推出矛盾）在法语中叫做 raisonnement ______ l'______（请填 par l'absurde）。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "par l'absurde",
+        "absurde"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：par l'absurde（反证法）。"
+    },
+    {
+      "id": "Q9",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.7",
+        "证明法"
+      ],
+      "stem": "分类讨论证明法在法语中叫做 raisonnement par ______ de ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "disjonction de cas",
+        "par disjonction de cas"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：disjonction de cas（分类讨论）。"
+    },
+    {
+      "id": "Q10",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数概念"
+      ],
+      "stem": "函数 f : D → E 中的 D 叫做 l'______ de ______ de f。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "ensemble de définition",
+        "l'ensemble de définition",
+        "ensemble de definition",
+        "l'ensemble de definition"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：ensemble de définition（定义域）。注意重音 é。"
+    },
+    {
+      "id": "Q11",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数概念"
+      ],
+      "stem": "函数 f : D → E 中的 E 叫做 l'______ d'______ de f。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "ensemble d'arrivée",
+        "l'ensemble d'arrivée",
+        "ensemble d'arrivee",
+        "l'ensemble d'arrivee"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：ensemble d'arrivée（到达域）。注意重音 é 与双 r。"
+    },
+    {
+      "id": "Q12",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数概念"
+      ],
+      "stem": "若 f(x) = y，则 x 叫做 un ______ de y par f（注意用不定冠词 un）。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "antécédent",
+        "un antécédent",
+        "antecedent",
+        "un antecedent"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：antécédent（原像）。一个 y 可能有多个原像，所以用 un。注意两个重音 é。"
+    },
+    {
+      "id": "Q13",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "复合函数"
+      ],
+      "stem": "复合函数 g ∘ f 在法语中读作 g ______ f。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "rond",
+        "g rond f"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：g rond f（la composée de f par g）。"
+    },
+    {
+      "id": "Q14",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数性质"
+      ],
+      "stem": "若 ∃m ∈ ℝ, ∀x ∈ D, f(x) ≥ m，称 f 是有下界的，法语写作 f est ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "minorée",
+        "minoree"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：minorée（有下界的，配合阴性 une fonction）。注意重音 é。"
+    },
+    {
+      "id": "Q15",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数性质"
+      ],
+      "stem": "若 ∃M ∈ ℝ, ∀x ∈ D, f(x) ≤ M，称 f 是有上界的，法语写作 f est ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "majorée",
+        "majoree"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：majorée（有上界的）。注意重音 é。"
+    },
+    {
+      "id": "Q16",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数性质"
+      ],
+      "stem": "若 f 同时有上界和下界，称 f 是有界的，法语写作 f est ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "bornée",
+        "bornee"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：bornée（有界的，等价于 |f| 有上界）。注意重音 é。"
+    },
+    {
+      "id": "Q17",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数性质"
+      ],
+      "stem": "若 D 关于 0 对称且 ∀x ∈ D, f(−x) = f(x)，称 f 为偶函数，法语写作 f est ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "paire"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：paire（偶函数，配合阴性 fonction）。"
+    },
+    {
+      "id": "Q18",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "函数性质"
+      ],
+      "stem": "若 D 关于 0 对称且 ∀x ∈ D, f(−x) = −f(x)，称 f 为奇函数，法语写作 f est ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "impaire"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：impaire（奇函数，图像关于原点对称）。"
+    },
+    {
+      "id": "Q19",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "图像词汇"
+      ],
+      "stem": "平面坐标系里的横轴（X 轴）在法语中叫做 l'______ des ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "axe des abscisses",
+        "l'axe des abscisses"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：axe des abscisses（横轴）。注意 abscisses 的 sc 与双 s。"
+    },
+    {
+      "id": "Q20",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、Ch.6–Ch.8 高频术语与读法填空（20 题）",
+      "score": 1,
+      "tags": [
+        "Ch.8",
+        "图像词汇"
+      ],
+      "stem": "平面坐标系里的纵轴（Y 轴）在法语中叫做 l'______ des ______。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "axe des ordonnées",
+        "l'axe des ordonnées",
+        "axe des ordonnees",
+        "l'axe des ordonnees"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：axe des ordonnées（纵轴）。注意双 n 与重音 é。"
+    },
+    {
+      "id": "Q21",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.6",
+        "命令动词"
+      ],
+      "stem": "下列哪组命令动词按「工作量由小到大」排列最准确？",
+      "options": [
+        {
+          "key": "A",
+          "text": "Démontrer < Vérifier < Calculer"
+        },
+        {
+          "key": "B",
+          "text": "Vérifier < Calculer < Démontrer < Montrer par récurrence"
+        },
+        {
+          "key": "C",
+          "text": "Montrer par récurrence < Simplifier < Vérifier"
+        },
+        {
+          "key": "D",
+          "text": "Justifier < Vérifier < Rappeler"
+        }
+      ],
+      "answer": [
+        "B"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "Ch.6 梯度：Vérifier（代入验算）< Calculer / Simplifier < Justifier < Démontrer < Montrer par récurrence。"
+    },
+    {
+      "id": "Q22",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.7",
+        "蕴含否定"
+      ],
+      "stem": "命题「A ⟹ B」的否定 non(A ⟹ B) 等价于哪一项？",
+      "options": [
+        {
+          "key": "A",
+          "text": "non(A) ⟹ non(B)"
+        },
+        {
+          "key": "B",
+          "text": "B ⟹ A"
+        },
+        {
+          "key": "C",
+          "text": "A et non(B)"
+        },
+        {
+          "key": "D",
+          "text": "non(A) ou non(B)"
+        }
+      ],
+      "answer": [
+        "C"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "Ch.7 Prop. 3 高频易错点：蕴含的否定不是另一个蕴含，而是「前件真且后件假」即 A et non(B)。"
+    },
+    {
+      "id": "Q23",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.7",
+        "双量词"
+      ],
+      "stem": "关于下列两个含双量词的命题，真假判断正确的是：\n(1) ∀x ∈ ℝ, ∃n ∈ ℤ, x ≤ n\n(2) ∃n ∈ ℤ, ∀x ∈ ℝ, x ≤ n",
+      "options": [
+        {
+          "key": "A",
+          "text": "(1) 真，(2) 真"
+        },
+        {
+          "key": "B",
+          "text": "(1) 真，(2) 假"
+        },
+        {
+          "key": "C",
+          "text": "(1) 假，(2) 真"
+        },
+        {
+          "key": "D",
+          "text": "(1) 假，(2) 假"
+        }
+      ],
+      "answer": [
+        "B"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "不同量词不可交换！(1) 中 n 可随 x 变化（真）；(2) 要求同一个整数 n 大于所有实数（假）。"
+    },
+    {
+      "id": "Q24",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.7",
+        "量词分配律"
+      ],
+      "stem": "在 Ch.7 Ex.4 中，[∀x ∈ E, (P(x) ou Q(x))] 与 [(∀x ∈ E, P(x)) ou (∀x ∈ E, Q(x))] 之间应填哪个符号？",
+      "options": [
+        {
+          "key": "A",
+          "text": "⟺"
+        },
+        {
+          "key": "B",
+          "text": "⟹"
+        },
+        {
+          "key": "C",
+          "text": "⟸"
+        },
+        {
+          "key": "D",
+          "text": "两者毫无推出关系"
+        }
+      ],
+      "answer": [
+        "C"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "只能右推左（⟸）。反例：∀x ∈ ℝ, x ≥ 0 ou x ≤ 0 为真，但 (∀x ∈ ℝ, x ≥ 0) ou (∀x ∈ ℝ, x ≤ 0) 为假。"
+    },
+    {
+      "id": "Q25",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.7",
+        "等价变形"
+      ],
+      "stem": "要证明「A ou B」（至少成立其一），Ch.7 Ex.7 给出的标准逻辑转化是证明哪一个命题？",
+      "options": [
+        {
+          "key": "A",
+          "text": "A ⟹ B"
+        },
+        {
+          "key": "B",
+          "text": "non(A) ⟹ B"
+        },
+        {
+          "key": "C",
+          "text": "A et non(B)"
+        },
+        {
+          "key": "D",
+          "text": "non(A) ⟹ non(B)"
+        }
+      ],
+      "answer": [
+        "B"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "真值表易证 (A ou B) ⟺ (non(A) ⟹ B)。证明时直接假设 non(A) 成立，推出 B 成立即可。"
+    },
+    {
+      "id": "Q26",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "写法禁忌"
+      ],
+      "stem": "关于函数与实数的法语区分（Ch.8 p.5 专门提醒），下列哪句写法会被老师直接判错？",
+      "options": [
+        {
+          "key": "A",
+          "text": "La fonction x ↦ √x est définie sur ℝ₊."
+        },
+        {
+          "key": "B",
+          "text": "Le réel √x est défini si, et seulement si, x ∈ ℝ₊."
+        },
+        {
+          "key": "C",
+          "text": "√x est défini sur ℝ₊."
+        },
+        {
+          "key": "D",
+          "text": "L'ensemble de définition de la fonction racine carrée est ℝ₊."
+        }
+      ],
+      "answer": [
+        "C"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "严禁把实数 √x 当成函数来说「sur ℝ₊」！必须区分函数 x ↦ √x 与实数 f(x) = √x。"
+    },
+    {
+      "id": "Q27",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "定义域"
+      ],
+      "stem": "下列常用函数的定义域，哪一项完全正确？",
+      "options": [
+        {
+          "key": "A",
+          "text": "x ↦ ln(x) 定义域为 ℝ₊"
+        },
+        {
+          "key": "B",
+          "text": "x ↦ x^(−1/2) 定义域为 ℝ*"
+        },
+        {
+          "key": "C",
+          "text": "x ↦ tan(x) 定义域为 ℝ \\ {π/2 + kπ | k ∈ ℤ}"
+        },
+        {
+          "key": "D",
+          "text": "x ↦ x^(1/3) = ∛x 定义域为 ℝ₊"
+        }
+      ],
+      "answer": [
+        "C"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "ln(x) 定义域为 ℝ*₊；x^(−1/2) 为 ℝ*₊；立方根 ∛x 定义域为整个 ℝ；tan(x) 定义域为 ℝ \\ {π/2 + kπ | k ∈ ℤ}。"
+    },
+    {
+      "id": "Q28",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "绝对值"
+      ],
+      "stem": "设 a ∈ ℝ*₊, x ∈ ℝ，不等式 |x| ≥ a 等价于：",
+      "options": [
+        {
+          "key": "A",
+          "text": "−a ≤ x ≤ a"
+        },
+        {
+          "key": "B",
+          "text": "x ≤ −a ou x ≥ a"
+        },
+        {
+          "key": "C",
+          "text": "x ≤ −a et x ≥ a"
+        },
+        {
+          "key": "D",
+          "text": "x ≥ a"
+        }
+      ],
+      "answer": [
+        "B"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "Ch.8 Prop. 4：|x| ≤ a ⇔ −a ≤ x ≤ a；|x| ≥ a ⇔ x ≤ −a ou x ≥ a（注意联结词是 ou 不是 et）。"
+    },
+    {
+      "id": "Q29",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "复合函数"
+      ],
+      "stem": "关于复合函数 ln ∘ exp 与 exp ∘ ln，下列判断正确的是：",
+      "options": [
+        {
+          "key": "A",
+          "text": "两者都等于 ℝ 上的恒等函数 id_ℝ"
+        },
+        {
+          "key": "B",
+          "text": "ln ∘ exp = id_ℝ，但 exp ∘ ln 定义域仅为 ℝ*₊，不等于 id_ℝ"
+        },
+        {
+          "key": "C",
+          "text": "exp ∘ ln = id_ℝ，但 ln ∘ exp 不等于 id_ℝ"
+        },
+        {
+          "key": "D",
+          "text": "两者都不等于任何恒等函数"
+        }
+      ],
+      "answer": [
+        "B"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "Ch.8 p.20 经典提问：定义域是函数定义的一部分！ln ∘ exp 定义在 ℝ 上，而 exp ∘ ln 只定义在 ℝ*₊ 上。"
+    },
+    {
+      "id": "Q30",
+      "type": "single",
+      "subtype": "",
+      "section": "二、概念辨析与防翻车单选题（10 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "单调性"
+      ],
+      "stem": "关于倒数函数 f : ℝ* → ℝ, x ↦ 1/x 的单调性，下列法语表述唯一准确的是：",
+      "options": [
+        {
+          "key": "A",
+          "text": "f est strictement décroissante sur ℝ*."
+        },
+        {
+          "key": "B",
+          "text": "f est monotone sur ℝ*."
+        },
+        {
+          "key": "C",
+          "text": "f est strictement décroissante sur ℝ*₋ et sur ℝ*₊, mais non monotone sur ℝ*."
+        },
+        {
+          "key": "D",
+          "text": "f est strictement croissante sur ℝ*₋."
+        }
+      ],
+      "answer": [
+        "C"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "取 x = −1 < y = 1，有 f(−1) = −1 < f(1) = 1，故 1/x 在整个 ℝ* 上并不递减也不单调，必须分区间表述。"
+    },
+    {
+      "id": "Q31",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.6",
+        "逻辑"
+      ],
+      "stem": "一个蕴含命题 A ⟹ B 的逆命题（réciproque）永远与原蕴含同真假。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "F"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "错误！与原蕴含同真假的是逆否命题（contraposée），不是逆命题（réciproque）。"
+    },
+    {
+      "id": "Q32",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.7",
+        "否定"
+      ],
+      "stem": "命题 non(∃x ∈ E, P(x)) 等价于 ∀x ∈ E, non(P(x))。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "T"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "正确！Ch.7 Prop. 2 量词否定规则：∃ 变 ∀，且谓词取否定。"
+    },
+    {
+      "id": "Q33",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "函数定义"
+      ],
+      "stem": "函数 f : ℝ → ℝ, x ↦ x² 与函数 g : ℝ₊ → ℝ, x ↦ x² 是同一个函数。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "F"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "错误！Ch.8 p.4 明确强调：定义域或到达域不同，函数就不是同一个函数。"
+    },
+    {
+      "id": "Q34",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "图像词汇"
+      ],
+      "stem": "在数对（couple）与集合（ensemble）的区分中，(1, 2) ≠ (2, 1)，而 {1, 2} = {2, 1}。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "T"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "正确！Ch.8 p.12：数对有序，集合无序。"
+    },
+    {
+      "id": "Q35",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "图像词汇"
+      ],
+      "stem": "在 repère orthogonal（正交坐标系）中，两个基向量 e₁ 与 e₂ 既垂直又必须等长。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "F"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "错误！正交且等长叫 repère orthonormé（标准正交坐标系）；repère orthogonal 仅要求垂直，不要求等长。"
+    },
+    {
+      "id": "Q36",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "常用函数"
+      ],
+      "stem": "对任意实数 x，双曲函数满足恒等式 cosh²(x) − sinh²(x) = 1。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "T"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "正确！Ch.8 Prop. 9（注意与三角函数的 + 号区分，双曲函数是减号）。"
+    },
+    {
+      "id": "Q37",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "奇偶性"
+      ],
+      "stem": "证明函数 f 是偶函数或奇函数之前，必须先验证其定义域 D 关于 0 对称（∀x ∈ D, −x ∈ D）。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "T"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "正确！Ch.8 Def. 18 硬前提：D est symétrique par rapport à 0，漏写会扣格式分。"
+    },
+    {
+      "id": "Q38",
+      "type": "true_false",
+      "subtype": "",
+      "section": "三、高频扣分坑判断题（8 题）",
+      "score": 2,
+      "tags": [
+        "Ch.8",
+        "有界性"
+      ],
+      "stem": "函数 f : D → ℝ 有界（bornée），当且仅当 |f| 有上界（majorée）。",
+      "options": [
+        {
+          "key": "T",
+          "text": "正确"
+        },
+        {
+          "key": "F",
+          "text": "错误"
+        }
+      ],
+      "answer": [
+        "T"
+      ],
+      "acceptable_answers": [],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "正确！Ch.8 Prop. 16 核心刻画定理。"
+    },
+    {
+      "id": "Q39",
+      "type": "subjective",
+      "subtype": "逻辑与量词改写",
+      "section": "四、Ch.7–Ch.8 法语证明骨架大题（6 题）",
+      "score": 6,
+      "tags": [
+        "Ch.7",
+        "Ex.3",
+        "逻辑改写"
+      ],
+      "stem": "【Ch.7 Ex.3 原题】已知蕴含命题：\n(n est premier et n ≠ 2) ⟹ n impair.\n请用法语写出它的：\n1. 逆否命题（Contraposée）并判真假；\n2. 逆命题（Réciproque）并判真假；\n3. 逆命题的逆否命题（Contraposée de la réciproque）并判真假。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "摩根律别忘：non(n est premier et n ≠ 2) 变成「n = 2 ou n n'est pas premier」（et 变 ou！）。",
+      "rubric": [
+        {
+          "point": "正确写出 Contraposée：n pair ⟹ (n = 2 ou n n'est pas premier) 并正确用摩根律把 et 变 ou，判真（vraie）",
+          "score": 2
+        },
+        {
+          "point": "正确写出 Réciproque：n impair ⟹ (n ≠ 2 et n est premier)，判假（fausse，如 n = 9）",
+          "score": 2
+        },
+        {
+          "point": "正确写出 Contraposée de la réciproque：(n = 2 ou n n'est pas premier) ⟹ n pair，判假（fausse）",
+          "score": 2
+        }
+      ],
+      "reference_answer": "1. Contraposée (vraie) :\n   n pair ⟹ (n = 2 ou n n'est pas premier).\n\n2. Réciproque (fausse, contre-exemple : n = 9) :\n   n impair ⟹ (n ≠ 2 et n est premier).\n\n3. Contraposée de la réciproque (fausse) :\n   (n = 2 ou n n'est pas premier) ⟹ n pair.",
+      "explanation": "取材于 Chap7_exos Ex.3 官方标答，重点检查摩根律 et ↔ ou 与 contraposée / réciproque 是否混淆。"
+    },
+    {
+      "id": "Q40",
+      "type": "subjective",
+      "subtype": "分类讨论证明",
+      "section": "四、Ch.7–Ch.8 法语证明骨架大题（6 题）",
+      "score": 8,
+      "tags": [
+        "Ch.7",
+        "Ex.5",
+        "分类讨论"
+      ],
+      "stem": "【Ch.7 Ex.5 原题】请用法语「分类讨论（par disjonction de cas）」证明：\n∀n ∈ ℕ, n³ − n est un multiple de 3.\n（提示：先因式分解 n³ − n，再按 n = 3k, 3k+1, 3k+2 分三类讨论。）",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "骨架：Soit n ∈ ℕ. 因式分解 n³ − n = n(n−1)(n+1) → 分三种情况 Cas 1/2/3（写明 pour un certain k ∈ ℕ） → Par disjonction de cas, on a donc : ...",
+      "rubric": [
+        {
+          "point": "首行固定对象 Soit n ∈ ℕ. 并正确因式分解 n³ − n = n(n−1)(n+1)",
+          "score": 2
+        },
+        {
+          "point": "清晰列出三种情形 n = 3k, n = 3k+1, n = 3k+2（注明 k ∈ ℕ）",
+          "score": 2
+        },
+        {
+          "point": "每种情形准确指出对应因子（n / n−1 / n+1）是 3 的倍数，从而整积是 3 的倍数",
+          "score": 3
+        },
+        {
+          "point": "末行用固定收尾句：Par disjonction de cas, on a donc : ∀n ∈ ℕ, n³ − n est un multiple de 3.",
+          "score": 1
+        }
+      ],
+      "reference_answer": "Soit n ∈ ℕ.\nOn remarque que n³ − n = n(n² − 1) = n(n − 1)(n + 1).\nTout entier naturel n est de la forme 3k, 3k + 1 ou 3k + 2 pour un certain k ∈ ℕ.\n\n• Cas n = 3k (k ∈ ℕ) :\n  Alors n est un multiple de 3, donc n(n − 1)(n + 1) est un multiple de 3.\n\n• Cas n = 3k + 1 (k ∈ ℕ) :\n  Alors n − 1 = 3k est un multiple de 3, donc n(n − 1)(n + 1) est un multiple de 3.\n\n• Cas n = 3k + 2 (k ∈ ℕ) :\n  Alors n + 1 = 3k + 3 = 3(k + 1) est un multiple de 3, donc n(n − 1)(n + 1) est un multiple de 3.\n\nPar disjonction de cas, on a donc : ∀n ∈ ℕ, n³ − n est un multiple de 3.",
+      "explanation": "取材于 Chap7_exos_corriges Ex.5(2) 官方标答，重点练分类讨论规范句型。"
+    },
+    {
+      "id": "Q41",
+      "type": "subjective",
+      "subtype": "逻辑转化证明",
+      "section": "四、Ch.7–Ch.8 法语证明骨架大题（6 题）",
+      "score": 7,
+      "tags": [
+        "Ch.7",
+        "Ex.7",
+        "逻辑证明"
+      ],
+      "stem": "【Ch.7 Ex.7 原题】利用等价关系 (A ou B) ⟺ (non(A) ⟹ B)，用法语证明：\n∀x ∈ ℝ, x² ≥ 1 ou (x − 2)² ≥ 1.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "起手：Soit x ∈ ℝ. 转化为证 x² < 1 ⟹ (x − 2)² ≥ 1 → Supposons x² < 1，推出 x < 1 → x − 2 < −1 → 两边为负平方变号得 (x − 2)² > 1 → 结论回扣原命题。",
+      "rubric": [
+        {
+          "point": "首行 Soit x ∈ ℝ. 并明确写出要证的等价蕴含 x² < 1 ⟹ (x − 2)² ≥ 1",
+          "score": 2
+        },
+        {
+          "point": "由 Supposons x² < 1 正确推出 x < 1 进而 x − 2 < −1",
+          "score": 2
+        },
+        {
+          "point": "说明两边为负（nombres négatifs）故平方后不等号反向得 (x − 2)² > (−1)² = 1 ≥ 1",
+          "score": 2
+        },
+        {
+          "point": "末行明确回扣原命题：Donc x² ≥ 1 ou (x − 2)² ≥ 1.",
+          "score": 1
+        }
+      ],
+      "reference_answer": "Soit x ∈ ℝ.\nD'après l'équivalence (A ou B) ⟺ (non(A) ⟹ B), il suffit de démontrer que :\n  x² < 1 ⟹ (x − 2)² ≥ 1.\n\nSupposons donc x² < 1.\nAlors −1 < x < 1, en particulier x < 1.\nDonc x − 2 < −1.\nEn élevant au carré ces deux nombres strictement négatifs, on obtient :\n  (x − 2)² > (−1)² = 1.\nOn a donc bien (x − 2)² ≥ 1.\n\nConclusion : pour tout x ∈ ℝ, x² ≥ 1 ou (x − 2)² ≥ 1.",
+      "explanation": "取材于 Chap7_exos_corriges Ex.7(2) 官方标答（也可用反证法：若两式均 < 1 则 −1 < x < 1 且 1 < x < 3，矛盾）。"
+    },
+    {
+      "id": "Q42",
+      "type": "subjective",
+      "subtype": "绝对值不等式证明",
+      "section": "四、Ch.7–Ch.8 法语证明骨架大题（6 题）",
+      "score": 7,
+      "tags": [
+        "Ch.8",
+        "Ex.1",
+        "三角不等式"
+      ],
+      "stem": "【Ch.8 讲义 Ex.1 原题】利用三角不等式（inégalité triangulaire），用法语证明反三角不等式：\n∀(x, y) ∈ ℝ², ||x| − |y|| ≤ |x − y|.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "套路：先写 |x| = |(x − y) + y| ≤ |x − y| + |y| 得 |x| − |y| ≤ |x − y|；交换 x, y 得 |y| − |x| ≤ |y − x| = |x − y|，即 −|x − y| ≤ |x| − |y| ≤ |x − y|，再由 Prop. 4 得结论。",
+      "rubric": [
+        {
+          "point": "首行固定对象 Soit (x, y) ∈ ℝ².",
+          "score": 1
+        },
+        {
+          "point": "用三角不等式证得 |x| − |y| ≤ |x − y|（写出 x = (x − y) + y）",
+          "score": 2
+        },
+        {
+          "point": "对称交换 x 与 y（par symétrie / en échangeant x et y）证得 |y| − |x| ≤ |x − y|（注意 |y − x| = |x − y|）",
+          "score": 2
+        },
+        {
+          "point": "合并为 −|x − y| ≤ |x| − |y| ≤ |x − y| 并引用 Prop. 4 得出 ||x| − |y|| ≤ |x − y|",
+          "score": 2
+        }
+      ],
+      "reference_answer": "Soit (x, y) ∈ ℝ².\nD'après l'inégalité triangulaire :\n  |x| = |(x − y) + y| ≤ |x − y| + |y|,\nd'où : |x| − |y| ≤ |x − y|.\n\nEn échangeant les rôles de x et y, on obtient de même :\n  |y| − |x| ≤ |y − x| = |x − y|,\nc'est-à-dire : −|x − y| ≤ |x| − |y|.\n\nAinsi : −|x − y| ≤ |x| − |y| ≤ |x − y|.\nDonc, d'après les propriétés de la valeur absolue :\n  ||x| − |y|| ≤ |x − y|.\n\nConclusion : ∀(x, y) ∈ ℝ², ||x| − |y|| ≤ |x − y|.",
+      "explanation": "取材于 Chap8_poly_Fonctions_V2 p.8 Exercice 1，综合考查三角不等式与 Prop. 4。"
+    },
+    {
+      "id": "Q43",
+      "type": "subjective",
+      "subtype": "双蕴含证明（有界性）",
+      "section": "四、Ch.7–Ch.8 法语证明骨架大题（6 题）",
+      "score": 8,
+      "tags": [
+        "Ch.8",
+        "Prop.16",
+        "有界性"
+      ],
+      "stem": "【Ch.8 讲义 Prop. 16 原题】设 D ⊂ ℝ，f : D → ℝ。请用法语双向蕴含（par double implication）证明：\nLa fonction f est bornée si, et seulement si, |f| est majorée.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "两方向：① Supposons que f est bornée → ∃m, M, m ≤ f(x) ≤ M → 令 K = max{|m|, |M|} → 推 −K ≤ f(x) ≤ K 即 |f(x)| ≤ K；② Supposons que |f| est majorée → ∃M, |f(x)| ≤ M → −M ≤ f(x) ≤ M → f 有上下界即 bornée。",
+      "rubric": [
+        {
+          "point": "清晰拆成两个方向（⇒ 与 ⇐），逻辑结构完整",
+          "score": 1
+        },
+        {
+          "point": "⇒ 方向：由 f bornée 写出 ∃(m, M) ∈ ℝ², ∀x ∈ D, m ≤ f(x) ≤ M，并设 K = max{|m|, |M|}",
+          "score": 3
+        },
+        {
+          "point": "⇒ 方向：说明 −K ≤ m ≤ f(x) ≤ M ≤ K，得出 ∀x ∈ D, |f(x)| ≤ K，故 |f| majorée",
+          "score": 2
+        },
+        {
+          "point": "⇐ 方向：由 ∀x ∈ D, |f(x)| ≤ M 推出 −M ≤ f(x) ≤ M，说明 f 既 minorée 又 majorée，故 bornée 并总结",
+          "score": 2
+        }
+      ],
+      "reference_answer": "On procède par double implication.\n\n• (⟹) Supposons que f est bornée.\n  Il existe deux réels m et M tels que : ∀x ∈ D, m ≤ f(x) ≤ M.\n  On pose K = max{|m|, |M|}.\n  Comme −m ≤ |−m| = |m| ≤ K et M ≤ |M| ≤ K, on a : −K ≤ m et M ≤ K.\n  Alors, pour tout x ∈ D, −K ≤ f(x) ≤ K, donc |f(x)| ≤ K.\n  Ainsi |f| est majorée.\n\n• (⟸) Supposons que |f| est majorée.\n  Il existe un réel M tel que : ∀x ∈ D, |f(x)| ≤ M.\n  Alors, pour tout x ∈ D, −M ≤ f(x) ≤ M.\n  Donc f est minorée (par −M) et majorée (par M) : la fonction f est bien bornée.\n\nConclusion : par double implication, f est bornée si, et seulement si, |f| est majorée.",
+      "explanation": "取材于 Chap8_poly_Fonctions_V2 p.20–21 Proposition 16 官方示范证明。"
+    },
+    {
+      "id": "Q44",
+      "type": "subjective",
+      "subtype": "奇偶性规范证明",
+      "section": "四、Ch.7–Ch.8 法语证明骨架大题（6 题）",
+      "score": 8,
+      "tags": [
+        "Ch.8",
+        "奇偶性",
+        "格式骨架"
+      ],
+      "stem": "【Ch.8 奇偶性规范骨架】设函数 f : ℝ* → ℝ, x ↦ x + 1/x。请用法语规范研究 f 的奇偶性（Étudier la parité de f），并说明其图像的对称性。",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "三必写：① 第一步必须先写定义域 ℝ* 关于 0 对称（∀x ∈ ℝ*, x ≠ 0 donc −x ∈ ℝ*） ② 第二步 Soit x ∈ ℝ*，算 f(−x) = −f(x) ③ 第三步下结论 f est impaire 并补一句图像关于原点 l'origine du repère 对称。",
+      "rubric": [
+        {
+          "point": "第一步明确验证定义域对称性：ℝ* est symétrique par rapport à 0 (∀x ∈ ℝ*, x ≠ 0 donc −x ∈ ℝ*)",
+          "score": 3
+        },
+        {
+          "point": "第二步固定对象 Soit x ∈ ℝ* 并准确计算 f(−x) = −x + 1/(−x) = −(x + 1/x) = −f(x)",
+          "score": 3
+        },
+        {
+          "point": "第三步给出明确结论 Donc f est une fonction impaire，并说明其图像关于原点（l'origine du repère）对称",
+          "score": 2
+        }
+      ],
+      "reference_answer": "1. Domaine symétrique :\n   L'ensemble de définition D_f = ℝ* est symétrique par rapport à 0 :\n   en effet, ∀x ∈ ℝ*, x ≠ 0, donc −x ≠ 0, c'est-à-dire −x ∈ ℝ*.\n\n2. Calcul de f(−x) :\n   Soit x ∈ ℝ*.\n   On a : f(−x) = (−x) + 1/(−x) = −x − 1/x = −(x + 1/x) = −f(x).\n\n3. Conclusion :\n   Donc f est une fonction impaire.\n   Par conséquent, dans un repère orthogonal, sa courbe représentative est symétrique par rapport à l'origine du repère.",
+      "explanation": "取材于讲义奇偶性定义（Ch.8 Def. 18）与标准例题（Ch.9 p.11 Ex.），最容易丢分的是漏写第一步「定义域关于 0 对称」。"
+    }
+  ]
+}

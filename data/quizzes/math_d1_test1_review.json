@@ -1,0 +1,914 @@
+{
+  "schema_version": 1,
+  "id": "math_d1_test1_review",
+  "title": "数学法语 · D1 复盘专练（Test 1 术语搭配 30 题 + 五题型骨架）",
+  "subject": "数学法语",
+  "exam_type": "专项练习",
+  "description": "对应 D1（12-15）止血任务：30 道高频术语搭配填空（自动判分，支持键盘免重音容错）+ 5 道核心题型骨架默写 + Ex3.3 二项式补刀（支持手机扫码拍手写卷 AI 按老师口径批改）",
+  "duration_minutes": 45,
+  "created_at": "2026-12-15",
+  "source": "数学法语 · Test 1 术语搭配与五题型复盘练习",
+  "questions": [
+    {
+      "id": "Q1",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "∅ s'appelle l'______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "ensemble vide",
+        "l'ensemble vide"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：ensemble vide（空集）。Test 1 原卷未答出，整词硬记。"
+    },
+    {
+      "id": "Q2",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.4",
+        "读法"
+      ],
+      "stem": "n! se lit ______ n.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "factorielle",
+        "factorielle n"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：factorielle n（n 的阶乘）。Test 1 已做对，保持。"
+    },
+    {
+      "id": "Q3",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "Dans la fraction a/b, b s'appelle le ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "dénominateur",
+        "le dénominateur",
+        "denominateur",
+        "le denominateur"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：dénominateur（分母）；与 numérateur（分子）成对记忆，注意重音 é。"
+    },
+    {
+      "id": "Q4",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "x² se lit x ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "au carré",
+        "x au carré",
+        "au carre",
+        "x au carre"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：au carré。介词是 au，不是 de（Test 1 曾误写 x de carré），注意重音 é。"
+    },
+    {
+      "id": "Q5",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "x³ se lit x ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "au cube",
+        "x au cube"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：au cube。与 x au carré 同样用介词 au。"
+    },
+    {
+      "id": "Q6",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "√x se lit ______ ______ de x.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "racine carrée",
+        "racine carrée de x",
+        "racine",
+        "racine carree",
+        "racine carree de x"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：racine carrée de x（也可简称 racine de x），注意阴性配合 carrée。"
+    },
+    {
+      "id": "Q7",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "ℕ est l'ensemble des ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "entiers naturels",
+        "les entiers naturels"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：entiers naturels（自然数集）。复数 + 形容词后置，不能写 natural。"
+    },
+    {
+      "id": "Q8",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "集合"
+      ],
+      "stem": "ℤ est l'ensemble des ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "entiers relatifs",
+        "les entiers relatifs"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：entiers relatifs（整数集）。与 entiers naturels 同结构，注意复数 s。"
+    },
+    {
+      "id": "Q9",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "集合"
+      ],
+      "stem": "ℚ est l'ensemble des ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "rationnels",
+        "nombres rationnels",
+        "les rationnels"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：rationnels（有理数集）。切勿与 réels（实数）混用！"
+    },
+    {
+      "id": "Q10",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "ℝ est l'ensemble des ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "réels",
+        "nombres réels",
+        "les réels",
+        "reels",
+        "nombres reels",
+        "les reels"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：réels（实数集）。Test 1 曾把 ℝ*₊ 里的 réel 误写成 rationnel，注意重音 é。"
+    },
+    {
+      "id": "Q11",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "L'ensemble ℝ*₊ est l'ensemble des réels x tels que x est ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "strictement positif",
+        "un réel strictement positif",
+        "un reel strictement positif"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：strictement positif。主语是 un réel（阳性单数，不能写 positive）；positif 默认含 0，严格正必须加 strictement。"
+    },
+    {
+      "id": "Q12",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "Test1错点"
+      ],
+      "stem": "L'ensemble ℝ₋ est l'intervalle ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "]−∞, 0]",
+        "]-∞, 0]",
+        "]-infini, 0]",
+        "]−∞; 0]",
+        "]-∞; 0]"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准写法：]−∞, 0]。ℝ₋ 包含 0，右括号必须闭合为 ]（Test 1 曾误写为 0[）。"
+    },
+    {
+      "id": "Q13",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "a < b se lit : a est ______ ______ à b.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "strictement inférieur",
+        "strictement inférieur à b",
+        "strictement inferieur",
+        "strictement inferieur a b"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：strictement inférieur（严格小于）。漏掉 strictement 会变成 ≤，注意重音 é。"
+    },
+    {
+      "id": "Q14",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "a ≥ b se lit : a est ______ ______ à b.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "supérieur ou égal",
+        "supérieur ou égal à b",
+        "superieur ou egal",
+        "superieur ou egal a b"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：supérieur ou égal（大于等于）。后面接介词 à，不用 que，注意重音 é。"
+    },
+    {
+      "id": "Q15",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.6",
+        "逻辑"
+      ],
+      "stem": "A ⟹ B se lit : A ______ que B.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "implique",
+        "A implique que B"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：implique（蕴含）。A ⟹ B 读作 A implique que B 或 A implique B。"
+    },
+    {
+      "id": "Q16",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.5",
+        "Test1错点"
+      ],
+      "stem": "A ⟺ B se lit : A ______ à B.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "équivaut",
+        "A équivaut à B",
+        "equivaut",
+        "A equivaut a B"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：équivaut（等价于）。它是动词，所以 ⟺ 左边必须带主语（Test 1 老师批 le sujet du verbe équivaut）。"
+    },
+    {
+      "id": "Q17",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "Le symbole \\ se lit ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "privé de",
+        "prive de"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：privé de（除去……）。集合差 \\ 不读 moins，注意重音 é。"
+    },
+    {
+      "id": "Q18",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "Dans ℕ*, le symbole placé après ℕ se lit ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "étoile",
+        "etoile"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：étoile（星号，表示去掉 0），ℕ* 读作 N étoile，注意重音 é。"
+    },
+    {
+      "id": "Q19",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.2",
+        "读法"
+      ],
+      "stem": "Σ avec « k = 1 » en bas et « n » en haut se lit : la somme des u_k, pour k ______ de 1 à n.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "allant"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：allant（pour k allant de 1 à n，k 从 1 变到 n）。"
+    },
+    {
+      "id": "Q20",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.4",
+        "读法"
+      ],
+      "stem": "C(n, k) se lit : le coefficient binomial « k ______ n ».",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "parmi"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：parmi（k parmi n，从 n 个中选 k 个）。"
+    },
+    {
+      "id": "Q21",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "读法"
+      ],
+      "stem": "+∞ se lit ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "plus l'infini",
+        "plus infini"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：plus l'infini（正无穷）；−∞ 为 moins l'infini。"
+    },
+    {
+      "id": "Q22",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "区间"
+      ],
+      "stem": "Le symbole [ ou ] s'appelle un ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "crochet",
+        "un crochet"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：crochet（方括号）。"
+    },
+    {
+      "id": "Q23",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "区间"
+      ],
+      "stem": "L'intervalle [a, b] s'appelle aussi un ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "segment",
+        "un segment"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：segment（闭区间 [a, b] 的别名）。"
+    },
+    {
+      "id": "Q24",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.1",
+        "区间"
+      ],
+      "stem": "]a, b[ se lit : l'intervalle ______ a, b.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "ouvert",
+        "ouvert a, b"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：ouvert（开区间）。"
+    },
+    {
+      "id": "Q25",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.5",
+        "方程"
+      ],
+      "stem": "Dans une équation du second degré, Δ s'appelle le ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "discriminant",
+        "le discriminant"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：discriminant（判别式）。"
+    },
+    {
+      "id": "Q26",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.5",
+        "方程"
+      ],
+      "stem": "S = {−1 ; 4} s'appelle l'______ des ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "ensemble des solutions",
+        "l'ensemble des solutions"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：ensemble des solutions（解集）。解方程末行必写 Donc : l'ensemble des solutions est S = ..."
+    },
+    {
+      "id": "Q27",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.5",
+        "方程"
+      ],
+      "stem": "Une valeur qui annule le dénominateur s'appelle une valeur ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "interdite",
+        "valeur interdite",
+        "une valeur interdite"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：interdite（禁值 / 不可取点）。符号表中用双竖线 || 标出。"
+    },
+    {
+      "id": "Q28",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.5",
+        "Test1错点"
+      ],
+      "stem": "Le tableau qui étudie le signe s'appelle le ______ de ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "tableau de signes",
+        "tableau de signe",
+        "le tableau de signes"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：tableau de signes（符号表）。表里每行必须带行标签（Numérateur / Dénominateur / quotient）。"
+    },
+    {
+      "id": "Q29",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.2",
+        "求和"
+      ],
+      "stem": "Σ 里再套 Σ（先对 i 求和、再对 j 求和），法语叫 une ______ ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "somme double",
+        "une somme double"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：somme double（双重求和）。注意形容词 double 后置。"
+    },
+    {
+      "id": "Q30",
+      "type": "fill",
+      "subtype": "术语填空",
+      "section": "一、术语搭配填空（30 题）",
+      "score": 1,
+      "tags": [
+        "Ch.2",
+        "求和"
+      ],
+      "stem": "L'indice k qui disparaît après sommation s'appelle un indice ______.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [
+        "muet",
+        "indice muet",
+        "un indice muet"
+      ],
+      "hints": "",
+      "rubric": [],
+      "reference_answer": "",
+      "explanation": "标准拼写：muet（哑指标）。Test 1 Ex2 已答对，保持。"
+    },
+    {
+      "id": "Q31",
+      "type": "subjective",
+      "subtype": "解方程骨架",
+      "section": "二、五题型骨架默写与补刀（6 题）",
+      "score": 12,
+      "tags": [
+        "Ch.5",
+        "格式骨架",
+        "Test1复盘"
+      ],
+      "stem": "【题型 1 · 解方程】请用法语写出完整满分答题骨架（首行、等价链与理由、末行结论）：\n\nRésoudre dans ℝ l'équation : x² − x = 2x + 4.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "四必写：① Soit x ∈ ℝ. ② ⇔ 竖排且左边不空 ③ 每步末尾写理由（par regroupement / factorisation / produit nul） ④ Donc : l'ensemble des solutions est S = {−1 ; 4}.",
+      "rubric": [
+        {
+          "point": "首行固定对象：写明 Soit x ∈ ℝ.",
+          "score": 2
+        },
+        {
+          "point": "⇔ 竖排等价链规范，左侧不悬空且移项/因式分解正确",
+          "score": 4
+        },
+        {
+          "point": "关键步骤末尾给出法语理由（如 par factorisation / par produit nul）",
+          "score": 3
+        },
+        {
+          "point": "末行明确写出结论与解集：Donc : l'ensemble des solutions est S = {−1 ; 4}.",
+          "score": 3
+        }
+      ],
+      "reference_answer": "Soit x ∈ ℝ.\n\n  x² − x = 2x + 4\n    ⇔ x² − 3x − 4 = 0            par regroupement des termes\n    ⇔ (x − 4)(x + 1) = 0         par factorisation\n    ⇔ x = 4 ou x = −1            par produit nul\n\nDonc : l'ensemble des solutions est S = {−1 ; 4}.",
+      "explanation": "Test 1 原卷 Δ 与两根都算对了，扣分全在缺首行 Soit、⇔ 左边空着以及缺末行 Conclusion。"
+    },
+    {
+      "id": "Q32",
+      "type": "subjective",
+      "subtype": "分式不等式与符号表",
+      "section": "二、五题型骨架默写与补刀（6 题）",
+      "score": 15,
+      "tags": [
+        "Ch.5",
+        "符号表",
+        "Test1复盘"
+      ],
+      "stem": "【题型 2 · 分式不等式 + 符号表】请用法语写出完整满分答题骨架（含禁值、因式分解、带行标签符号表与结论）：\n\nEn utilisant un tableau de signes, résoudre dans ℝ l'inéquation :\n(x³ − x) / (2 − x) ≤ 0.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "五必写：① Valeur interdite 单列 ② 分子因式分解找根 ③ 符号表三行必须带标签（分子/分母/quotient）且标 −∞/+∞/0/|| ④ 结论端点开闭逐个核对（2 是禁值开括号，−1/0/1 闭括号） ⑤ 代值校验。",
+      "rubric": [
+        {
+          "point": "单独列出 Valeur interdite：2 − x = 0 ⇔ x = 2",
+          "score": 2
+        },
+        {
+          "point": "正确因式分解分子 x³ − x = x(x−1)(x+1) 并列出根 −1, 0, 1 及分母根 2",
+          "score": 3
+        },
+        {
+          "point": "符号表结构完整：三行均有清晰行标签（分子/分母/quotient），表头含 −∞/+∞，根标 0，禁值标 ||，各段正负号全对",
+          "score": 6
+        },
+        {
+          "point": "正确写出最终解集 S = ]−∞, −1] ∪ [0, 1] ∪ ]2, +∞[ 且端点开闭无误",
+          "score": 4
+        }
+      ],
+      "reference_answer": "On utilise un tableau de signes. Étudions d'abord les valeurs interdites et le signe du numérateur et du dénominateur.\n\nValeur interdite :\n  2 − x = 0 ⇔ x = 2 : valeur interdite.\n\nNumérateur :\n  x³ − x = x(x − 1)(x + 1), de racines −1, 0 et 1.\n\nDénominateur :\n  2 − x, de racine 2.\n\nTableau de signes :\n  x               −∞      −1      0       1       2      +∞\n  x(x−1)(x+1)      −      0   +   0   −   0   +   |   +\n  2 − x            +      +   +   +   +   +   +   |0  −\n  quotient         −      0   +   0   −   0   +   ||  −\n\nAinsi l'ensemble des solutions est S = ]−∞, −1] ∪ [0, 1] ∪ ]2, +∞[.",
+      "explanation": "Test 1 曾只画一行正负号未写行标签（被批 !! Signe NON justifié）且把 2 抄成了 −2。"
+    },
+    {
+      "id": "Q33",
+      "type": "subjective",
+      "subtype": "数学归纳法",
+      "section": "二、五题型骨架默写与补刀（6 题）",
+      "score": 15,
+      "tags": [
+        "Ch.3",
+        "归纳法",
+        "Test1复盘"
+      ],
+      "stem": "【题型 3 · 归纳证明】请用法语写出完整三段式归纳证明骨架：\n\nMontrer par récurrence que, pour tout entier n ∈ ℕ*, on a : n! ≥ 2^(n−1).",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "六必守：① Initialisation / Hérédité / Conclusion 三段名各占一行 ② Initialisation 用 Pour n = 1 且左右分开算 ③ Hérédité 用 Soit n ∈ ℕ* tel que n! ≥ 2^(n−1)（绝不加 n ≠ 1） ④ 写 d'après l'hypothèse de récurrence ⑤ 写 La propriété est donc héréditaire. ⑥ Conclusion 回扣原命题。",
+      "rubric": [
+        {
+          "point": "三段标题 Initialisation / Hérédité / Conclusion 各占一行，结构清晰",
+          "score": 2
+        },
+        {
+          "point": "Initialisation：起手 Pour n = 1，左右两边分别计算后比较并下结论",
+          "score": 3
+        },
+        {
+          "point": "Hérédité 假设规范：Soit n ∈ ℕ* tel que n! ≥ 2^(n−1)（绑住不等式且不误加 n ≠ 1）",
+          "score": 3
+        },
+        {
+          "point": "递推放缩正确：(n+1)! = (n+1)n! ≥ (n+1)2^(n−1) ≥ 2·2^(n−1) = 2ⁿ，并写明 d'après l'hypothèse de récurrence 与 car n ≥ 1",
+          "score": 4
+        },
+        {
+          "point": "固定收尾句：La propriété est donc héréditaire. + Conclusion（On déduit du principe de récurrence que ...）",
+          "score": 3
+        }
+      ],
+      "reference_answer": "Montrons par récurrence que, pour tout n ∈ ℕ*, on a : n! ≥ 2^(n−1).\n\nInitialisation\n  Pour n = 1 : 1! = 1 et 2^(1−1) = 2⁰ = 1.\n  Donc 1! ≥ 2^(1−1) : la propriété est vraie au rang n = 1.\n\nHérédité\n  Soit n ∈ ℕ* tel que n! ≥ 2^(n−1).\n  Alors :\n    (n+1)! = (n+1) × n!\n           ≥ (n+1) × 2^(n−1)        d'après l'hypothèse de récurrence\n           ≥ 2 × 2^(n−1)            car n ≥ 1, donc n+1 ≥ 2\n           = 2ⁿ\n  Donc (n+1)! ≥ 2^((n+1)−1).\n  La propriété est donc héréditaire.\n\nConclusion\n  On déduit du principe de récurrence que : pour tout n ∈ ℕ*, n! ≥ 2^(n−1).",
+      "explanation": "Test 1 主体放缩对了，丢的 4 分全在三段格式、初始步自证链、假设未绑不等式与误写 n ≠ 1。"
+    },
+    {
+      "id": "Q34",
+      "type": "subjective",
+      "subtype": "带参数讨论",
+      "section": "二、五题型骨架默写与补刀（6 题）",
+      "score": 15,
+      "tags": [
+        "Ch.5",
+        "分类讨论",
+        "Test1复盘"
+      ],
+      "stem": "【题型 4 · 带参数讨论】请用法语写出完整分段讨论骨架：\n\nSoit a ∈ ℝ. En discutant selon les valeurs de a, résoudre l'équation d'inconnue x ∈ [0, +∞[ :\n√x + √(x+1) = a.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "四关键：① 先 Notons (E) 并给出左端下界 √x + √(x+1) ≥ 1 ② 分 Cas a < 1 / Cas a = 1 / Cas a > 1 三段，每段写 S = ... ③ 每次平方写明两边非负才用 ⇔ ④ 末尾 Ainsi l'équation (E) a : 列全三种情况。",
+      "rubric": [
+        {
+          "point": "命名方程 Notons (E) 并先证明左端下界：∀x ∈ [0, +∞[, √x + √(x+1) ≥ 1",
+          "score": 2
+        },
+        {
+          "point": "Cas a < 1（无解 S = ∅）与 Cas a = 1（唯一解 x = 0，S = {0}）分段清晰",
+          "score": 4
+        },
+        {
+          "point": "Cas a > 1：移项后说明两边 ≥ 0 才用 ⇔ 平方，正确解得 x = (a² − 1)² / (4a²) 并注明 a² − 1 > 0",
+          "score": 6
+        },
+        {
+          "point": "末尾完整总结三种情形的解集（Ainsi l'équation (E) a : ...）",
+          "score": 3
+        }
+      ],
+      "reference_answer": "Soit a ∈ ℝ. Notons (E) l'équation √x + √(x+1) = a, d'inconnue x ∈ [0, +∞[.\n\nÉtape 1 : on encadre le membre de gauche.\n  Pour tout x ∈ [0, +∞[, √x ≥ 0 et √(x+1) ≥ 1, donc √x + √(x+1) ≥ 1.\n\nCas a < 1\n  Le membre de gauche est toujours ≥ 1 > a : (E) n'a pas de solution. S = ∅.\n\nCas a = 1\n  L'égalité √x + √(x+1) = 1 exige √x = 0 et √(x+1) = 1, donc x = 0.\n  S = {0}.\n\nCas a > 1\n  Alors a − √x > 0, donc on peut élever au carré par équivalence :\n    √x + √(x+1) = a\n      ⇔ √(x+1) = a − √x\n      ⇔ x + 1 = a² − 2a√x + x            car les deux membres sont ≥ 0\n      ⇔ 2a√x = a² − 1\n      ⇔ √x = (a² − 1) / (2a)             car a > 1, donc a² − 1 > 0\n      ⇔ x = (a² − 1)² / (4a²)\n  S = { (a² − 1)² / (4a²) }.\n\nAinsi l'équation (E) a :\n  • aucune solution quand a < 1,\n  • une unique solution x = 0 quand a = 1,\n  • une unique solution x = (a² − 1)² / (4a²) quand a > 1.",
+      "explanation": "Test 1 代数结果其实对了，扣分全在直接平方用 ⇔ 未证同号以及没有分段讨论结构。"
+    },
+    {
+      "id": "Q35",
+      "type": "subjective",
+      "subtype": "双重求和",
+      "section": "二、五题型骨架默写与补刀（6 题）",
+      "score": 8,
+      "tags": [
+        "Ch.2",
+        "双重求和",
+        "Test1复盘"
+      ],
+      "stem": "【题型 5 · 双重求和】请用法语写出完整三步推导骨架：\n\nOn rappelle que Σ_{k=1}^{n} k = n(n+1)/2. Soit n ∈ ℕ*. Calculer la somme double :\nΣ_{1≤i≤j≤n} (i + j).",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "关键提醒：1 ≤ i ≤ j ≤ n 是三角形区域（含对角线），不是方形 1 ≤ i, j ≤ n！拆三步：方形和 T → 对角线 D → 三角形 (T+D)/2，最后写 Conclusion 并代 n=1,2 校验。",
+      "rubric": [
+        {
+          "point": "首行固定 Soit n ∈ ℕ* 并明确区分三角形区域 {1≤i≤j≤n} 与方形区域 {1≤i,j≤n}",
+          "score": 2
+        },
+        {
+          "point": "正确算出方形和 T = n²(n+1) 与对角线和 D = n(n+1)",
+          "score": 3
+        },
+        {
+          "point": "由对称性/双射写出 Σ_{i<j} = (T−D)/2，推出 Σ_{1≤i≤j≤n} = (T+D)/2 = n(n+1)²/2",
+          "score": 2
+        },
+        {
+          "point": "单独给出 Conclusion 结论行",
+          "score": 1
+        }
+      ],
+      "reference_answer": "Soit n ∈ ℕ*. Calculons la somme double Σ_{1≤i≤j≤n} (i + j).\n\nÉtape 1 : la somme sur le carré entier.\n  Posons T = Σ_{1≤i,j≤n} (i + j).\n  Par symétrie (i et j jouent le même rôle) :\n    T = 2 Σ_{1≤i,j≤n} j = 2 · n · Σ_{j=1}^{n} j = 2n · n(n+1)/2 = n²(n+1).\n\nÉtape 2 : la diagonale.\n  D = Σ_{1≤i=j≤n} (i + j) = 2 Σ_{k=1}^{n} k = n(n+1).\n\nÉtape 3 : le triangle.\n  Les domaines {i < j} et {j < i} sont en bijection, donc Σ_{i<j} (i + j) = (T − D)/2.\n  D'où :\n    Σ_{1≤i≤j≤n} (i + j) = Σ_{i<j} (i + j) + D = (T + D)/2 = [n²(n+1) + n(n+1)]/2 = n(n+1)²/2.\n\nConclusion :\n  Σ_{1≤i≤j≤n} (i + j) = n(n+1)² / 2.",
+      "explanation": "Test 1 曾把 i≤j 当成方形区域；代 n=1 得 2、n=2 得 9 可 5 秒验算。"
+    },
+    {
+      "id": "Q36",
+      "type": "subjective",
+      "subtype": "二项式定理补刀",
+      "section": "二、五题型骨架默写与补刀（6 题）",
+      "score": 5,
+      "tags": [
+        "Ch.4",
+        "二项式",
+        "Test1复盘"
+      ],
+      "stem": "【附赠补刀 · Ex3.3】请用法语写出简洁规范解答：\n\nSoit n ∈ ℕ*. Calculer : Σ_{k=1}^{n} C(n, k) (−1)^k.",
+      "options": [],
+      "answer": [],
+      "acceptable_answers": [],
+      "hints": "看到 C(n,k) 和 (−1)^k 立刻想到二项式 (1 + (−1))^n！注意下标从 k = 1 开始，少了 k = 0 这一项。",
+      "rubric": [
+        {
+          "point": "补全 k = 0 项并引用 par la formule du binôme 写出 Σ_{k=0}^{n} C(n,k)(−1)^k = (1 − 1)^n = 0",
+          "score": 3
+        },
+        {
+          "point": "减去 k = 0 项 C(n,0) = 1，得出正确结论 −1",
+          "score": 2
+        }
+      ],
+      "reference_answer": "Soit n ∈ ℕ*.\nD'après la formule du binôme de Newton :\n  Σ_{k=0}^{n} C(n, k) (−1)^k = (1 + (−1))^n = 0.\nOr le terme pour k = 0 vaut C(n, 0) (−1)⁰ = 1.\nDonc :\n  Σ_{k=1}^{n} C(n, k) (−1)^k = 0 − 1 = −1.",
+      "explanation": "Test 1 曾分 n 奇偶硬算且漏掉 k = 0 项，二项式定理两行即出结果。"
+    }
+  ]
+}

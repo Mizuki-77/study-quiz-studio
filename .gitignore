@@ -1,0 +1,23 @@
+# Local secrets, user config & runtime data (NEVER commit!)
+data/config.json
+data/runtime_state.json
+data/submissions/
+data/uploads/
+data/edge_app_profile/
+
+# Ignore extra/personal quizzes by default; keep only the 4 public sample packs
+data/quizzes/*.json
+!data/quizzes/sizheng_mock_a.json
+!data/quizzes/sizheng_full_bank.json
+!data/quizzes/math_d1_test1_review.json
+!data/quizzes/math_test2_ch6_8_bank.json
+
+# Local-only scripts, caches & build artifacts
+scripts/convert_sizheng.py
+__pycache__/
+*.pyc
+*.pyo
+dist/
+runtime/
+_tmp/
+刷题复习工坊.exe
