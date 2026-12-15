@@ -54,22 +54,146 @@
     camTargetQid: null
   };
 
-  // ---------------- Theme ----------------
+  // ---------------- Theme & Reading Preferences ----------------
+  const DEFAULT_PREFS = {
+    theme: "light",
+    lastLightTheme: "light",
+    fontPreset: "system",
+    customFont: "",
+    fontSize: 14.5,
+    lineHeight: 1.78,
+    containerWidth: 1260,
+    studyFirst: true,
+    defaultInstantCheck: false,
+    defaultExpandChapters: true
+  };
+
+  const FONT_PRESETS = {
+    system: '"Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif',
+    yahei: '"Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif',
+    serif: '"Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif',
+    kaiti: '"LXGW WenKai", "KaiTi", "STKaiti", "楷体", Georgia, serif',
+    mono: '"Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace'
+  };
+
+  function sanitizeFontName(name) {
+    return String(name || "").replace(/[;"'{}<>\\]/g, "").trim();
+  }
+
+  function loadPrefs() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("quiz_studio_prefs_v1") || "{}") || {}; } catch (e) {}
+    let legacyTheme = "";
+    try { legacyTheme = localStorage.getItem("quiz_studio_theme") || ""; } catch (e) {}
+    const merged = Object.assign({}, DEFAULT_PREFS, saved);
+    if (!saved.theme && legacyTheme) merged.theme = legacyTheme;
+    if (!["light", "pure", "sepia", "dark"].includes(merged.theme)) merged.theme = "light";
+    if (!["light", "pure", "sepia"].includes(merged.lastLightTheme)) merged.lastLightTheme = "light";
+    merged.fontSize = Math.max(12, Math.min(22, Number(merged.fontSize) || 14.5));
+    merged.lineHeight = Number(merged.lineHeight) || 1.78;
+    merged.containerWidth = Number(merged.containerWidth) || 1260;
+    return merged;
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem("quiz_studio_prefs_v1", JSON.stringify(state.prefs || DEFAULT_PREFS));
+      localStorage.setItem("quiz_studio_theme", (state.prefs && state.prefs.theme) || "light");
+    } catch (e) {}
+  }
+
   function applyTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    try { localStorage.setItem("quiz_studio_theme", theme); } catch (e) {}
+    if (!state.prefs) state.prefs = loadPrefs();
+    state.prefs.theme = theme;
+    if (theme !== "dark") state.prefs.lastLightTheme = theme;
+    applyPrefs(state.prefs);
+    savePrefs();
+  }
+
+  function applyPrefs(prefs) {
+    const p = prefs || DEFAULT_PREFS;
+    const root = document.documentElement;
+    root.setAttribute("data-theme", p.theme || "light");
+    const baseStack = FONT_PRESETS[p.fontPreset] || FONT_PRESETS.system;
+    const custom = sanitizeFontName(p.customFont);
+    const fontStack = custom ? `"${custom}", ${baseStack}` : baseStack;
+    root.style.setProperty("--font-sans", fontStack);
+    root.style.setProperty("--app-font-size", `${p.fontSize}px`);
+    root.style.setProperty("--reading-line-height", String(p.lineHeight));
+    root.style.setProperty("--app-line-height", String(Math.max(1.45, Number((p.lineHeight - 0.12).toFixed(2)))));
+    root.style.setProperty("--container-max", `${p.containerWidth}px`);
+
     const btn = document.getElementById("btn-toggle-theme");
     if (btn) {
-      btn.innerHTML = theme === "dark" ? ICONS.sun : ICONS.moon;
-      btn.title = theme === "dark" ? "切换到暖纸浅色模式" : "切换到深夜护眼暗色模式";
+      btn.innerHTML = p.theme === "dark" ? ICONS.sun : ICONS.moon;
+      btn.title = p.theme === "dark" ? "切回浅色护眼模式" : "切换到深夜护眼暗色模式";
     }
   }
 
-  function initTheme() {
-    let saved = "light";
-    try { saved = localStorage.getItem("quiz_studio_theme") || "light"; } catch (e) {}
-    applyTheme(saved);
+  function initPrefs() {
+    state.prefs = loadPrefs();
+    applyPrefs(state.prefs);
   }
+
+  function syncPrefsModalUI() {
+    const p = state.prefs || DEFAULT_PREFS;
+    document.querySelectorAll("#prefs-font-chips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.prefFont === p.fontPreset);
+    });
+    document.querySelectorAll("#prefs-lh-chips .chip").forEach((b) => {
+      b.classList.toggle("active", Math.abs(Number(b.dataset.prefLh) - Number(p.lineHeight)) < 0.05);
+    });
+    document.querySelectorAll("#prefs-width-chips .chip").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.prefWidth) === Number(p.containerWidth));
+    });
+    document.querySelectorAll("#prefs-theme-chips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.prefTheme === p.theme);
+    });
+    const cf = document.getElementById("prefs-custom-font");
+    if (cf && cf.value !== (p.customFont || "")) cf.value = p.customFont || "";
+    const slider = document.getElementById("prefs-font-size");
+    if (slider) slider.value = String(p.fontSize);
+    const valEl = document.getElementById("prefs-font-size-val");
+    if (valEl) valEl.textContent = `${p.fontSize} px`;
+    const sf = document.getElementById("pref-study-first");
+    if (sf) sf.checked = Boolean(p.studyFirst);
+    const ic = document.getElementById("pref-instant-check");
+    if (ic) ic.checked = Boolean(p.defaultInstantCheck);
+    const ex = document.getElementById("pref-expand-all");
+    if (ex) ex.checked = Boolean(p.defaultExpandChapters);
+  }
+
+  window.openPrefsModal = function () {
+    syncPrefsModalUI();
+    openModal("modal-prefs");
+  };
+
+  window.setPrefField = function (key, val) {
+    if (!state.prefs) state.prefs = loadPrefs();
+    state.prefs[key] = val;
+    if (key === "theme" && val !== "dark") state.prefs.lastLightTheme = val;
+    applyPrefs(state.prefs);
+    savePrefs();
+    syncPrefsModalUI();
+    if (key === "studyFirst" && state.view === "library") renderLibrary();
+  };
+
+  window.resetPrefs = function () {
+    state.prefs = Object.assign({}, DEFAULT_PREFS);
+    applyPrefs(state.prefs);
+    savePrefs();
+    syncPrefsModalUI();
+    if (state.view === "library") renderLibrary();
+    toast("已恢复默认外观与阅读设置");
+  };
+
+  window.handleQuizLaunch = function (quizId, mode = "full") {
+    if (state.prefs && state.prefs.studyFirst === false) {
+      startQuiz(quizId, mode);
+    } else {
+      openStudyGuide(quizId, mode);
+    }
+  };
 
   // ---------------- Utilities ----------------
   function esc(str) {
@@ -587,9 +711,9 @@
           </div>
         </div>
         <div class="quiz-actions">
-          <button class="btn btn-sm btn-primary" onclick="openStudyGuide('${esc(q.id)}', 'full')">${ICONS.book} 梳理并开刷</button>
-          ${st.objective_count ? `<button class="btn btn-sm" onclick="openStudyGuide('${esc(q.id)}', 'objective')">只刷选择</button>` : ""}
-          ${st.subjective_count ? `<button class="btn btn-sm" onclick="openStudyGuide('${esc(q.id)}', 'subjective')">只刷大题</button>` : ""}
+          <button class="btn btn-sm btn-primary" onclick="handleQuizLaunch('${esc(q.id)}', 'full')">${(state.prefs && state.prefs.studyFirst === false) ? `${ICONS.play} 开始整卷` : `${ICONS.book} 梳理并开刷`}</button>
+          ${st.objective_count ? `<button class="btn btn-sm" onclick="handleQuizLaunch('${esc(q.id)}', 'objective')">只刷选择</button>` : ""}
+          ${st.subjective_count ? `<button class="btn btn-sm" onclick="handleQuizLaunch('${esc(q.id)}', 'subjective')">只刷大题</button>` : ""}
           <button class="btn btn-sm btn-ghost" style="margin-left:auto;color:var(--ink-subtle);" title="删除题包" onclick="removeQuiz('${esc(q.id)}', '${esc(q.title)}')">${ICONS.trash}</button>
         </div>
       </div>
@@ -1183,6 +1307,9 @@
       state.study.weakTags = data.weak_tags || [];
       state.study.availableGuides = data.available_guides || state.guides || [];
       state.study.hasSavedGuide = Boolean(data.has_saved_guide);
+      if (state.prefs && state.prefs.defaultExpandChapters === false) {
+        (data.guide.sections || []).forEach((_, idx) => { if (idx > 0) state.study.collapsed[idx] = true; });
+      }
       updateStudyNavBadge();
       renderStudy();
     } catch (err) {
@@ -1229,6 +1356,9 @@
         duration_minutes: 0,
         stats: {}
       };
+      if (state.prefs && state.prefs.defaultExpandChapters === false) {
+        (g.sections || []).forEach((_, idx) => { if (idx > 0) state.study.collapsed[idx] = true; });
+      }
       updateStudyNavBadge();
       renderStudy();
     } catch (err) {
@@ -1727,7 +1857,7 @@
     const r = {
       sessionId: "s" + Date.now().toString(36),
       draftKey, quiz, questions: qs, mode,
-      curIdx: 0, viewMode: "single", instantCheck: false,
+      curIdx: 0, viewMode: "single", instantCheck: Boolean(state.prefs && state.prefs.defaultInstantCheck),
       answers: (savedDraft && !customQids && savedDraft.answers) || {},
       photos: (savedDraft && !customQids && savedDraft.photos) || {},
       photoUrls: {}, flags: {}, checked: {}, showHint: {},
@@ -2572,8 +2702,21 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
     });
 
     document.getElementById("btn-toggle-theme").onclick = () => {
-      const cur = document.documentElement.getAttribute("data-theme") || "light";
-      applyTheme(cur === "dark" ? "light" : "dark");
+      const cur = (state.prefs && state.prefs.theme) || "light";
+      const lightTarget = (state.prefs && state.prefs.lastLightTheme) || "light";
+      applyTheme(cur === "dark" ? lightTarget : "dark");
+    };
+
+    document.getElementById("btn-open-prefs").onclick = openPrefsModal;
+    document.getElementById("prefs-custom-font").oninput = (e) => setPrefField("customFont", e.target.value);
+    document.getElementById("prefs-font-size").oninput = (e) => setPrefField("fontSize", Number(e.target.value));
+    document.getElementById("pref-study-first").onchange = (e) => setPrefField("studyFirst", e.target.checked);
+    document.getElementById("pref-instant-check").onchange = (e) => setPrefField("defaultInstantCheck", e.target.checked);
+    document.getElementById("pref-expand-all").onchange = (e) => setPrefField("defaultExpandChapters", e.target.checked);
+    document.getElementById("btn-reset-prefs").onclick = resetPrefs;
+    document.getElementById("btn-prefs-to-ai").onclick = () => {
+      closeModal("modal-prefs");
+      openSettingsModal();
     };
 
     document.getElementById("btn-open-settings").onclick = openSettingsModal;
@@ -2699,7 +2842,7 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
   }
 
   async function init() {
-    initTheme();
+    initPrefs();
     initDesktopLifecycle();
     bindEvents();
     try {

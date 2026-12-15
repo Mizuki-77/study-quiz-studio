@@ -47,6 +47,9 @@
         <button id="btn-toggle-theme" class="icon-btn" title="切换浅色 / 夜间护眼模式">
           <svg id="theme-icon-svg" class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
+        <button id="btn-open-prefs" class="icon-btn" title="外观、字体与阅读设置">
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         <button id="btn-open-settings" class="ai-pill" title="配置大模型 API Key 与代理 (Ctrl+,)">
           <span id="ai-status-dot" class="dot off"></span>
           <span id="ai-status-text">AI 未配置</span>
@@ -162,6 +165,101 @@
       <div id="history-container"></div>
     </section>
   </main>
+
+  <!-- Appearance & Reading Preferences Modal -->
+  <div id="modal-prefs" class="modal-backdrop">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-head">
+        <h3>外观与阅读设置</h3>
+        <button class="btn btn-sm btn-ghost" onclick="closeModal('modal-prefs')">关闭</button>
+      </div>
+      <div class="form-grid">
+        <div class="prefs-preview-box" id="prefs-live-preview">
+          <div style="font-weight:800;margin-bottom:4px;">实时字体与排版预览 · Aperçu</div>
+          <div>1922 年中共二大首次提出彻底的反帝反封建民主革命纲领；对任意实数 <span class="md-math">∀x ∈ ℝ, non(A ⟹ B) ⟺ A et non(B)</span>。</div>
+        </div>
+
+        <div class="field">
+          <label>字体族预设（点击实时生效）</label>
+          <div id="prefs-font-chips" class="chip-row">
+            <button type="button" class="chip" data-pref-font="system" onclick="setPrefField('fontPreset','system')">系统默认</button>
+            <button type="button" class="chip" data-pref-font="yahei" onclick="setPrefField('fontPreset','yahei')">微软雅黑</button>
+            <button type="button" class="chip" data-pref-font="serif" onclick="setPrefField('fontPreset','serif')">宋体衬线</button>
+            <button type="button" class="chip" data-pref-font="kaiti" onclick="setPrefField('fontPreset','kaiti')">楷体护眼</button>
+            <button type="button" class="chip" data-pref-font="mono" onclick="setPrefField('fontPreset','mono')">等宽清晰</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>自定义本机字体名（可选，优先于上方预设）</label>
+          <input id="prefs-custom-font" type="text" placeholder="输入电脑已安装的字体名，如：霞鹜文楷 / 思源宋体 / HarmonyOS Sans" />
+        </div>
+
+        <div class="field">
+          <label style="display:flex;justify-content:space-between;align-items:center;">
+            <span>全局字号（同步缩放梳理讲义与题干）</span>
+            <strong id="prefs-font-size-val" style="color:var(--primary);">14.5 px</strong>
+          </label>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <input id="prefs-font-size" type="range" min="12" max="22" step="0.5" value="14.5" style="flex:1;accent-color:var(--primary);" />
+          </div>
+          <div class="chip-row" style="margin-top:6px;">
+            <button type="button" class="btn btn-xs" onclick="setPrefField('fontSize',13)">小 13</button>
+            <button type="button" class="btn btn-xs" onclick="setPrefField('fontSize',14.5)">标准 14.5</button>
+            <button type="button" class="btn btn-xs" onclick="setPrefField('fontSize',16)">偏大 16</button>
+            <button type="button" class="btn btn-xs" onclick="setPrefField('fontSize',18)">大号 18</button>
+            <button type="button" class="btn btn-xs" onclick="setPrefField('fontSize',20)">超大 20</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field">
+            <label>阅读行距</label>
+            <div id="prefs-lh-chips" class="chip-row">
+              <button type="button" class="chip" data-pref-lh="1.55" onclick="setPrefField('lineHeight',1.55)">紧凑</button>
+              <button type="button" class="chip" data-pref-lh="1.78" onclick="setPrefField('lineHeight',1.78)">舒适</button>
+              <button type="button" class="chip" data-pref-lh="2.0" onclick="setPrefField('lineHeight',2.0)">宽松</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>页面阅读宽度</label>
+            <div id="prefs-width-chips" class="chip-row">
+              <button type="button" class="chip" data-pref-width="980" onclick="setPrefField('containerWidth',980)">专注窄栏</button>
+              <button type="button" class="chip" data-pref-width="1260" onclick="setPrefField('containerWidth',1260)">标准</button>
+              <button type="button" class="chip" data-pref-width="1460" onclick="setPrefField('containerWidth',1460)">宽屏</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>护眼主题配色</label>
+          <div id="prefs-theme-chips" class="chip-row">
+            <button type="button" class="chip" data-pref-theme="light" onclick="setPrefField('theme','light')">暖纸浅色</button>
+            <button type="button" class="chip" data-pref-theme="pure" onclick="setPrefField('theme','pure')">纯白极简</button>
+            <button type="button" class="chip" data-pref-theme="sepia" onclick="setPrefField('theme','sepia')">羊皮纸护眼</button>
+            <button type="button" class="chip" data-pref-theme="dark" onclick="setPrefField('theme','dark')">深夜暗色</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>刷题与梳理偏好</label>
+          <div class="prefs-switch-list">
+            <label><input type="checkbox" id="pref-study-first" /> 点击试卷时默认先进入「考前知识点梳理」</label>
+            <label><input type="checkbox" id="pref-instant-check" /> 开始做题时默认勾选「即刻看解析」</label>
+            <label><input type="checkbox" id="pref-expand-all" /> 打开长篇梳理讲义时默认展开全部章节</label>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;">
+          <div class="chip-row" style="gap:6px;">
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-reset-prefs">恢复默认</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-prefs-to-ai">前往 AI 批改设置 →</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" onclick="closeModal('modal-prefs')">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Settings Modal -->
   <div id="modal-settings" class="modal-backdrop">
