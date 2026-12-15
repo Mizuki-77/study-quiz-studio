@@ -8,6 +8,83 @@
   "duration_minutes": 45,
   "created_at": "2026-12-15",
   "source": "数学法语 · Test 1 术语搭配与五题型复盘练习",
+  "knowledge_guide": {
+    "summary": "聚焦数学法语 Test 1 高频丢分点：先过一遍集合/区间/阶乘与逻辑符号的标准法语读法，再牢记五大主观题型的满分法语表达骨架。",
+    "estimated_minutes": 5,
+    "source": "curated",
+    "sections": [
+      {
+        "title": "1. 集合、区间与基础符号法语读法",
+        "tag": "Ch.1",
+        "importance": "high",
+        "key_points": [
+          {
+            "concept": "常用集合与归属关系",
+            "detail": "空集 l'ensemble vide；元素属于集合 x appartient à E（∈）；子集包含 A est inclus dans B（⊂）；并集 union（∪）、交集 intersection（∩）、补集 complémentaire。",
+            "tip": "注意区分 appartient à（元素对集合）与 est inclus dans（集合对集合），不要混用。"
+          },
+          {
+            "concept": "区间与数集标准表达",
+            "detail": "闭区间 intervalle fermé [a, b]；开区间 intervalle ouvert ]a, b[；半开半闭 semi-ouvert；正实数 ℝ+、非零实数 ℝ*（R étoile）。",
+            "tip": "法语开区间习惯用朝外方括号 ]a, b[，书写时保持法式规范。"
+          },
+          {
+            "concept": "阶乘、幂与根式读法",
+            "detail": "n! 读作 factorielle n；xⁿ 读作 x puissance n；√x 读作 racine carrée de x；|x| 读作 valeur absolue de x。",
+            "tip": "拼写高频坑：factorielle 双 l 加 e，carrée 阴性加 e。"
+          }
+        ]
+      },
+      {
+        "title": "2. 逻辑连接词与量化表述",
+        "tag": "逻辑",
+        "importance": "medium",
+        "key_points": [
+          {
+            "concept": "量词与存在唯一",
+            "detail": "∀ 读作 pour tout / quel que soit；∃ 读作 il existe (au moins un)；∃! 读作 il existe un unique。",
+            "tip": "quel que soit 需与后面的名词性数配合（quelle que soit / quels que soient）。"
+          },
+          {
+            "concept": "蕴含与等价连接词",
+            "detail": "⟹ 对应 implique / entraîne / donc；⟺ 对应 équivaut à / si et seulement si（缩写 ssi）。",
+            "tip": "解方程时只有双向可逆变形才能写 ⟺，平方或乘含未知数因子时务必检查可逆性。"
+          }
+        ]
+      },
+      {
+        "title": "3. Test 1 五大题型满分法语骨架",
+        "tag": "Test1复盘",
+        "importance": "high",
+        "key_points": [
+          {
+            "concept": "解方程与分式不等式（符号表）",
+            "detail": "先写定义域/禁值（valeur interdite），再移项通分因式分解，画带完整行标签的 tableau de signes（标出 0 和双竖线禁值），最后写结论 S = ...。",
+            "tip": "分式不等式严禁直接两边同乘含未知数的分母！"
+          },
+          {
+            "concept": "数学归纳法（Récurrence）三步骨架",
+            "detail": "严格写出三段标题：1) Initialisation（验初始值 n = n₀）；2) Hérédité（Soit n ≥ n₀ fixé. Supposons P(n) vraie... Montrons P(n+1)）；3) Conclusion（Par principe de récurrence, ∀n ≥ n₀, P(n) est vraie）。",
+            "tip": "Hérédité 里绝对不要写成 “Supposons ∀n, P(n)”，必须先固定一个 n（Soit n fixé）。"
+          },
+          {
+            "concept": "分类讨论、双重求和与二项式定理",
+            "detail": "分类讨论用 par disjonction de cas（1er cas / 2e cas）覆盖所有情况；二项式定理写清 Par la formule du binôme de Newton，并核对上下标与组合数写法。",
+            "tip": "写完每步尽量附简短理由（car / or / d'où），大题拍照批改会重点看步骤完整度。"
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "法语术语拼写细节：ensemble、intervalle、factorielle、équivaut、hérédité 等高频词容易漏双写字母或重音。",
+      "符号表（tableau de signes）漏写禁值双竖线（||）或漏标每行表达式名称，会直接扣步骤分。",
+      "归纳法假设写成对所有 n 成立，属于逻辑循环硬伤，必须先写 Soit n ∈ ℕ fixé。"
+    ],
+    "exam_tips": [
+      "填空题支持键盘免重音容错，但手写大题尽量补齐法语重音符号并写规范结论句（Donc S = ...）。",
+      "五题型骨架大题建议先在草稿纸上完整手写，再用「手机扫码拍照」上传，让 AI 按老师口径逐项核对步骤。"
+    ]
+  },
   "questions": [
     {
       "id": "Q1",

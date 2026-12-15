@@ -196,6 +196,67 @@ def infer_exam_type(title: str, desc: str = "", filename: str = "") -> str:
     return "专项练习"
 
 
+def _normalize_knowledge_guide(raw: Any) -> dict[str, Any] | None:
+    if not isinstance(raw, dict):
+        return None
+    raw_secs = raw.get("sections")
+    if not isinstance(raw_secs, list) or not raw_secs:
+        return None
+
+    sections: list[dict[str, Any]] = []
+    for idx, sec in enumerate(raw_secs):
+        if not isinstance(sec, dict):
+            continue
+        title = str(sec.get("title") or "").strip()
+        if not title:
+            continue
+        imp = str(sec.get("importance") or "medium").strip().lower()
+        if imp not in ("high", "medium", "normal"):
+            imp = "medium"
+        raw_kps = sec.get("key_points") or []
+        kps: list[dict[str, str]] = []
+        if isinstance(raw_kps, list):
+            for kp in raw_kps:
+                if isinstance(kp, dict):
+                    concept = str(kp.get("concept") or kp.get("title") or "").strip()
+                    detail = str(kp.get("detail") or kp.get("content") or "").strip()
+                    tip = str(kp.get("tip") or "").strip()
+                    if concept or detail:
+                        kps.append({
+                            "concept": concept or f"核心要点 {len(kps) + 1}",
+                            "detail": detail or concept,
+                            "tip": tip,
+                        })
+                elif isinstance(kp, str) and kp.strip():
+                    kps.append({"concept": f"要点 {len(kps) + 1}", "detail": kp.strip(), "tip": ""})
+        if not kps:
+            continue
+        sections.append({
+            "title": title,
+            "tag": str(sec.get("tag") or "").strip(),
+            "importance": imp,
+            "question_count": int(sec.get("question_count") or 0) if str(sec.get("question_count") or "0").isdigit() else 0,
+            "key_points": kps[:10],
+        })
+    if not sections:
+        return None
+
+    try:
+        est = max(1, min(60, int(raw.get("estimated_minutes") or 5)))
+    except (TypeError, ValueError):
+        est = 5
+    pitfalls = [str(x).strip() for x in (raw.get("pitfalls") or []) if str(x).strip()][:8]
+    exam_tips = [str(x).strip() for x in (raw.get("exam_tips") or []) if str(x).strip()][:8]
+    return {
+        "summary": str(raw.get("summary") or "").strip(),
+        "estimated_minutes": est,
+        "source": str(raw.get("source") or "curated").strip(),
+        "sections": sections[:10],
+        "pitfalls": pitfalls,
+        "exam_tips": exam_tips,
+    }
+
+
 def compute_quiz_stats(quiz: dict[str, Any]) -> dict[str, Any]:
     qs = quiz.get("questions", [])
     obj = [q for q in qs if q.get("type") != "subjective"]
@@ -283,6 +344,9 @@ def normalize_quiz_json(data: Any, filename_hint: str = "") -> tuple[dict[str, A
         "source": str(data.get("source") or filename_hint),
         "questions": questions,
     }
+    kg = _normalize_knowledge_guide(data.get("knowledge_guide"))
+    if kg:
+        quiz["knowledge_guide"] = kg
     return quiz, warnings
 
 

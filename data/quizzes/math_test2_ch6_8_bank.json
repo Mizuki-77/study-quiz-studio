@@ -8,6 +8,83 @@
   "duration_minutes": 60,
   "created_at": "2026-12-15",
   "source": "数学法语 · Ch.6–Ch.8 核心讲义与练习题库",
+  "knowledge_guide": {
+    "summary": "对准数学法语 Test 2 主阵地（Ch.6–Ch.8）：先理清命令动词的工作量阶梯，再攻克 Ch.7 逻辑否定/双量词规则，最后把 Ch.8 实函数通论的定义与写法禁忌一次过清。",
+    "estimated_minutes": 6,
+    "source": "curated",
+    "sections": [
+      {
+        "title": "1. Ch.6 命令动词工作量阶梯",
+        "tag": "Ch.6",
+        "importance": "high",
+        "key_points": [
+          {
+            "concept": "轻量验证与直接推论",
+            "detail": "Vérifier que（只需代入或一步检验，无需从头推导）；En déduire que（必须利用上一问结论直接推出，不要另起炉灶重算）。",
+            "tip": "看到 En déduire 却不用上一问结果，即使算对也可能拿不到方法分。"
+          },
+          {
+            "concept": "计算求解与严格证明",
+            "detail": "Calculer / Déterminer / Résoudre（给出清晰计算步骤与最终值/解集）；Montrer / Démontrer / Justifier（完整逻辑论证，每一步有理有据）。",
+            "tip": "工作量大致阶梯：Vérifier < En déduire < Calculer/Résoudre < Montrer/Démontrer。"
+          }
+        ]
+      },
+      {
+        "title": "2. Ch.7 逻辑命题与双量词核心规则",
+        "tag": "Ch.7",
+        "importance": "high",
+        "key_points": [
+          {
+            "concept": "蕴含的否定、逆命题与逆否命题",
+            "detail": "non(A ⟹ B) 等价于 (A et non(B))；逆否命题 contraposée（non(B) ⟹ non(A)）与原命题同真假；逆命题 réciproque（B ⟹ A）与原命题不同真假。",
+            "tip": "超级高频坑：蕴含的否定不再是蕴含！而是“前真且后假”。"
+          },
+          {
+            "concept": "量词否定与双量词顺序",
+            "detail": "否定穿越量词时 ∀ 与 ∃ 互换且否定内层命题；∀x ∃y P(x,y) 中 y 可依赖 x，而 ∃y ∀x P(x,y) 要求同一个 y 对所有 x 生效，后者更强，不可随意交换顺序。",
+            "tip": "口诀：先 ∀ 后 ∃ 可因人而异，先 ∃ 后 ∀ 必须一招通吃。"
+          },
+          {
+            "concept": "常用法语证明方法名",
+            "detail": "反证法 raisonnement par l'absurde；逆否证法 par contraposée；分类讨论 par disjonction de cas；举反例 par contre-exemple。",
+            "tip": "证明“不存在/不是所有”时，举一个具体反例（contre-exemple）最省事。"
+          }
+        ]
+      },
+      {
+        "title": "3. Ch.8 实函数通论与写法禁忌",
+        "tag": "Ch.8",
+        "importance": "high",
+        "key_points": [
+          {
+            "concept": "函数 f 与函数值 f(x) 写法禁忌",
+            "detail": "f 是函数对象（fonction），f(x) 是实数取值（nombre réel）。应写“la fonction f est croissante / paire / bornée”，绝不能说“f(x) est croissante”。",
+            "tip": "定义域写 ensemble de définition D_f；图像写 courbe représentative C_f。"
+          },
+          {
+            "concept": "奇偶性（Parité）两步缺一不可",
+            "detail": "判定奇偶性第一步必须验证定义域关于 0 对称（∀x ∈ D_f, -x ∈ D_f）；第二步再算 f(-x) 与 f(x)、-f(x) 的关系。",
+            "tip": "漏验定义域对称性直接扣分！"
+          },
+          {
+            "concept": "有界性、单调性与复合函数",
+            "detail": "majorée（有上界）、minorée（有下界）、bornée（既有上界又有下界，等价于 |f(x)| ≤ M）；复合函数 (g ∘ f)(x) = g(f(x)) 注意先后顺序与定义域匹配。",
+            "tip": "绝对值放缩常结合三角不等式（inégalité triangulaire）：|a + b| ≤ |a| + |b|。"
+          }
+        ]
+      }
+    ],
+    "pitfalls": [
+      "蕴含否定错写成 A ⟹ non(B) 或 non(A) ⟹ non(B)（正解是 A et non(B)）。",
+      "把 réciproque（逆命题）当成与原蕴含等价——只有 contraposée（逆否命题）才等价。",
+      "写函数性质时混用 f 与 f(x)，或判奇偶性时忘了先验定义域关于 0 对称。"
+    ],
+    "exam_tips": [
+      "先快速刷完术语填空和判断/单选热身，再集中精力手写 Ch.7–Ch.8 的法语证明大题。",
+      "证明题开头先明确写出选用的证明方法（如 Par contraposée / Par disjonction de cas）和变量引入（Soit n ∈ ℕ...）。"
+    ]
+  },
   "questions": [
     {
       "id": "Q1",

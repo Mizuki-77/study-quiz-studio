@@ -12,6 +12,9 @@
     download: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
     copy: `<svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
     sparkles: `<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z"/></svg>`,
+    book: `<svg class="ic" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+    check: `<svg class="ic" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+    eye: `<svg class="ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
     folder: `<svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
     clock: `<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
     play: `<svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
@@ -38,6 +41,7 @@
     subjectFilter: "全部",
     examTypeFilter: "全部",
     previewImport: null,
+    study: null,
     runner: null,
     result: null,
     attempts: [],
@@ -143,6 +147,20 @@
     badge.style.display = "inline-block";
   }
 
+  function updateStudyNavBadge() {
+    const badge = document.getElementById("nav-study-badge");
+    if (!badge) return;
+    const s = state.study;
+    if (!s || !s.guide || !(s.guide.sections || []).length) {
+      badge.style.display = "none";
+      return;
+    }
+    const total = s.guide.sections.length;
+    const done = s.guide.sections.filter((_, i) => s.mastered[i]).length;
+    badge.textContent = `${done}/${total}`;
+    badge.style.display = "inline-block";
+  }
+
   function switchView(viewName) {
     state.view = viewName;
     document.querySelectorAll(".nav-tab").forEach((b) => {
@@ -152,6 +170,7 @@
       p.classList.toggle("active", p.id === `view-${viewName}`);
     });
     if (viewName === "library") loadLibraryData();
+    if (viewName === "study") renderStudy();
     if (viewName === "runner") renderRunner();
     if (viewName === "result") renderResult();
     if (viewName === "history") loadHistory();
@@ -316,6 +335,7 @@
             <div class="chip-row" style="gap:6px;">
               <span class="badge" style="background:${accent}18;color:${accent};">${esc(q.subject)}</span>
               <span class="${examBadgeClass(et)}">${esc(et)}</span>
+              ${q.has_knowledge_guide ? `<span class="badge badge-ok" title="内置考前知识点梳理">含知识梳理</span>` : ""}
             </div>
             ${last}
           </div>
@@ -334,9 +354,9 @@
           </div>
         </div>
         <div class="quiz-actions">
-          <button class="btn btn-sm btn-primary" onclick="startQuiz('${esc(q.id)}', 'full')">${ICONS.play} 开始整卷</button>
-          ${st.objective_count ? `<button class="btn btn-sm" onclick="startQuiz('${esc(q.id)}', 'objective')">只刷选择</button>` : ""}
-          ${st.subjective_count ? `<button class="btn btn-sm" onclick="startQuiz('${esc(q.id)}', 'subjective')">只刷大题</button>` : ""}
+          <button class="btn btn-sm btn-primary" onclick="openStudyGuide('${esc(q.id)}', 'full')">${ICONS.book} 梳理并开刷</button>
+          ${st.objective_count ? `<button class="btn btn-sm" onclick="openStudyGuide('${esc(q.id)}', 'objective')">只刷选择</button>` : ""}
+          ${st.subjective_count ? `<button class="btn btn-sm" onclick="openStudyGuide('${esc(q.id)}', 'subjective')">只刷大题</button>` : ""}
           <button class="btn btn-sm btn-ghost" style="margin-left:auto;color:var(--ink-subtle);" title="删除题包" onclick="removeQuiz('${esc(q.id)}', '${esc(q.title)}')">${ICONS.trash}</button>
         </div>
       </div>
@@ -613,6 +633,22 @@
       subject: "法语",
       description: "包含单选、多选与大题的标准题包模板",
       duration_minutes: 30,
+      knowledge_guide: {
+        summary: "做题前先快速过一遍本卷的核心概念与易错点。",
+        estimated_minutes: 3,
+        sections: [
+          {
+            title: "1. 核心知识模块示例",
+            tag: "核心考点",
+            importance: "high",
+            key_points: [
+              { concept: "核心概念名称", detail: "这里写简洁原理与记忆锚点（不剧透选项字母）", tip: "易混辨析或避坑提示（可选）" }
+            ]
+          }
+        ],
+        pitfalls: ["审题先圈关键词与限定条件"],
+        exam_tips: ["先拿稳客观题，再按采分点分条答大题"]
+      },
       questions: [
         {
           id: "Q1", type: "single", section: "一、单项选择题", score: 2, tags: ["语法"],
@@ -634,6 +670,347 @@
     a.href = URL.createObjectURL(blob);
     a.download = "标准题包模板.quiz.json";
     a.click();
+  }
+
+  // ---------------- Pre-Quiz Knowledge Study ----------------
+  function loadStudyMastered(quizId) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(`quiz_study_mastered_${quizId}`) || "{}");
+      return raw && typeof raw === "object" ? raw : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveStudyMastered(quizId, map) {
+    try {
+      localStorage.setItem(`quiz_study_mastered_${quizId}`, JSON.stringify(map || {}));
+    } catch (e) {}
+    updateStudyNavBadge();
+  }
+
+  function hasUnfinishedDraft(quizId, mode) {
+    try {
+      const d = JSON.parse(localStorage.getItem(`quiz_draft_${quizId}_${mode}`) || "null");
+      if (!d) return false;
+      const ansCnt = Object.values(d.answers || {}).filter((v) =>
+        Array.isArray(v) ? v.length > 0 : Boolean(v && String(v).trim())
+      ).length;
+      const phCnt = Object.values(d.photos || {}).flat().length;
+      return ansCnt > 0 || phCnt > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.openStudyGuide = async function (quizId, mode = "full") {
+    state.study = {
+      quizId,
+      mode,
+      loading: true,
+      aiGenerating: false,
+      guide: null,
+      quizMeta: null,
+      weakTags: [],
+      hasSavedGuide: false,
+      recallMode: false,
+      mastered: loadStudyMastered(quizId),
+      revealed: {},
+      collapsed: {}
+    };
+    switchView("study");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    try {
+      const data = await api(`/api/quizzes/${encodeURIComponent(quizId)}/knowledge-guide`);
+      if (!state.study || state.study.quizId !== quizId) return;
+      state.study.loading = false;
+      state.study.guide = data.guide;
+      state.study.quizMeta = data.quiz_meta;
+      state.study.weakTags = data.weak_tags || [];
+      state.study.hasSavedGuide = Boolean(data.has_saved_guide);
+      updateStudyNavBadge();
+      renderStudy();
+    } catch (err) {
+      if (state.study && state.study.quizId === quizId) {
+        state.study.loading = false;
+        state.study.error = err.message || "加载知识点梳理失败";
+        renderStudy();
+      }
+    }
+  };
+
+  window.toggleStudyMastered = function (idx, ev) {
+    if (ev) ev.stopPropagation();
+    const s = state.study;
+    if (!s) return;
+    s.mastered[idx] = !s.mastered[idx];
+    saveStudyMastered(s.quizId, s.mastered);
+    renderStudy();
+  };
+
+  window.toggleAllStudyMastered = function () {
+    const s = state.study;
+    if (!s || !s.guide) return;
+    const secs = s.guide.sections || [];
+    const allDone = secs.length > 0 && secs.every((_, i) => s.mastered[i]);
+    secs.forEach((_, i) => { s.mastered[i] = !allDone; });
+    saveStudyMastered(s.quizId, s.mastered);
+    renderStudy();
+  };
+
+  window.toggleStudyCollapse = function (idx) {
+    const s = state.study;
+    if (!s) return;
+    s.collapsed[idx] = !s.collapsed[idx];
+    renderStudy();
+  };
+
+  window.toggleAllStudyCollapsed = function () {
+    const s = state.study;
+    if (!s || !s.guide) return;
+    const secs = s.guide.sections || [];
+    const allCol = secs.length > 0 && secs.every((_, i) => s.collapsed[i]);
+    secs.forEach((_, i) => { s.collapsed[i] = !allCol; });
+    renderStudy();
+  };
+
+  window.toggleStudyRecallMode = function () {
+    const s = state.study;
+    if (!s) return;
+    s.recallMode = !s.recallMode;
+    s.revealed = {};
+    renderStudy();
+    toast(s.recallMode ? "已开启背诵自检：先默想要点，再点击遮罩核对" : "已关闭背诵自检模式");
+  };
+
+  window.revealStudyPoint = function (key) {
+    const s = state.study;
+    if (!s || !s.recallMode) return;
+    s.revealed[key] = !s.revealed[key];
+    renderStudy();
+  };
+
+  window.setStudyTargetMode = function (mode) {
+    if (!state.study) return;
+    state.study.mode = mode;
+    renderStudy();
+  };
+
+  window.proceedFromStudyToQuiz = function () {
+    const s = state.study;
+    if (!s) return;
+    startQuiz(s.quizId, s.mode || "full");
+  };
+
+  window.triggerAiKnowledgeGuide = async function () {
+    const s = state.study;
+    if (!s || s.aiGenerating) return;
+    if (!state.config || !state.config.has_api_key) {
+      toast("请先配置 AI API Key，再使用 AI 深度梳理（当前可直接看本地梳理）");
+      openSettingsModal();
+      return;
+    }
+    s.aiGenerating = true;
+    renderStudy();
+    try {
+      const res = await api(`/api/quizzes/${encodeURIComponent(s.quizId)}/knowledge-guide`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "ai" })
+      });
+      if (!state.study || state.study.quizId !== s.quizId) return;
+      s.guide = res.guide;
+      s.weakTags = res.weak_tags || s.weakTags;
+      s.hasSavedGuide = true;
+      s.aiGenerating = false;
+      s.mastered = {};
+      saveStudyMastered(s.quizId, s.mastered);
+      renderStudy();
+      toast("AI 深度知识点梳理已生成并保存到本题库");
+    } catch (err) {
+      if (state.study && state.study.quizId === s.quizId) {
+        s.aiGenerating = false;
+        renderStudy();
+      }
+      toast("AI 梳理失败：" + (err.message || err));
+    }
+  };
+
+  function renderStudy() {
+    const container = document.getElementById("study-container");
+    if (!container) return;
+    const s = state.study;
+    if (!s) {
+      container.innerHTML = `<div class="card empty-state">还没有选择试卷，先去「题库与导入」挑一套题，就能先梳理知识点再开刷～</div>`;
+      return;
+    }
+    if (s.loading) {
+      container.innerHTML = `<div class="card empty-state">正在整理本卷核心知识点...</div>`;
+      return;
+    }
+    if (s.error || !s.guide) {
+      container.innerHTML = `
+        <div class="card empty-state">
+          <div style="margin-bottom:12px;color:var(--bad);">${esc(s.error || "未能生成知识点梳理")}</div>
+          <div class="chip-row" style="justify-content:center;">
+            <button class="btn btn-sm" onclick="switchView('library')">← 返回题库</button>
+            <button class="btn btn-sm btn-primary" onclick="proceedFromStudyToQuiz()">直接开始做题</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const g = s.guide;
+    const meta = s.quizMeta || {};
+    const st = meta.stats || {};
+    const accent = subjectAccent(meta.subject || "通用");
+    const et = meta.exam_type || inferExamType(meta);
+    const secs = g.sections || [];
+    const masteredCnt = secs.filter((_, i) => s.mastered[i]).length;
+    const pct = secs.length ? Math.round((masteredCnt / secs.length) * 100) : 0;
+    const allMastered = secs.length > 0 && masteredCnt === secs.length;
+    const allCollapsed = secs.length > 0 && secs.every((_, i) => s.collapsed[i]);
+    const weakSet = new Set(s.weakTags || []);
+
+    const srcStr = String(g.source || "");
+    const srcLabel = srcStr.startsWith("ai:")
+      ? `AI 精讲 · ${srcStr.slice(3)}`
+      : srcStr === "auto_local"
+        ? "本地自动提炼"
+        : "精编考前梳理";
+
+    const modeName = s.mode === "objective" ? "只刷选择题" : s.mode === "subjective" ? "只刷大题" : "整卷模式";
+    const draftNotice = hasUnfinishedDraft(s.quizId, s.mode)
+      ? `<div class="study-draft-banner">
+           <span>检测到这套题（${modeName}）有上次未交卷草稿，点「开始做题」后会自动恢复进度。</span>
+           <button class="btn btn-xs btn-primary" onclick="proceedFromStudyToQuiz()">直接续做 →</button>
+         </div>`
+      : "";
+
+    const modulesHtml = secs.map((sec, idx) => {
+      const isMastered = Boolean(s.mastered[idx]);
+      const isCol = Boolean(s.collapsed[idx]);
+      const isWeak = Boolean(sec.tag && weakSet.has(sec.tag));
+      const impBadge = sec.importance === "high"
+        ? `<span class="badge badge-imp-high">核心必考</span>`
+        : sec.importance === "medium"
+          ? `<span class="badge badge-imp-med">高频考点</span>`
+          : `<span class="badge badge-imp-norm">拓展巩固</span>`;
+      const weakBadge = isWeak ? `<span class="badge badge-bad">上次失分 · 重点看</span>` : "";
+      const qCntBadge = sec.question_count ? `<span class="badge badge-gray">约 ${sec.question_count} 题</span>` : "";
+
+      const kpsHtml = (sec.key_points || []).map((kp, kIdx) => {
+        const key = `${idx}_${kIdx}`;
+        const rev = Boolean(s.revealed[key]);
+        const detailCls = s.recallMode ? (rev ? "kp-detail revealed" : "kp-detail") : "kp-detail";
+        return `
+          <div class="kp-item">
+            <div class="kp-concept">${esc(kp.concept)}</div>
+            <div class="${detailCls}" ${s.recallMode ? `onclick="revealStudyPoint('${key}')" title="点击切换显示/隐藏"` : ""}>${esc(kp.detail)}</div>
+            ${s.recallMode && !rev ? `<span class="kp-recall-hint" onclick="revealStudyPoint('${key}')">先在脑中回想，点此查看要点</span>` : ""}
+            ${kp.tip ? `<div class="kp-tip">避坑 / 提示：${esc(kp.tip)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="study-module ${isMastered ? "mastered" : ""} ${isWeak && !isMastered ? "weak-alert" : ""} ${isCol ? "collapsed" : ""}">
+          <div class="study-module-head" onclick="toggleStudyCollapse(${idx})">
+            <div class="chip-row" style="gap:8px;">
+              <span class="study-module-title">${esc(sec.title)}</span>
+              ${impBadge}
+              ${qCntBadge}
+              ${weakBadge}
+            </div>
+            <div class="chip-row" style="gap:8px;">
+              <button class="btn btn-xs ${isMastered ? "btn-mastered" : ""}" onclick="toggleStudyMastered(${idx}, event)">
+                ${ICONS.check} ${isMastered ? "已掌握" : "标记已过"}
+              </button>
+              <span style="font-size:12px;color:var(--ink-subtle);">${isCol ? "展开 ▾" : "收起 ▴"}</span>
+            </div>
+          </div>
+          <div class="study-module-body">
+            <div class="kp-list">${kpsHtml}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const pitfallsHtml = (g.pitfalls || []).length
+      ? `<ul>${g.pitfalls.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`
+      : `<div style="font-size:13px;color:var(--ink-subtle);">暂无特别避坑项，保持审题细致即可。</div>`;
+    const tipsHtml = (g.exam_tips || []).length
+      ? `<ul>${g.exam_tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+      : `<div style="font-size:13px;color:var(--ink-subtle);">按平时节奏作答，拿不准的题先点标记再回头检查。</div>`;
+
+    container.innerHTML = `
+      <div class="${s.recallMode ? "recall-mode" : ""}">
+        <div class="study-hero" style="--study-accent:${accent};">
+          <div class="study-hero-top">
+            <div class="chip-row" style="gap:8px;">
+              <button class="btn btn-xs" onclick="switchView('library')">← 返回题库</button>
+              <span class="badge" style="background:${accent}18;color:${accent};">${esc(meta.subject || "通用")}</span>
+              <span class="${examBadgeClass(et)}">${esc(et)}</span>
+              <span class="badge badge-ok">${esc(srcLabel)}</span>
+              <span class="badge badge-gray">${ICONS.clock} 预计 ${g.estimated_minutes || 5} 分钟</span>
+            </div>
+            <button class="btn btn-xs btn-ghost" onclick="proceedFromStudyToQuiz()">跳过梳理直接做题 →</button>
+          </div>
+          <h2 class="study-title">考前知识点梳理 · ${esc(meta.title || "")}</h2>
+          <p class="study-summary">${esc(g.summary || "")}</p>
+          <div class="study-progress-wrap">
+            <span style="font-size:12.5px;font-weight:700;color:var(--ink-muted);white-space:nowrap;">梳理进度 ${masteredCnt}/${secs.length}</span>
+            <div class="study-progress-track"><div class="study-progress-fill" style="width:${pct}%"></div></div>
+            <span style="font-size:12.5px;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-subtle)"};">${pct}%</span>
+          </div>
+          <div class="study-toolbar">
+            <div class="chip-row" style="gap:8px;">
+              <button class="btn btn-xs ${s.recallMode ? "btn-primary" : ""}" onclick="toggleStudyRecallMode()">
+                ${ICONS.eye} ${s.recallMode ? "关闭背诵自检" : "背诵自检模式"}
+              </button>
+              <button class="btn btn-xs" onclick="toggleAllStudyMastered()">${allMastered ? "重置掌握标记" : "全部标为已掌握"}</button>
+              <button class="btn btn-xs btn-ghost" onclick="toggleAllStudyCollapsed()">${allCollapsed ? "全部展开" : "全部折叠"}</button>
+            </div>
+            <div class="chip-row" style="gap:8px;">
+              <button class="btn btn-xs btn-soft" onclick="triggerAiKnowledgeGuide()" ${s.aiGenerating ? "disabled" : ""}>
+                ${ICONS.sparkles} ${s.aiGenerating ? "AI 正在提炼知识点..." : (s.hasSavedGuide ? "AI 重新深度梳理" : "AI 深度梳理并保存")}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${draftNotice}
+
+        <div class="study-modules">${modulesHtml}</div>
+
+        <div class="study-bottom-grid">
+          <div class="study-callout">
+            <h4 style="color:var(--warn);">考前高频避坑</h4>
+            ${pitfallsHtml}
+          </div>
+          <div class="study-callout">
+            <h4 style="color:var(--primary);">本卷答题策略</h4>
+            ${tipsHtml}
+          </div>
+        </div>
+
+        <div class="study-cta-bar">
+          <div class="chip-row" style="gap:10px;">
+            <span style="font-size:13px;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-muted)"};">
+              ${allMastered ? "全部模块已过完，状态拉满！" : `已过 ${masteredCnt}/${secs.length} 个模块，随时可以开刷`}
+            </span>
+            <div class="chip-row" style="gap:6px;">
+              <button class="chip ${s.mode === "full" ? "active" : ""}" onclick="setStudyTargetMode('full')">整卷 (${st.total_count || 0}题)</button>
+              ${st.objective_count ? `<button class="chip ${s.mode === "objective" ? "active" : ""}" onclick="setStudyTargetMode('objective')">只刷选择 (${st.objective_count})</button>` : ""}
+              ${st.subjective_count ? `<button class="chip ${s.mode === "subjective" ? "active" : ""}" onclick="setStudyTargetMode('subjective')">只刷大题 (${st.subjective_count})</button>` : ""}
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="proceedFromStudyToQuiz()">
+            ${ICONS.play} 梳理完毕，开始做题 →
+          </button>
+        </div>
+      </div>
+    `;
   }
 
   // ---------------- Runner ----------------
@@ -722,6 +1099,7 @@
           <span style="color:var(--ink-muted);font-size:13px;">进度 ${doneCount} / ${r.questions.length}</span>
         </div>
         <div class="chip-row">
+          <button class="btn btn-xs btn-ghost" onclick="openStudyGuide('${esc(r.quiz.id)}', '${esc(r.mode)}')">${ICONS.book} 知识梳理</button>
           <span class="timer-pill">${ICONS.clock} <span id="runner-timer">${fmtSec(r.elapsedSec)}</span></span>
           <button class="btn btn-xs btn-ghost" onclick="togglePause()">${r.paused ? "继续" : "暂停"}</button>
           <button class="btn btn-xs" onclick="toggleViewMode()">${r.viewMode === "single" ? "整卷浏览" : "逐题模式"}</button>

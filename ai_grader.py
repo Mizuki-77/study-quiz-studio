@@ -911,3 +911,295 @@ def export_review_markdown(quiz: dict[str, Any], attempt: dict[str, Any]) -> str
             lines.append("")
 
     return "\n".join(lines).strip() + "\n"
+
+
+# ------------------------- Pre-Quiz Knowledge Guide -------------------------
+
+def _strip_answer_spoilers(text: str) -> str:
+    """Strip direct answer-letter/verdict prefixes so pre-quiz review teaches without spoiling."""
+    s = str(text or "").strip()
+    if not s:
+        return ""
+    s = re.sub(
+        r"^(?:【解析】|解析[：:]\s*|答案[：:]\s*|参考答案[：:]\s*)?",
+        "",
+        s,
+    ).strip()
+    s = re.sub(
+        r"^(?:本题|该题)?(?:正确)?答案(?:为|是|选)?\s*[A-H]+(?:[、,，\s]+[A-H]+)*[。，,、；;：:\s]*",
+        "",
+        s,
+        flags=re.I,
+    ).strip()
+    s = re.sub(r"^选\s*[A-H]+[。，,、；;：:\s]*", "", s, flags=re.I).strip()
+    s = re.sub(
+        r"^(?:该说法|该观点|此说法|此观点|本题|判断)?(?:完全)?(?:正确|错误|不准确|片面)[。！!，,；;：:\s]*",
+        "",
+        s,
+    ).strip()
+    s = re.sub(r"[（(]\s*(?:选|答案)\s*[A-H]+\s*[）)]", "", s, flags=re.I)
+    return s.strip()
+
+
+def _pick_primary_group(q: dict[str, Any]) -> str:
+    tags = [str(t).strip() for t in (q.get("tags") or []) if str(t).strip()]
+    broad = [t for t in tags if not re.match(r"^提纲#\d+$", t)]
+    if broad:
+        return broad[0]
+    if tags:
+        return tags[0]
+    sec = str(q.get("section") or "核心考点").strip()
+    sec = re.sub(r"^[一二三四五六七八九十]+[、.．]\s*", "", sec)
+    sec = re.sub(r"[（(].*?[）)]$", "", sec).strip()
+    return sec or "核心考点"
+
+
+def build_local_knowledge_guide(
+    quiz: dict[str, Any],
+    weak_tags: list[str] | None = None,
+) -> dict[str, Any]:
+    """Synthesize a structured, spoiler-free pre-quiz knowledge review with zero external dependencies."""
+    qs = quiz.get("questions") or []
+    weak_set = {str(t).strip() for t in (weak_tags or []) if str(t).strip()}
+    total_score = sum(float(q.get("score") or 0) for q in qs) or 1.0
+    obj_cnt = sum(1 for q in qs if q.get("type") != "subjective")
+    subj_cnt = len(qs) - obj_cnt
+
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for q in qs:
+        g = _pick_primary_group(q)
+        groups.setdefault(g, []).append(q)
+
+    ordered = sorted(
+        groups.items(),
+        key=lambda kv: (
+            -sum(float(x.get("score") or 0) for x in kv[1]),
+            -len(kv[1]),
+        ),
+    )
+    if len(ordered) > 6:
+        top_groups = ordered[:5]
+        rest_items: list[dict[str, Any]] = []
+        for _, items in ordered[5:]:
+            rest_items.extend(items)
+        top_groups.append(("其他高频考点与综合应用", rest_items))
+    else:
+        top_groups = ordered
+
+    sections: list[dict[str, Any]] = []
+    pitfalls: list[str] = []
+    seen_pitfalls: set[str] = set()
+
+    for idx, (gname, items) in enumerate(top_groups, start=1):
+        g_score = sum(float(x.get("score") or 0) for x in items)
+        share = g_score / total_score
+        all_g_tags = {str(t).strip() for x in items for t in (x.get("tags") or []) if str(t).strip()}
+        is_weak = bool(all_g_tags & weak_set) or gname in weak_set
+        importance = "high" if (share >= 0.25 or is_weak) else ("medium" if share >= 0.12 else "normal")
+
+        kps: list[dict[str, str]] = []
+        seen_concepts: set[str] = set()
+        for q in items:
+            if len(kps) >= 5:
+                break
+            q_tags = [str(t).strip() for t in (q.get("tags") or []) if str(t).strip() and t != gname]
+            concept = q_tags[0] if q_tags else (q.get("subtype") or q.get("section") or f"{gname}要点 {len(kps) + 1}")
+            concept = re.sub(r"^[一二三四五六七八九十]+[、.．]\s*", "", str(concept)).strip()
+
+            detail = ""
+            tip = ""
+            if q.get("type") == "subjective":
+                rubric_pts = [str(r.get("point") or "").strip() for r in (q.get("rubric") or []) if isinstance(r, dict) and r.get("point")]
+                if rubric_pts:
+                    detail = "核心作答采分维度：" + "；".join(rubric_pts[:3])
+                elif q.get("hints"):
+                    detail = str(q.get("hints")).strip()
+                if q.get("hints") and rubric_pts:
+                    tip = str(q.get("hints")).strip()
+            else:
+                exp = _strip_answer_spoilers(q.get("explanation") or "")
+                if exp:
+                    first_sent = re.split(r"[。\n]", exp)[0].strip()
+                    detail = (first_sent[:110] + ("…" if len(first_sent) > 110 else "")) if first_sent else exp[:110]
+                elif q.get("hints"):
+                    detail = str(q.get("hints")).strip()
+
+            if not detail:
+                continue
+            key_norm = f"{concept}|{detail[:24]}"
+            if key_norm in seen_concepts:
+                continue
+            seen_concepts.add(key_norm)
+            kps.append({"concept": concept, "detail": detail, "tip": tip})
+
+            if tip and tip not in seen_pitfalls and len(pitfalls) < 4:
+                seen_pitfalls.add(tip)
+                pitfalls.append(tip)
+
+        if not kps:
+            sub_tags = sorted(t for t in all_g_tags if t != gname)[:5]
+            kps.append({
+                "concept": f"{gname}核心范围",
+                "detail": f"本模块共涉及 {len(items)} 道题" + (f"，重点涵盖：{'、'.join(sub_tags)}" if sub_tags else "，建议先回顾对应讲义的核心定义与常见表述。"),
+                "tip": "上次在此模块有失分，建议做题前重点过一遍。" if is_weak else "",
+            })
+
+        sections.append({
+            "title": f"{idx}. {gname}",
+            "tag": gname,
+            "importance": importance,
+            "question_count": len(items),
+            "key_points": kps,
+        })
+
+    if not pitfalls:
+        pitfalls = [
+            "审题时先圈出限定词（时间范围、正误要求、单选/多选），避免看错题干直接失分。",
+            "概念辨析类题目注意区分易混定义、适用条件与因果顺序，不要只凭直觉秒选。",
+        ]
+    if weak_tags:
+        pitfalls.insert(0, f"历史薄弱点预警：上次在「{'、'.join(weak_tags[:3])}」有失分，本轮先重点巩固这些模块。")
+
+    exam_tips = []
+    if obj_cnt:
+        exam_tips.append(f"客观题共 {obj_cnt} 道：先快速拿下确定题，拿不准的先点「标记」最后回头核对。")
+    if subj_cnt:
+        exam_tips.append(f"主观大题共 {subj_cnt} 道：按采分点分条作答（结论/框架先行），支持敲字或手机扫码拍手写卷。")
+    dur = int(quiz.get("duration_minutes") or 0)
+    if dur > 0:
+        exam_tips.append(f"本卷建议限时 {dur} 分钟，可在做题页顶部随时观察计时器控制节奏。")
+    if not exam_tips:
+        exam_tips.append("可打开「背诵自检模式」先默想要点再点开核对，状态就绪后即可开始刷题。")
+
+    est_min = max(3, min(12, round(len(qs) / 6) + 2))
+    title = quiz.get("title") or "本套试卷"
+    return {
+        "summary": f"本卷《{title}》共 {len(qs)} 题（客观 {obj_cnt} / 大题 {subj_cnt}），已自动按知识模块提炼出 {len(sections)} 组核心考点；点击「AI 深度梳理」可进一步升级为精讲版并永久保存。",
+        "estimated_minutes": est_min,
+        "source": "auto_local",
+        "sections": sections,
+        "pitfalls": pitfalls[:6],
+        "exam_tips": exam_tips[:5],
+    }
+
+
+def generate_knowledge_guide(
+    quiz: dict[str, Any],
+    config: dict[str, Any],
+    weak_tags: list[str] | None = None,
+) -> dict[str, Any]:
+    """Use configured LLM to generate a rich, textbook-grade, spoiler-free pre-quiz knowledge guide."""
+    qs = quiz.get("questions") or []
+    sections_seen: list[str] = []
+    tag_counts: dict[str, int] = {}
+    digest_lines: list[str] = []
+
+    for q in qs[:60]:
+        sec = str(q.get("section") or "").strip()
+        if sec and sec not in sections_seen:
+            sections_seen.append(sec)
+        for t in (q.get("tags") or []):
+            ts = str(t).strip()
+            if ts:
+                tag_counts[ts] = tag_counts.get(ts, 0) + 1
+        rubric_str = "；".join(
+            str(r.get("point") or "") for r in (q.get("rubric") or [])[:3] if isinstance(r, dict)
+        )
+        exp_clean = _strip_answer_spoilers(q.get("explanation") or "")[:120]
+        stem_short = str(q.get("stem") or "").replace("\n", " ")[:90]
+        tag_str = ",".join((q.get("tags") or [])[:3])
+        piece = f"- [{q.get('type')}|{tag_str}] 考点片段：{stem_short}"
+        if rubric_str:
+            piece += f"｜采分维度：{rubric_str[:100]}"
+        elif exp_clean:
+            piece += f"｜原理：{exp_clean}"
+        digest_lines.append(piece)
+
+    top_tags = [k for k, _ in sorted(tag_counts.items(), key=lambda kv: -kv[1])[:15]]
+    digest_text = "\n".join(digest_lines)
+    if len(digest_text) > 5800:
+        digest_text = digest_text[:5800] + "\n...（其余题目已省略）"
+
+    system_prompt = (
+        "你是一位擅长考前高效串讲的大学名师。请根据试卷涉及的知识点范围，"
+        "为学生生成一份结构清晰、精炼好背的「考前知识点梳理」。\n"
+        "硬性要求：\n"
+        "1. 严禁剧透原题！绝对不要出现题号（如 Q1、第3题）或选项字母（如 选A、答案BD），只讲概念、原理、时间线、公式、易混辨析和答题模板。\n"
+        "2. 分成 3-6 个逻辑清晰的知识模块，每个模块 3-5 条核心要点。\n"
+        "3. 输出严格 JSON，不要包含 Markdown 代码块之外的多余解释。"
+    )
+    weak_note = f"\n【历史薄弱标签】{'、'.join(weak_tags[:6])}" if weak_tags else ""
+    user_prompt = (
+        f"【试卷标题】{quiz.get('title', '')}\n"
+        f"【学科】{quiz.get('subject', '通用')}｜【阶段】{quiz.get('exam_type', '练习')}\n"
+        f"【试卷说明】{quiz.get('description', '')}\n"
+        f"【大题结构】{' / '.join(sections_seen[:8])}\n"
+        f"【高频标签】{'、'.join(top_tags)}{weak_note}\n"
+        f"【考点素材摘要】\n{digest_text}\n\n"
+        "请返回严格 JSON：\n"
+        "{\n"
+        '  "summary": "1-2句概括本卷核心主线与考前复习重点",\n'
+        '  "estimated_minutes": 5,\n'
+        '  "sections": [\n'
+        "    {\n"
+        '      "title": "1. 模块标题",\n'
+        '      "tag": "对应主标签（用于薄弱点匹配）",\n'
+        '      "importance": "high 或 medium 或 normal",\n'
+        '      "key_points": [\n'
+        '        {"concept": "核心概念/公式/事件", "detail": "精准简明的原理或记忆要点（不剧透选项）", "tip": "易混点或记忆口诀（可选）"}\n'
+        "      ]\n"
+        "    }\n"
+        "  ],\n"
+        '  "pitfalls": ["考前高频避坑提醒1", "避坑2", "避坑3"],\n'
+        '  "exam_tips": ["本卷答题策略/大题得分框架1", "策略2"]\n'
+        "}"
+    )
+
+    raw = _call_llm(
+        system_prompt=system_prompt,
+        user_text=user_prompt,
+        image_paths=[],
+        config=config,
+        expect_json=True,
+        timeout=60,
+    )
+    parsed = _extract_json_object(raw)
+    raw_secs = parsed.get("sections") or []
+    sections: list[dict[str, Any]] = []
+    for sec in raw_secs:
+        if not isinstance(sec, dict):
+            continue
+        title = str(sec.get("title") or "").strip()
+        imp = str(sec.get("importance") or "medium").strip().lower()
+        if imp not in ("high", "medium", "normal"):
+            imp = "medium"
+        kps = []
+        for kp in (sec.get("key_points") or []):
+            if isinstance(kp, dict):
+                c = str(kp.get("concept") or "").strip()
+                d = str(kp.get("detail") or "").strip()
+                t = str(kp.get("tip") or "").strip()
+                if c or d:
+                    kps.append({"concept": c or "核心要点", "detail": d or c, "tip": t})
+        if title and kps:
+            sections.append({
+                "title": title,
+                "tag": str(sec.get("tag") or "").strip(),
+                "importance": imp,
+                "key_points": kps[:8],
+            })
+    if not sections:
+        raise RuntimeError("AI 返回的知识点结构不完整，请重试")
+
+    try:
+        est = max(2, min(30, int(parsed.get("estimated_minutes") or 5)))
+    except (TypeError, ValueError):
+        est = 5
+    return {
+        "summary": str(parsed.get("summary") or "").strip() or f"已由 AI 提炼《{quiz.get('title', '')}》的核心知识框架。",
+        "estimated_minutes": est,
+        "source": f"ai:{config.get('model', '')}",
+        "sections": sections[:8],
+        "pitfalls": [str(x).strip() for x in (parsed.get("pitfalls") or []) if str(x).strip()][:6],
+        "exam_tips": [str(x).strip() for x in (parsed.get("exam_tips") or []) if str(x).strip()][:6],
+    }

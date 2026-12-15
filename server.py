@@ -39,15 +39,22 @@ if APP_DIR not in sys.path:
 from ai_grader import (
     DEFAULT_CONFIG,
     PROVIDER_PRESETS,
+    build_local_knowledge_guide,
     compute_attempt_stats,
     export_review_markdown,
+    generate_knowledge_guide,
     generate_overall_summary,
     grade_objective_question,
     grade_subjective_question,
     mask_api_key,
     test_ai_connection,
 )
-from markdown_importer import compute_quiz_stats, infer_exam_type, parse_import_payload
+from markdown_importer import (
+    _normalize_knowledge_guide,
+    compute_quiz_stats,
+    infer_exam_type,
+    parse_import_payload,
+)
 from qr_svg import make_qr_svg
 
 STATIC_DIR = os.path.join(APP_DIR, "static")
@@ -265,6 +272,10 @@ def list_quizzes() -> list[dict[str, Any]]:
                     "description": quiz.get("description", ""),
                     "duration_minutes": quiz.get("duration_minutes", 0),
                     "created_at": quiz.get("created_at", ""),
+                    "has_knowledge_guide": bool(
+                        isinstance(quiz.get("knowledge_guide"), dict)
+                        and quiz["knowledge_guide"].get("sections")
+                    ),
                     "stats": stats,
                     "last_attempt": (
                         {
@@ -358,6 +369,14 @@ def save_attempt(attempt: dict[str, Any]) -> None:
     p = os.path.join(SUBMISSIONS_DIR, f"{safe}.json")
     with open(p, "w", encoding="utf-8") as f:
         json.dump(attempt, f, ensure_ascii=False, indent=2)
+
+
+def _get_quiz_weak_tags(quiz_id: str) -> list[str]:
+    for att in list_attempts():
+        if att.get("quiz_id") == quiz_id:
+            wlist = (att.get("stats") or {}).get("weak_tags") or []
+            return [str(w.get("tag") or "").strip() for w in wlist[:8] if str(w.get("tag") or "").strip()]
+    return []
 
 
 # ------------------------- Image Processing -------------------------
@@ -656,6 +675,37 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/quizzes":
                 return self._send_json(HTTPStatus.OK, {"quizzes": list_quizzes()})
 
+            if path.startswith("/api/quizzes/") and path.endswith("/knowledge-guide"):
+                qid = urllib.parse.unquote(path[len("/api/quizzes/") : -len("/knowledge-guide")])
+                quiz = load_quiz(qid)
+                if not quiz:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该题包"})
+                weak_tags = _get_quiz_weak_tags(quiz.get("id") or qid)
+                saved_kg = _normalize_knowledge_guide(quiz.get("knowledge_guide"))
+                if saved_kg:
+                    guide = saved_kg
+                    has_saved = True
+                else:
+                    guide = build_local_knowledge_guide(quiz, weak_tags=weak_tags)
+                    has_saved = False
+                quiz_meta = {
+                    "id": quiz.get("id") or qid,
+                    "title": quiz.get("title", qid),
+                    "subject": quiz.get("subject", "通用"),
+                    "exam_type": quiz.get("exam_type") or infer_exam_type(quiz.get("title", ""), quiz.get("description", "")),
+                    "duration_minutes": quiz.get("duration_minutes", 0),
+                    "stats": compute_quiz_stats(quiz),
+                }
+                return self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "guide": guide,
+                        "has_saved_guide": has_saved,
+                        "weak_tags": weak_tags,
+                        "quiz_meta": quiz_meta,
+                    },
+                )
+
             if path.startswith("/api/quizzes/"):
                 qid = urllib.parse.unquote(path[len("/api/quizzes/") :])
                 quiz = load_quiz(qid)
@@ -756,6 +806,38 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 body = self._read_json()
                 cfg = save_config(body)
                 return self._send_json(HTTPStatus.OK, {"ok": True, "config": public_config(cfg)})
+
+            if path.startswith("/api/quizzes/") and path.endswith("/knowledge-guide"):
+                qid = urllib.parse.unquote(path[len("/api/quizzes/") : -len("/knowledge-guide")])
+                quiz = load_quiz(qid)
+                if not quiz:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该题包"})
+                body = self._read_json()
+                mode = str(body.get("mode") or "ai").strip().lower()
+                weak_tags = _get_quiz_weak_tags(quiz.get("id") or qid)
+                if mode == "local":
+                    guide = build_local_knowledge_guide(quiz, weak_tags=weak_tags)
+                    return self._send_json(
+                        HTTPStatus.OK,
+                        {"ok": True, "guide": guide, "has_saved_guide": False, "weak_tags": weak_tags},
+                    )
+                cfg = load_config()
+                if not (cfg.get("api_key") or "").strip():
+                    return self._send_json(
+                        HTTPStatus.BAD_REQUEST,
+                        {"error": "尚未配置 AI API Key，请先点右上角「配置 AI Key」后再使用 AI 深度梳理（本地梳理无需 Key）"},
+                    )
+                try:
+                    guide = generate_knowledge_guide(quiz, cfg, weak_tags=weak_tags)
+                except RuntimeError as exc:
+                    return self._send_json(HTTPStatus.BAD_GATEWAY, {"error": str(exc)})
+                normalized = _normalize_knowledge_guide(guide) or guide
+                quiz["knowledge_guide"] = normalized
+                save_quiz(quiz)
+                return self._send_json(
+                    HTTPStatus.OK,
+                    {"ok": True, "guide": normalized, "has_saved_guide": True, "weak_tags": weak_tags},
+                )
 
             if path == "/api/test-ai":
                 body = self._read_json()
