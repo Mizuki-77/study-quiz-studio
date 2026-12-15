@@ -1,0 +1,321 @@
+{
+  "schema_version": 1,
+  "type": "knowledge_guide",
+  "id": "math_test1_terms_templates_guide",
+  "title": "数学法语 · 术语读法速攻与例题答题格式 15 模板",
+  "subject": "数学法语",
+  "exam_type": "专项练习",
+  "summary": "整合 Ch.1–Ch.6 全部数学法语术语词汇、公式读法对照表、10 组易混辨析，以及 15 套满分法语例题答题格式骨架。 为什么单独做这份：课程考核明确说明 Test 1 = des questions de vocabulaire ou de lecture + 课堂同类练习。这两类题不用算，只考你认不认得、念不念…",
+  "estimated_minutes": 35,
+  "source": "curated",
+  "created_at": "2026-12-15",
+  "linked_quiz_ids": [
+    "math_d1_test1_review"
+  ],
+  "intro_markdown": "> 整合 Ch.1–Ch.6 全部数学法语术语词汇、公式读法对照表、10 组易混辨析，以及 15 套满分法语例题答题格式骨架。\n\n> **为什么单独做这份**：课程考核明确说明 Test 1 = `des questions de vocabulaire ou de lecture` + 课堂同类练习。这两类题**不用算，只考你认不认得、念不念得出来**，是性价比最高的一块。\n> **素材**：Ch.1–6 课件的 `Expression / Lire / Autres lectures` 表（`Chap1_poly_Intervalles` 的区间读法、`Chap2_poly_Sommes` 的 Σ 读法、Ch.6 slides 的脚注）。\n> **结构**：§1 读法总则 → §2 六章术语 → §3 十个必混 → §4–8 练习 53 题 + 答案。",
+  "markdown": "# 数学法语 · 术语读法速攻与例题答题格式 15 模板（详细复习讲义）\n\n> 整合 Ch.1–Ch.6 全部数学法语术语词汇、公式读法对照表、10 组易混辨析，以及 15 套满分法语例题答题格式骨架。\n\n> **为什么单独做这份**：课程考核明确说明 Test 1 = `des questions de vocabulaire ou de lecture` + 课堂同类练习。这两类题**不用算，只考你认不认得、念不念得出来**，是性价比最高的一块。\n> **素材**：Ch.1–6 课件的 `Expression / Lire / Autres lectures` 表（`Chap1_poly_Intervalles` 的区间读法、`Chap2_poly_Sommes` 的 Σ 读法、Ch.6 slides 的脚注）。\n> **结构**：§1 读法总则 → §2 六章术语 → §3 十个必混 → §4–8 练习 53 题 + 答案。\n\n---\n\n## 0. 这两类题怎么出、怎么给分\n\n| 题型 | 长什么样 | 判分点 |\n|---|---|---|\n| **vocabulaire** | 给法语术语写中文；给中文写法语 | 拼写、阴阳性、单复数 |\n| **lecture** | 给一个式子，写出法语读法；或给读法，写回式子 | `strictement` / `fermé·ouvert` / `à` 而不是 `que` / `sur` 而不是 `divisé par` 之外的错 |\n\n一句话：**这两块考的不是数学，是「看式子能念、听句子能写」。**\n\n---\n\n## 1. 读法总则\n\n### 1.1 四则运算（课件原表）\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a + b` | **a plus b** | la somme de a et b ／ l'addition de a et b |\n| `a − b` | **a moins b** | la différence de a et b ／ la soustraction de a et b |\n| `−a` | **moins a** | **l'opposé de a**（相反数） |\n| `ab` ／ `a × b` | **a fois b** | le produit de a et b ／ a multiplié par b ／ la multiplication de a et b |\n| `a / b` | **a sur b** | le quotient de a par b ／ a divisé par b ／ la division de a par b |\n| `1 / a` | **1 sur a** | **l'inverse de a**（倒数） |\n\n### 1.2 分数\n\n- `a / b` 整体叫 **une fraction**；a 是 **le numérateur**（分子），b 是 **le dénominateur**（分母）。\n- 特殊分母（课件 p.9）：\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a / 2` | a sur 2 | **a demi** |\n| `a / 3` | a sur 3 | **a tiers** |\n| `a / 4` | a sur 4 | **a quart** |\n\n### 1.3 幂与根\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `x^a` | x (à la) puissance a | x élevé à la puissance a |\n| `x²` | x (au) carré | x puissance 2 |\n| `x³` | x (au) cube | x puissance 3 |\n| `√x` | **racine (carrée) de x** | x puissance un demi |\n| `∛x` | **racine cubique de x** | x puissance un tiers |\n| `ⁿ√x` | **racine n-ième de x** | — |\n\n### 1.4 比较（五个，必背到条件反射）\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a = b` | a est **égal à** b | a et b sont égaux |\n| `a < b` | a est **strictement inférieur à** b | a est strictement plus petit que b |\n| `a ≤ b` | a est **inférieur ou égal à** b | a est plus petit ou égal à b |\n| `a > b` | a est **strictement supérieur à** b | a est strictement plus grand que b |\n| `a ≥ b` | a est **supérieur ou égal à** b | a est plus grand ou égal à b |\n\n【陷阱】`<` 漏掉 `strictement` 就等于把 `≤` 念成了 `<`；`supérieur / inférieur` 后面接 **`à`**，`que` 只在 `plus grand que` 那种口语里用。\n\n### 1.5 与 0 比较：两套说法\n\n**a 在左、0 在右**\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a = 0` | a est **nul** | a est égal à zéro |\n| `a < 0` | a est **strictement négatif** | a est strictement plus petit que zéro |\n| `a ≤ 0` | a est **négatif (ou nul)** | a est plus petit ou égal à zéro |\n| `a > 0` | a est **strictement positif** | a est strictement plus grand que zéro |\n| `a ≥ 0` | a est **positif (ou nul)** | a est plus grand ou égal à zéro |\n\n**0 在左、b 在右**\n\n| 式子 | Lire |\n|---|---|\n| `b = 0` | b est nul |\n| `0 < b` | b est strictement positif ／ b est supérieur à zéro |\n| `0 ≤ b` | b est positif (ou nul) |\n| `0 > b` | b est strictement négatif |\n| `0 ≥ b` | b est négatif (ou nul) |\n\n【陷阱】法语 `positif` **默认含 0**（≥ 0），要表达\"正数\"必须加 **strictement**。这跟中文习惯相反，最容易整题丢分。\n\n### 1.6 au moins / au plus\n\n- `a ≥ 10` 也读 « a est **au moins** égal à 10 »\n- `a ≤ 10` 也读 « a est **au plus** égal à 10 »\n- 整数情形可以换算：`n > 10` ⟺ « n est **au moins égal à 11** »；`n < 10` ⟺ « n est **au plus égal à 9** »\n\n### 1.7 区间九种（`Chap1_poly_Intervalles` 原文）\n\n先记三个基础词：`∞` = **l'infini**，`+∞` = **plus l'infini**，`−∞` = **moins l'infini**。\n\n| 写法 | 读法 | 另一种 |\n|---|---|---|\n| `[a, b]` | l'intervalle **fermé** a, b | le **segment** a, b |\n| `[a, b[` | l'intervalle a, b, **fermé en a et ouvert en b** | a inclus et b exclu |\n| `]a, b]` | l'intervalle a, b, **ouvert en a et fermé en b** | a exclu et b inclus |\n| `]a, b[` | l'intervalle **ouvert** a, b | — |\n| `[a, +∞[` | l'intervalle a, plus l'infini, **fermé en a** | a inclus |\n| `]a, +∞[` | l'intervalle **ouvert** a, plus l'infini | — |\n| `]−∞, a]` | l'intervalle moins l'infini, a, **fermé en a** | a inclus |\n| `]−∞, a[` | l'intervalle **ouvert** moins l'infini, a | — |\n| `]−∞, +∞[` | la droite réelle entière（即 ℝ） | — |\n| `⟦n, p⟧` | **l'ensemble des entiers de n à p** | — |\n\n补两个词：`[` 和 `]` 叫 **un crochet**；`[a, b]` 这个闭区间也叫 **un segment**。`⟦n, p⟧` 一共含 **p − n + 1** 个元素。\n\n### 1.8 集合与数集\n\n| 写法 | 读法 |\n|---|---|\n| `x ∈ E` | x **appartient à** E ／ x **est dans** E |\n| `x ∉ E` | x **n'appartient pas à** E ／ x **n'est pas dans** E |\n| `ℕ` | l'ensemble des **entiers naturels** |\n| `ℕ*` | **ℕ étoile**（= ℕ privé de {0}） |\n| `ℤ` | les **entiers relatifs** |\n| `ℚ` | les **rationnels** |\n| `ℝ` | les **réels** |\n| `ℕ \\ {0, 1}` | ℕ **privé de l'ensemble** {0, 1} ／ ℕ privé des entiers 0 et 1 |\n| `ℝ \\ ℚ` | l'ensemble des réels **privé de** l'ensemble des rationnels（无理数集） |\n| `∅` | l'**ensemble vide** |\n| `P = {2k ｜ k ∈ ℤ}` | l'ensemble des 2k **tels que** k appartient à ℤ |\n\n【陷阱】`\\` 读 **privé de**，不读 *moins*；`*` 读 **étoile**，表示「去掉 0」，不是乘法。\n\n### 1.9 Σ 与 Π\n\n| 写法 | 读法 |\n|---|---|\n| `Σ_{k=1}^{n} u_k` | la **somme des** u_k, **pour k allant de 1 à n** ／ on **somme** les u_k pour k allant de 1 à n |\n| `Σ_{k=1}^{n} k²` | la somme des **k au carré**, pour k allant de 1 à n |\n| `Π_{k=1}^{n} a_k` | le **produit des** a_k, pour k allant de 1 à n |\n| `n!` | **factorielle n**（« On note n! et on lit factorielle n. »） |\n| `C(n, k)` | le coefficient binomial « **k parmi n** » |\n\n### 1.10 逻辑符号\n\n| 符号 | 读法 |\n|---|---|\n| `∀x` | **pour tout** x ／ **quel que soit** x |\n| `∃x` | **il existe** x |\n| `A ⟹ B` | A **implique que** B ／ si A, alors B |\n| `A ⟺ B` | A **équivaut à** B ／ A **si et seulement si** B（缩写 **ssi**） |\n| `⟸` | est impliqué par |\n\n---\n\n## 2. 六章术语（法 → 中）\n\n### Ch.1 集合与区间\n\n| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| ensemble | 集合 | intervalle | 区间 |\n| élément | 元素 | crochet | 方括号 |\n| sous-ensemble | 子集 | segment | 闭区间 |\n| appartenir à | 属于 | borné | 有界的 |\n| ensemble vide | 空集 | singleton | 单元素集 |\n| entier naturel | 自然数 | entier relatif | 整数 |\n| rationnel | 有理数 | réel | 实数 |\n| privé de | 去掉 | étoile | 星号 |\n| tel que | 使得 | accolade | 大括号 |\n\n### Ch.2 求和\n\n| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| somme | 和 ／ 求和 | terme général | 通项 |\n| indice | 指标 | indice muet | 哑指标 |\n| somme arithmétique | 算术和 | somme géométrique | 等比和 |\n| linéarité | 线性性 | commutativité | 交换律 |\n| changement d'indice | 换指标 | décalage d'indice | 指标平移 |\n| inversion de l'ordre | 倒序 | somme double | 双重求和 |\n| terme | 项 | facteur | 因子 |\n\n### Ch.3 归纳法\n\n| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| récurrence | 归纳法 | récurrence double | 双重归纳 |\n| récurrence forte | 强归纳 | initialisation | 奠基 |\n| hérédité | 递推（遗传性） | hypothèse | 假设 |\n| hypothèse de récurrence | 归纳假设 | rang | 阶 |\n| propriété | 性质 | consécutif | 连续的 |\n| multiple de | ……的倍数 | démonstration | 证明 |\n\n### Ch.4 乘积与二项式\n\n| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| produit | 乘积 | produit double | 双重乘积 |\n| factorielle | 阶乘 | coefficient binomial | 二项式系数 |\n| binôme | 二项式 | polynôme | 多项式 |\n| formule du binôme | 二项式定理 | parmi | 在……之中 |\n| couper en deux | 拆成两段 | se ramener à | 化归为 |\n| identité remarquable | 常用恒等式 | associativité | 结合律 |\n\n### Ch.5 方程与不等式\n\n| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| équation | 方程 | inéquation | 不等式 |\n| égalité | 等式 | inégalité | 不等式（关系） |\n| paramètre | 参数 | inconnue | 未知数 |\n| résoudre | 解（动词） | solution | 解 |\n| ensemble des solutions | 解集 | discriminant | 判别式 |\n| degré | 次 | distinct | 不同的 |\n| unique | 唯一的 | signe | 符号 |\n| tableau de signes | 符号表 | valeur interdite | 不可取值 |\n| réunion | 并集 | intersection | 交集 |\n| analyse | 分析 | synthèse | 综合 |\n| implication | 蕴含 | réciproque | 逆命题 |\n| contraposée | 逆否命题 | équivalence | 等价 |\n| condition nécessaire | 必要条件 | isoler | 分离出 |\n\n### Ch.6 命令动词与逻辑\n\n| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| consigne | 指令 ／ 题面要求 | énoncé | 陈述 |\n| démontrer ／ montrer | 证明 | justifier | 说明理由 |\n| vérifier | 验证 | rappeler ／ énoncer ／ donner | 复述 |\n| calculer | 计算 | simplifier | 化简 |\n| résoudre | 求解 | déduire ／ en déduire | 由此推出 |\n| conclure | 作结 | montrer par récurrence | 用归纳法证 |\n| implique | 蕴含 | table de vérité | 真值表 |\n| supposer | 假设 | raisonnement | 推理 |\n| pair | 偶数的 | impair | 奇数的 |\n| irrationnel | 无理数 | permis de conduire | 驾驶证 |\n\n---\n\n## 3. 【必背】十个必混对照\n\n| 这一对 | 差别 |\n|---|---|\n| **inverse** ／ **opposé** | 1/a ／ −a。倒数只能说 inverse，**contraire 不用于倒数** |\n| **quotient de a par b** ／ **division de a par b** | 名词化说法，都指 a÷b |\n| **positif** ／ **strictement positif** | ≥ 0 ／ > 0。**positif 含 0** |\n| **négatif** ／ **strictement négatif** | ≤ 0 ／ < 0 |\n| **nul** | = 0。不能说 *positif* 了事 |\n| **fermé** ／ **ouvert** | `[ ]` ／ `] [` |\n| **inclus** ／ **exclu** | 端点在 ／ 不在 |\n| **somme arithmétique** ／ **somme géométrique** | 1+2+… ／ 1+q+q²… |\n| **décalage d'indice** ／ **inversion de l'ordre** | 平移（k→k+1） ／ 倒序（k→n+1−k） |\n| **réciproque** ／ **contraposée** | B⟹A（不一定同真假） ／ ¬B⟹¬A（同真假） |\n\n---\n\n## 4. 练习 A · 术语（法 → 中，20 题）\n\n1. ensemble 2. intervalle 3. réunion 4. sous-ensemble 5. somme arithmétique\n6. somme géométrique 7. indice muet 8. décalage d'indice 9. inversion de l'ordre 10. initialisation\n11. hérédité 12. rang 13. factorielle 14. coefficient binomial 15. formule du binôme\n16. discriminant 17. valeur interdite 18. tableau de signes 19. contraposée 20. consigne\n\n---\n\n## 5. 练习 B · 术语（中 → 法，10 题）\n\n1. 分母 2. 相反数 3. 倒数 4. 阶乘 5. 哑指标\n6. 逆否命题 7. 判别式 8. 解集 9. 符号表 10. 严格正\n\n---\n\n## 6. 练习 C · 读式子（10 题，写出法语读法）\n\n1. `a − b`\n2. `1 / a`\n3. `x³`\n4. `√x`\n5. `a ≤ b`\n6. `a > 0`\n7. `[a, b[`\n8. `]−∞, a]`\n9. `n < 10`（n 为整数，用 au plus 读法）\n10. `Σ_{k=1}^{n} k²`\n\n---\n\n## 7. 练习 D · 从读法写回式子（5 题）\n\n1. « l'ensemble des entiers k, pour k allant de 1 à n »\n2. « ℕ privé des entiers 0 et 1 »\n3. « l'intervalle ouvert a, b »\n4. « a est strictement négatif »\n5. « le produit des k, pour k allant de 1 à n »\n\n---\n\n## 8. 练习 E · 找错（8 题，判断对错，错的改对）\n\n1. `a < b` 读作 « a est inférieur à b »。\n2. `a ≥ b` 读作 « a est plus grand que b »。\n3. `x = 0` 读作 « x est positif »。\n4. « l'inverse de a » 指的是 −a。\n5. `[a, b]` 叫 « l'intervalle ouvert a, b »。\n6. `ℝ \\ {0}` 读作 « ℝ moins zéro »。\n7. `n ≥ 10` 读作 « n est au plus égal à 10 »。\n8. `Σ_{k=0}^{n}` 一共有 n 项。\n\n---\n\n## 答案\n\n### A · 术语（法 → 中）\n\n1. 集合 ｜ 2. 区间 ｜ 3. 并集 ｜ 4. 子集 ｜ 5. 算术和\n6. 等比和 ｜ 7. 哑指标 ｜ 8. 指标平移 ｜ 9. 倒序 ｜ 10. 奠基\n11. 递推（遗传性） ｜ 12. 阶 ｜ 13. 阶乘 ｜ 14. 二项式系数 ｜ 15. 二项式定理\n16. 判别式 ｜ 17. 不可取值 ｜ 18. 符号表 ｜ 19. 逆否命题 ｜ 20. 指令 ／ 题面要求\n\n### B · 术语（中 → 法）\n\n1. **dénominateur** ｜ 2. **opposé** ｜ 3. **inverse** ｜ 4. **factorielle** ｜ 5. **indice muet**\n6. **contraposée** ｜ 7. **discriminant** ｜ 8. **ensemble des solutions** ｜ 9. **tableau de signes** ｜ 10. **strictement positif**\n\n### C · 读式子\n\n1. a moins b（la différence de a et b）\n2. 1 sur a（l'inverse de a）\n3. x au cube（x puissance 3）\n4. racine carrée de x（x puissance un demi）\n5. a est inférieur ou égal à b\n6. a est strictement positif\n7. l'intervalle a, b, fermé en a et ouvert en b\n8. l'intervalle moins l'infini, a, fermé en a\n9. n est au plus égal à 9\n10. la somme des k au carré, pour k allant de 1 à n\n\n### D · 读法 → 式子\n\n1. `Σ_{k=1}^{n} k`\n2. `ℕ \\ {0, 1}`\n3. `]a, b[`\n4. `a < 0`\n5. `Π_{k=1}^{n} k`（= n!）\n\n### E · 找错\n\n1. **错**：漏了 strictement → « a est **strictement** inférieur à b »\n2. **错**：`≥` 要读 supérieur **ou égal à** b；« plus grand que » 是 `>` 的口语说法\n3. **错**：`x = 0` → « x est **nul** »\n4. **错**：l'inverse de a 是 **1/a**；−a 是 l'**opposé** de a\n5. **错**：`[a, b]` 是 **fermé**，也叫 **segment**\n6. **错**：`\\` 读 **privé de** → « ℝ privé de zéro »\n7. **错**：`n ≥ 10` 是 **au moins égal à 10**（au plus 反过来）\n8. **错**：从 k = 0 到 n，共 **n + 1** 项\n\n---\n\n---\n\n## 数学法语 · 例题答题格式规范\n\n> **用途**：考试时照骨架写，格式分一分不丢。\n> **素材**：6 章全部 `corrigés`（老师标准答案原文）＋ slides 例题。\n> **读法**：§1 速查表先扫一遍 → §2 挑不熟的模板背 → §4 理由短语必须张口就来。\n\n---\n\n## 0. 三条铁律 + 一套版式\n\n**铁律**\n\n1. **第一行永远先固定对象**：`Soit …` / `Soient …`（或原样抄题目的 `∀` 句）。\n2. **每一行变换都要写理由**：`par …` / `d'après …` / `car …`，写在行尾。\n3. **最后一行必须回答题干**：`Conclusion :` / `Ainsi` / `Donc … est l'unique solution`。\n\n**版式**\n\n| 要素 | 规矩 |\n|---|---|\n| 分行 | 一步一行；等号/⇔ 竖着对齐，不横着挤成一句 |\n| 理由 | 靠右写在同一行末尾，用逗号隔开 |\n| 结论 | 单独起行，首词 `Donc` / `Ainsi` / `Conclusion :` |\n| 方程 | 先命名再解：`Notons (E₁) l'équation …` |\n| 分类 | 用 `Cas m = …` / `Cas m ≠ …`（归纳里的子情况用 `• Cas …`） |\n\n---\n\n## 1. 速查表：什么题、怎么起手、怎么收\n\n| # | 题型 | 起手句 | 中段标志 | 收尾句 |\n|---|---|---|---|---|\n| 1 | 填 ∈ / ∉ | 直接写 `x ∈ E` | — | `Lire : x appartient à E.`（三种读法任选） |\n| 2 | 判命题真假 | 抄命题 | `VRAI` / `FAUX` + `Précisons :` | 给反例或分情况 |\n| 3 | 判等式正误 | 抄等式 | `: FAUX pour n > 1 (mais vrai pour n = 1).` | `Exemple : …` 反例 |\n| 4 | 计算 / 化简 | `Soit n ∈ ℕ*. On a :` | 等号链 + 行尾理由 | `Conclusion : …` |\n| 5 | 乘积化简 | `Soit n ∈ ℕ*. • On a :` | Π 拆开 → factorielle | 化到 `n! √(n+1)` 形式 |\n| 6 | 待定系数 | `Soit n ∈ ℕ*.` | `il suffit que :` + 方程组 | `Donc : a = 1 et b = −1` |\n| 7 | 求和 + 裂项 | `Soit n ∈ ℕ*. Calculons la somme :` | 拆项 → 换指标 → 消项 | `Conclusion :` |\n| 8 | 解方程 | `Soit x ∈ ℝ.` ／ `Notons (E)` | `⇔` 链 | `Donc : … est la solution.` |\n| 9 | 带参数方程 | `Soit m ∈ ℝ \\ {…}.` | `Calculons le discriminant Δ(m).` | `Ainsi l'équation (E) a …` |\n| 10 | 分式不等式 | 无 | `Numérateur` / `Dénominateur` / `Tableau de signes` | `Ainsi l'ensemble des solutions est S = …` |\n| 11 | 根式不等式 | `Il faut déterminer l'ensemble de définition.` | `Procédons par analyse-synthèse.` | `Conclusion : S = …` |\n| 12 | 归纳证明 | `Montrons par récurrence que, pour tout n ∈ ℕ*, …` | `Initialisation` / `Hérédité` / `Conclusion` | `On déduit du principe de récurrence que :` |\n| 13 | 蕴含直接证 | `Soit ….` | `Supposons que A. Alors …` | `Donc A ⟹ B.` |\n| 14 | 逆否证 | `Raisonnons par contraposée.` | `Supposons non B. …` | `Donc la contraposée est vraie, donc A ⟹ B.` |\n| 15 | 复述（Rappeler） | 直接给定义/性质 | — | 不写证明 |\n\n---\n\n## 2. 十五个模板（照抄骨架）\n\n### 2.1 填 ∈ / ∉（Ch.1）\n\n```text\n1. −1 ∉ ℕ\nLire : −1 n'appartient pas à ℕ.\n```\n\n三种读法任选其一（课件给的就是三种）：\n\n| 结构 | 读法 |\n|---|---|\n| ∈ | `x appartient à E.` ／ `x est dans E.` ／ `x est un entier naturel.` |\n| ∉ | `x n'appartient pas à E.` ／ `x n'est pas dans E.` ／ `x n'est pas un entier naturel.` |\n\n**格式检查**：符号写中间（`−1 ∉ ℕ`）；读法一整句、首字母大写；`appartient` 有 s，`n'appartient pas` 也有 s。\n\n### 2.2 判命题真假（Ch.1）\n\n```text\n1. a ∈ [a, +∞[ : VRAI\n3. a ∈ ]a, a[ : FAUX\n```\n\n要补理由时用这个结构：\n\n```text\n4. −a ∈ ]a, +∞[ : FAUX\nPrécisons :\nSi a ∈ ℝ*−, alors −a ∈ ]a, +∞[.\nSi a ∈ ℝ+, alors −a ∉ ]a, +∞[.\n```\n\n**格式检查**：先写 `VRAI` / `FAUX` **再解释**；解释段用 `Précisons :` 起，按 `Si …, alors …` 分情况。\n\n**要反驳一个蕴含（`∀x, A ⟹ B` 为假）时，用反例，写成这样：**\n\n```text\n∀x ∈ ℝ, x² > 1 ⟹ x < −1 : FAUX\nContre-exemple : x = 2.\nOn a bien x² = 4 > 1, mais x ≥ −1.\nDonc l'implication est fausse.\n```\n\n**格式检查**：`Contre-exemple :` 单独引出行；必须**验前件真**（`x² = 4 > 1`）；再指出**后件假**（`x ≥ −1`）；最后一句 `Donc l'implication est fausse.` 收口。\n\n### 2.3 判等式正误（Ch.4）\n\n```text\n(a) Π_{k=1}^{n}(a_k + b_k) = Π_{k=1}^{n} a_k + Π_{k=1}^{n} b_k : FAUX pour n > 1 (mais vrai pour n = 1).\nExemple : Π_{k=1}^{n}(1 + 1) = 2^n et Π_{k=1}^{n} 1 + Π_{k=1}^{n} 1 = 2 : l'égalité est fausse pour n > 1.\n```\n\n**格式检查**：判断后面必须补 **`(mais vrai pour n = 1)`** 这种「边界例外」；反例前写 `Exemple :`，反例后一句话点明「所以在哪个范围假」。\n\n### 2.4 计算 / 化简：等号链 + 行尾理由（Ch.2 / 4）\n\n```text\nSoit n ∈ ℕ*. On a :\n  Σ_{k=1}^{n} (1/k − 1/(k+1))\n    = Σ_{k=1}^{n} 1/k − Σ_{k=1}^{n} 1/(k+1)        par linéarité de la somme\n    = Σ_{k=1}^{n} 1/k − Σ_{i=2}^{n+1} 1/i         par changement d'indice i = k + 1\n    = 1 − 1/(n+1)\nConclusion :\n  Σ_{k=1}^{n} 1/(k(k+1)) = 1 − 1/(n+1).\n```\n\n**格式检查**：`On a :` 后面冒号再换行；每行**只做一步**；理由写在行尾、用逗号隔开；`Conclusion :` 要把等式**原样重述**一遍。\n\n### 2.5 乘积化简（Ch.4）\n\n```text\nSoit n ∈ ℕ*.\n• On a :\n  Π_{k=1}^{n} √(k(k+1))\n    = √(Π_{k=1}^{n} k × Π_{k=1}^{n}(k+1))\n    = √(n! (n+1)!)\n    = √((n!)² (n+1))\n    = n! √(n+1)\n```\n\n**格式检查**：多小题用 `• On a :` 分条；最后一步必须化成 `factorielle` 与幂；根号套乘积时先把 √ 提出整体。\n\n### 2.6 待定系数（Ch.2）\n\n```text\nSoit n ∈ ℕ*.\n1. Pour tous réels a et b, et pour tout entier k strictement positif,\n  a/k + b/(k+1) = (a(k+1) + bk) / (k(k+1)) = ((a+b)k + a) / (k(k+1))\nPour avoir l'égalité 1/(k(k+1)) = a/k + b/(k+1), pour tout k ∈ ℕ*, il suffit que :\n  a + b = 0\n  a = 1          .\nDonc : a = 1 et b = −1, et pour tout k ∈ ℕ*, 1/(k(k+1)) = 1/k − 1/(k+1).\n```\n\n**格式检查**：先「通分写一般形式」；再 `il suffit que :` 引出方程组（竖排对齐）；最后 `Donc :` 把系数和恒等式一起写出来。\n\n### 2.7 求和用裂项（Ch.2 / 5）\n\n```text\nSoit n ∈ ℕ*.\nCalculons la somme :\n  Σ_{k=1}^{n} 1/(k(k+1))\n    = Σ_{k=1}^{n} (1/k − 1/(k+1))          d'après la question 1.\n    = 1 − 1/(n+1)                          par téléscopage\nConclusion :\n  Σ_{k=1}^{n} 1/(k(k+1)) = 1 − 1/(n+1).\n```\n\n**格式检查**：`d'après la question 1.` 是引用上一问的标准写法（不能重证）；消项那步写 `par téléscopage` 或直接把首尾项写出来。\n\n### 2.8 解方程：⇔ 链（Ch.5）\n\n```text\nSoit x ∈ ℝ.\n2 + 2x = 4 − x\n  ⇔ 3x = 2\n  ⇔ x = 2/3\nDonc : l'ensemble des solutions est {2/3}.\n```\n\n三种收尾都算对，选一种：\n\n| 收尾 | 什么时候 |\n|---|---|\n| `Donc : 2/3 est la solution de l'équation.` | 唯一解 |\n| `Donc : {2/3} est l'ensemble des solutions.` | 用集合写 |\n| `Donc : l'ensemble des solutions est {2/3}.` | 最稳 |\n\n**格式检查**：**每步必须 ⇔**（若某步只能 ⟹，那一行写 ⟹ 并在后面补验根）；⇔ 竖着对齐；收尾写「解集」不写「解是」。\n\n### 2.9 带参数的二次方程：Δ + Cas（Ch.5）\n\n```text\nSoit m ∈ ℝ \\ {−1}.\nNotons (E₁) l'équation que l'on cherche à résoudre :\n  (E₁) : x² − ((2m+3)/(m+1)) x + (2m+1) = 0\nCalculons le discriminant Δ(m) de cette équation. On a alors\n  Δ(m) = ((2m+3)/(m+1))² − 4(2m+1) = (4m² + 4m + 1)/(m+1)²\nOn remarque alors que l'on a\n  ∀m ∈ ℝ \\ {−1}, Δ(m) ≥ 0,\n  et Δ(m) = 0 ⇔ m = −1/2.\nCas m = −1/2\n  Pour m = −1/2, l'équation (E₁) a une unique solution : x = 2.\nCas m ∈ ℝ \\ {−1 ; −1/2}\n  Si m ∈ ℝ \\ {−1 ; −1/2}, (E₁) a deux solutions distinctes qui sont …\nAinsi l'équation (E₁) a :\n  • une unique solution quand m = −1/2,\n  • deux solutions distinctes quand m ∈ ℝ \\ {−1 ; −1/2}.\n```\n\n**格式检查**：`Notons (E₁)` 必须先命名；Δ 先算**再判符号**（不能直接写结论）；`Cas` 逐段；最后 `Ainsi … a :` 用 `•` 列全所有情形。\n\n### 2.10 分式不等式：符号表（Ch.5）\n\n```text\nOn utilise un tableau de signe pour résoudre cette inéquation.\nÉtudions le signe du numérateur et celui du dénominateur.\nNumérateur\n  x² − 5x + 4 est un polynôme de degré 2, de discriminant Δ :\n  Δ = (−5)² − 4·4 = 25 − 16 = 9 = 3².\n  Donc l'équation x² − 5x + 4 = 0 a deux solutions distinctes :\n  x₁ = (5−3)/2 = 1,  x₂ = (5+3)/2 = 4.\nDénominateur\n  …（同上，得到 1 和 3）\nTableau de signes\n  x            −∞      1      3      4      +∞\n  x²−5x+4       +      0   −  −  −   0   +\n  x²−4x+3       +      0   −  0  +   +   +\n  quotient      +      ||   −   ||  +   0   +\nAinsi l'ensemble des solutions est\n  S = ]−∞,1[ ∪ ]1,3[ ∪ ]4,+∞[.\n```\n\n**格式检查**：三段标题 `Numérateur` / `Dénominateur` / `Tableau de signes` 分开写；表头写 `−∞` 和 `+∞`；每个根位置写 `0`；不可取点写 `||`（双竖线）；结论用 `S = …` 且端点**开闭要对**。\n\n### 2.11 根式不等式：定义域 + analyse-synthèse（Ch.5）\n\n```text\nIl faut déterminer d'abord l'ensemble sur lequel cette inéquation est définie. Ici, on a :\n  √(3x²−2x−5) existe ⇔ 3x² − 2x − 5 ≥ 0\n…（符号表，得 x ∈ ]−∞,−1] ∪ [5/3,+∞[）\nProcédons par analyse-synthèse.\nAnalyse\n  Soit x une solution de l'inéquation. On a donc : …\n  Donc, on a nécessairement x < 1, c'est-à-dire x ∈ ]−∞, 1[.\n  … on élève au carré l'inégalité, car tous les termes sont positifs …\n  donc −√3 < x < √3\nComme −√3 < −1 < √3, on en déduit que : x ∈ ]−√3, −1].\nSynthèse\n  Soit x ∈ ]−√3 ; −1]. … (回代，写出 ⇔ 链)\nConclusion :\n  L'ensemble des solutions est donc S = ]−√3, −1].\n```\n\n**格式检查**：**先定定义域**（根式题第一句就是它）；`Analyse` 只取必要条件、结尾必须落到具体区间；`Synthèse` 必须回代验证；`Conclusion :` 用 `S = …`。\n\n### 2.12 归纳证明：三段时间（Ch.3）\n\n```text\nMontrons par récurrence que, pour tout n ∈ ℕ*, Σ_{k=1}^{n} k³ = n²(n+1)²/4.\nInitialisation\n  Pour n = 1, Σ_{k=1}^{1} k³ = 1³ = 1 et n²(n+1)²/4 = 1×4/4 = 1.\n  La propriété est vraie au rang n = 1.\nHérédité\n  Soit n ∈ ℕ* tel que Σ_{k=1}^{n} k³ = n²(n+1)²/4.\n  Alors :\n    Σ_{k=1}^{n+1} k³ = Σ_{k=1}^{n} k³ + (n+1)³\n                     = n²(n+1)²/4 + (n+1)³        d'après l'hypothèse de récurrence\n                     = (n+1)²/4 (n² + 4(n+1))\n                     = (n+1)²/4 (n+2)² = (n+1)²((n+1)+1)²/4\n  La propriété est donc héréditaire.\nConclusion\n  On déduit du principe de récurrence que : pour tout n ∈ ℕ*, Σ_{k=1}^{n} k³ = n²(n+1)²/4.\n```\n\n**格式检查**：三段时间名**单独成行**（Initialisation / Hérédité / Conclusion）；`Soit n ∈ ℕ* tel que …` 必须带 **tel que**；递推那步写 `d'après l'hypothèse de récurrence`；最后一句 `La propriété est donc héréditaire.` 不能省。\n\n### 2.13 蕴含直接证（Ch.6）\n\n```text\nMontrer que : ∀n ∈ ℕ, [n pair] ⟹ [n² pair].\n\nÉtape 1 :  Soit n ∈ ℕ.\nÉtape 2 :  On suppose que n est pair.\nÉtape 3 :  Alors, il existe k ∈ ℕ tel que n = 2k.\n           Donc n² = 4k² = 2 × (2k²) et 2k² ∈ ℕ.\nÉtape 4 :  Donc n² est pair.\n```\n\n**格式检查**：`Supposons que` 引假设；`il existe … tel que` 拆定义；`k` 取 **ℕ**（不是 ℤ），并交代 `2k² ∈ ℕ` 才收口；官方用 **Étape 1–4** 而不是自由分段。\n\n### 2.14 逆否证（Ch.6）\n\n```text\nRaisonnons par contraposée.\nL'implication à démontrer est : A ⟹ B.\nSa contraposée est : [non B] ⟹ [non A].\nSupposons que non B. … Donc non A.\nDonc la contraposée est vraie, donc l'implication est vraie : A ⟹ B.\n```\n\n**格式检查**：三句话必须齐全（原命题、逆否、结论回扣）；否定 `ou` 要变 `et`；收尾把原命题**再写一遍**。\n\n### 2.15 复述型 Rappeler（Ch.6）\n\n```text\nDéfinition. Soit n ∈ ℕ. On note n! et on lit « factorielle n » le produit …\n```\n\n**格式检查**：直接上定义/性质，**不写证明**；能引用 `Définition / Proposition` 的编号就引。\n\n---\n\n## 3. 符号与版式细则\n\n| 项 | 规范 |\n|---|---|\n| ⇔ | 读 `équivaut à` / `si et seulement si`（缩写 `ssi`）；上下对齐竖排 |\n| ⟹ | 读 `implique` / `entraîne`；**只是「若…则」，不预设条件为真** |\n| ⟸ | `est impliqué par` |\n| = | 方程里读 `égale`，算数值读 `vaut` |\n| 方程组 | 左侧 `{` 竖排，条件各占一行对齐 |\n| 命名 | `Notons (E₁) l'équation …`，之后一律用 `(E₁)` 指代 |\n| 分类 | 平级用 `Cas m = …`；归纳内嵌用 `• Cas …` |\n| 结论 | `Donc` / `Ainsi` / `Conclusion :` 三者不混用，一段只用一个 |\n| 集合 | `S = ]−∞,1[ ∪ ]1,3[ ∪ ]4,+∞[`；空集写 `S = ∅` |\n| 区间 | 开 `] [`，闭 `[ ]`；半边开 `[a, b[` |\n\n---\n\n## 4. 理由短语表（写在行尾）\n\n| 法语 | 中文 | 用在哪 |\n|---|---|---|\n| `par définition de la somme` | 按求和定义 | 展开 Σ |\n| `par linéarité de la somme` | 由求和的线性性 | 拆和、提常数 |\n| `en factorisant par λ` | 提出 λ | |\n| `par commutativité de la somme` | 由交换律 | 调换项序 |\n| `par changement d'indice i = k + 1` | 换指标 | 消项 |\n| `par téléscopage` | 裂项相消 | 求和 |\n| `d'après la question 1.` | 根据第 1 问 | 承接 |\n| `d'après l'hypothèse de récurrence` | 由归纳假设 | 归纳递推 |\n| `d'après le cours` | 根据课程结论 | 引定理 |\n| `d'après la proposition 4` | 根据命题 4 | |\n| `car n ≥ 1` / `car tous les termes sont positifs` | 因为…… | 验条件 |\n| `par stricte croissance de u ↦ u² sur ℝ₊` | 由 u² 在正半轴严格增 | 平方不等式 |\n| `il suffit que :` | 只需…… | 待定系数 |\n| `On remarque alors que l'on a` | 注意到 | 判 Δ 符号 |\n| `L'égalité est bien vérifiée.` | 等式确实成立 | 验证收尾 |\n\n---\n\n## 5. 格式扣分 15 条\n\n1. 不写 `Soit` 直接开算 —— 对象没固定。\n2. 复数忘 `Soient`（`Soient a et b deux réels.`）。\n3. 等号链写成一句话，没有分行、没有理由。\n4. 解方程该用 `⇔` 的地方写成 `⟹` —— 等价性丢了，要验根。\n5. `⟹` 当 `donc` 用（当作条件已成立）。\n6. 方程不命名 `(E₁)`，后面没法引用。\n7. 分类不写 `Cas`，直接「如果 m = …」混在正文里。\n8. 符号表不标 `−∞` / `+∞`。\n9. 符号表根的位置不写 `0`，或不可取点不标 `||`。\n10. 解集端点开闭写错（`]1,4[` 写成 `[1,4]`）。\n11. 分式不等式忘 `valeur interdite`。\n12. 归纳三段标题不写，或写成一段话。\n13. 归纳 `hérédité` 不写 `d'après l'hypothèse de récurrence`，也不写 `La propriété est donc héréditaire.`\n14. 逆否证不把原命题重述回来，等于没证完。\n15. 动词和体量不匹配：`Rappeler` 写了证明，或 `Montrer` 只写一句话。\n\n---",
+  "sections": [
+    {
+      "id": "sec_1",
+      "title": "0. 这两类题怎么出、怎么给分",
+      "tag": "这两类题怎么出、怎么给分",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 题型 | 长什么样 | 判分点 |\n|---|---|---|\n| **vocabulaire** | 给法语术语写中文；给中文写法语 | 拼写、阴阳性、单复数 |\n| **lecture** | 给一个式子，写出法语读法；或给读法，写回式子 | `strictement` / `fermé·ouvert` / `à` 而不是 `que` / `sur` 而不是 `divisé par` 之外的错 |\n\n一句话：**这两块考的不是数学，是「看式子能念、听句子能写」。**",
+      "char_count": 239,
+      "key_points": []
+    },
+    {
+      "id": "sec_2",
+      "title": "1.1 四则运算（课件原表）",
+      "tag": "1 四则运算",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a + b` | **a plus b** | la somme de a et b ／ l'addition de a et b |\n| `a − b` | **a moins b** | la différence de a et b ／ la soustraction de a et b |\n| `−a` | **moins a** | **l'opposé de a**（相反数） |\n| `ab` ／ `a × b` | **a fois b** | le produit de a et b ／ a multiplié par b ／ la multiplication de a et b |\n| `a / b` | **a sur b** | le quotient de a par b ／ a divisé par b ／ la division de a par b |\n| `1 / a` | **1 sur a** | **l'inverse de a**（倒数） |",
+      "char_count": 497,
+      "key_points": []
+    },
+    {
+      "id": "sec_3",
+      "title": "1.2 分数",
+      "tag": "2 分数",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- `a / b` 整体叫 **une fraction**；a 是 **le numérateur**（分子），b 是 **le dénominateur**（分母）。\n- 特殊分母（课件 p.9）：\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a / 2` | a sur 2 | **a demi** |\n| `a / 3` | a sur 3 | **a tiers** |\n| `a / 4` | a sur 4 | **a quart** |",
+      "char_count": 255,
+      "key_points": []
+    },
+    {
+      "id": "sec_4",
+      "title": "1.3 幂与根",
+      "tag": "3 幂与根",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `x^a` | x (à la) puissance a | x élevé à la puissance a |\n| `x²` | x (au) carré | x puissance 2 |\n| `x³` | x (au) cube | x puissance 3 |\n| `√x` | **racine (carrée) de x** | x puissance un demi |\n| `∛x` | **racine cubique de x** | x puissance un tiers |\n| `ⁿ√x` | **racine n-ième de x** | — |",
+      "char_count": 339,
+      "key_points": []
+    },
+    {
+      "id": "sec_5",
+      "title": "1.4 比较（五个，必背到条件反射）",
+      "tag": "4 比较",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a = b` | a est **égal à** b | a et b sont égaux |\n| `a < b` | a est **strictement inférieur à** b | a est strictement plus petit que b |\n| `a ≤ b` | a est **inférieur ou égal à** b | a est plus petit ou égal à b |\n| `a > b` | a est **strictement supérieur à** b | a est strictement plus grand que b |\n| `a ≥ b` | a est **supérieur ou égal à** b | a est plus grand ou égal à b |\n\n【陷阱】`<` 漏掉 `strictement` 就等于把 `≤` 念成了 `<`；`supérieur / inférieur` 后面接 **`à`**，`que` 只在 `plus grand que` 那种口语里用。",
+      "char_count": 539,
+      "key_points": []
+    },
+    {
+      "id": "sec_6",
+      "title": "1.5 与 0 比较：两套说法",
+      "tag": "5 与 0 比较：两套说法",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "**a 在左、0 在右**\n\n| 式子 | Lire | Autres lectures |\n|---|---|---|\n| `a = 0` | a est **nul** | a est égal à zéro |\n| `a < 0` | a est **strictement négatif** | a est strictement plus petit que zéro |\n| `a ≤ 0` | a est **négatif (ou nul)** | a est plus petit ou égal à zéro |\n| `a > 0` | a est **strictement positif** | a est strictement plus grand que zéro |\n| `a ≥ 0` | a est **positif (ou nul)** | a est plus grand ou égal à zéro |\n\n**0 在左、b 在右**\n\n| 式子 | Lire |\n|---|---|\n| `b = 0` | b est nul |\n| `0 < b` | b est strictement positif ／ b est supérieur à zéro |\n| `0 ≤ b` | b est positif (ou nul) |\n| `0 > b` | b est strictement négatif |\n| `0 ≥ b` | b est négatif (ou nul) |\n\n【陷阱】法语 `positif` **默认含 0**（≥ 0），要表达\"正数\"必须加 **strictement**。这跟中文习惯相反，最容易整题丢分。",
+      "char_count": 747,
+      "key_points": []
+    },
+    {
+      "id": "sec_7",
+      "title": "1.6 au moins / au plus",
+      "tag": "6 au moins / au ",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- `a ≥ 10` 也读 « a est **au moins** égal à 10 »\n- `a ≤ 10` 也读 « a est **au plus** égal à 10 »\n- 整数情形可以换算：`n > 10` ⟺ « n est **au moins égal à 11** »；`n < 10` ⟺ « n est **au plus égal à 9** »",
+      "char_count": 189,
+      "key_points": []
+    },
+    {
+      "id": "sec_8",
+      "title": "1.7 区间九种（`Chap1_poly_Intervalles` 原文）",
+      "tag": "7 区间九种",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "先记三个基础词：`∞` = **l'infini**，`+∞` = **plus l'infini**，`−∞` = **moins l'infini**。\n\n| 写法 | 读法 | 另一种 |\n|---|---|---|\n| `[a, b]` | l'intervalle **fermé** a, b | le **segment** a, b |\n| `[a, b[` | l'intervalle a, b, **fermé en a et ouvert en b** | a inclus et b exclu |\n| `]a, b]` | l'intervalle a, b, **ouvert en a et fermé en b** | a exclu et b inclus |\n| `]a, b[` | l'intervalle **ouvert** a, b | — |\n| `[a, +∞[` | l'intervalle a, plus l'infini, **fermé en a** | a inclus |\n| `]a, +∞[` | l'intervalle **ouvert** a, plus l'infini | — |\n| `]−∞, a]` | l'intervalle moins l'infini, a, **fermé en a** | a inclus |\n| `]−∞, a[` | l'intervalle **ouvert** moins l'infini, a | — |\n| `]−∞, +∞[` | la droite réelle entière（即 ℝ） | — |\n| `⟦n, p⟧` | **l'ensemble des entiers de n à p** | — |\n\n补两个词：`[` 和 `]` 叫 **un crochet**；`[a, b]` 这个闭区间也叫 **un segment**。`⟦n, p⟧` 一共含 **p − n + 1** 个元素。",
+      "char_count": 869,
+      "key_points": []
+    },
+    {
+      "id": "sec_9",
+      "title": "1.8 集合与数集",
+      "tag": "8 集合与数集",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 写法 | 读法 |\n|---|---|\n| `x ∈ E` | x **appartient à** E ／ x **est dans** E |\n| `x ∉ E` | x **n'appartient pas à** E ／ x **n'est pas dans** E |\n| `ℕ` | l'ensemble des **entiers naturels** |\n| `ℕ*` | **ℕ étoile**（= ℕ privé de {0}） |\n| `ℤ` | les **entiers relatifs** |\n| `ℚ` | les **rationnels** |\n| `ℝ` | les **réels** |\n| `ℕ \\ {0, 1}` | ℕ **privé de l'ensemble** {0, 1} ／ ℕ privé des entiers 0 et 1 |\n| `ℝ \\ ℚ` | l'ensemble des réels **privé de** l'ensemble des rationnels（无理数集） |\n| `∅` | l'**ensemble vide** |\n| `P = {2k ｜ k ∈ ℤ}` | l'ensemble des 2k **tels que** k appartient à ℤ |\n\n【陷阱】`\\` 读 **privé de**，不读 *moins*；`*` 读 **étoile**，表示「去掉 0」，不是乘法。",
+      "char_count": 648,
+      "key_points": []
+    },
+    {
+      "id": "sec_10",
+      "title": "1.9 Σ 与 Π",
+      "tag": "9 Σ 与 Π",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 写法 | 读法 |\n|---|---|\n| `Σ_{k=1}^{n} u_k` | la **somme des** u_k, **pour k allant de 1 à n** ／ on **somme** les u_k pour k allant de 1 à n |\n| `Σ_{k=1}^{n} k²` | la somme des **k au carré**, pour k allant de 1 à n |\n| `Π_{k=1}^{n} a_k` | le **produit des** a_k, pour k allant de 1 à n |\n| `n!` | **factorielle n**（« On note n! et on lit factorielle n. »） |\n| `C(n, k)` | le coefficient binomial « **k parmi n** » |",
+      "char_count": 414,
+      "key_points": []
+    },
+    {
+      "id": "sec_11",
+      "title": "1.10 逻辑符号",
+      "tag": "Ch.7",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 符号 | 读法 |\n|---|---|\n| `∀x` | **pour tout** x ／ **quel que soit** x |\n| `∃x` | **il existe** x |\n| `A ⟹ B` | A **implique que** B ／ si A, alors B |\n| `A ⟺ B` | A **équivaut à** B ／ A **si et seulement si** B（缩写 **ssi**） |\n| `⟸` | est impliqué par |",
+      "char_count": 249,
+      "key_points": []
+    },
+    {
+      "id": "sec_12",
+      "title": "Ch.1 集合与区间",
+      "tag": "Ch.1 集合与区间",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| ensemble | 集合 | intervalle | 区间 |\n| élément | 元素 | crochet | 方括号 |\n| sous-ensemble | 子集 | segment | 闭区间 |\n| appartenir à | 属于 | borné | 有界的 |\n| ensemble vide | 空集 | singleton | 单元素集 |\n| entier naturel | 自然数 | entier relatif | 整数 |\n| rationnel | 有理数 | réel | 实数 |\n| privé de | 去掉 | étoile | 星号 |\n| tel que | 使得 | accolade | 大括号 |",
+      "char_count": 370,
+      "key_points": []
+    },
+    {
+      "id": "sec_13",
+      "title": "Ch.2 求和",
+      "tag": "Ch.2 求和",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| somme | 和 ／ 求和 | terme général | 通项 |\n| indice | 指标 | indice muet | 哑指标 |\n| somme arithmétique | 算术和 | somme géométrique | 等比和 |\n| linéarité | 线性性 | commutativité | 交换律 |\n| changement d'indice | 换指标 | décalage d'indice | 指标平移 |\n| inversion de l'ordre | 倒序 | somme double | 双重求和 |\n| terme | 项 | facteur | 因子 |",
+      "char_count": 350,
+      "key_points": []
+    },
+    {
+      "id": "sec_14",
+      "title": "Ch.3 归纳法",
+      "tag": "Ch.3 归纳法",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| récurrence | 归纳法 | récurrence double | 双重归纳 |\n| récurrence forte | 强归纳 | initialisation | 奠基 |\n| hérédité | 递推（遗传性） | hypothèse | 假设 |\n| hypothèse de récurrence | 归纳假设 | rang | 阶 |\n| propriété | 性质 | consécutif | 连续的 |\n| multiple de | ……的倍数 | démonstration | 证明 |",
+      "char_count": 305,
+      "key_points": []
+    },
+    {
+      "id": "sec_15",
+      "title": "Ch.4 乘积与二项式",
+      "tag": "Ch.4 乘积与二项式",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| produit | 乘积 | produit double | 双重乘积 |\n| factorielle | 阶乘 | coefficient binomial | 二项式系数 |\n| binôme | 二项式 | polynôme | 多项式 |\n| formule du binôme | 二项式定理 | parmi | 在……之中 |\n| couper en deux | 拆成两段 | se ramener à | 化归为 |\n| identité remarquable | 常用恒等式 | associativité | 结合律 |",
+      "char_count": 314,
+      "key_points": []
+    },
+    {
+      "id": "sec_16",
+      "title": "Ch.5 方程与不等式",
+      "tag": "Ch.5 方程与不等式",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| équation | 方程 | inéquation | 不等式 |\n| égalité | 等式 | inégalité | 不等式（关系） |\n| paramètre | 参数 | inconnue | 未知数 |\n| résoudre | 解（动词） | solution | 解 |\n| ensemble des solutions | 解集 | discriminant | 判别式 |\n| degré | 次 | distinct | 不同的 |\n| unique | 唯一的 | signe | 符号 |\n| tableau de signes | 符号表 | valeur interdite | 不可取值 |\n| réunion | 并集 | intersection | 交集 |\n| analyse | 分析 | synthèse | 综合 |\n| implication | 蕴含 | réciproque | 逆命题 |\n| contraposée | 逆否命题 | équivalence | 等价 |\n| condition nécessaire | 必要条件 | isoler | 分离出 |",
+      "char_count": 554,
+      "key_points": []
+    },
+    {
+      "id": "sec_17",
+      "title": "Ch.6 命令动词与逻辑",
+      "tag": "Ch.6",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n|---|---|---|---|\n| consigne | 指令 ／ 题面要求 | énoncé | 陈述 |\n| démontrer ／ montrer | 证明 | justifier | 说明理由 |\n| vérifier | 验证 | rappeler ／ énoncer ／ donner | 复述 |\n| calculer | 计算 | simplifier | 化简 |\n| résoudre | 求解 | déduire ／ en déduire | 由此推出 |\n| conclure | 作结 | montrer par récurrence | 用归纳法证 |\n| implique | 蕴含 | table de vérité | 真值表 |\n| supposer | 假设 | raisonnement | 推理 |\n| pair | 偶数的 | impair | 奇数的 |\n| irrationnel | 无理数 | permis de conduire | 驾驶证 |",
+      "char_count": 473,
+      "key_points": []
+    },
+    {
+      "id": "sec_18",
+      "title": "3. 【必背】十个必混对照",
+      "tag": "【必背】十个必混对照",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 这一对 | 差别 |\n|---|---|\n| **inverse** ／ **opposé** | 1/a ／ −a。倒数只能说 inverse，**contraire 不用于倒数** |\n| **quotient de a par b** ／ **division de a par b** | 名词化说法，都指 a÷b |\n| **positif** ／ **strictement positif** | ≥ 0 ／ > 0。**positif 含 0** |\n| **négatif** ／ **strictement négatif** | ≤ 0 ／ < 0 |\n| **nul** | = 0。不能说 *positif* 了事 |\n| **fermé** ／ **ouvert** | `[ ]` ／ `] [` |\n| **inclus** ／ **exclu** | 端点在 ／ 不在 |\n| **somme arithmétique** ／ **somme géométrique** | 1+2+… ／ 1+q+q²… |\n| **décalage d'indice** ／ **inversion de l'ordre** | 平移（k→k+1） ／ 倒序（k→n+1−k） |\n| **réciproque** ／ **contraposée** | B⟹A（不一定同真假） ／ ¬B⟹¬A（同真假） |",
+      "char_count": 617,
+      "key_points": []
+    },
+    {
+      "id": "sec_19",
+      "title": "4. 练习 A · 术语（法 → 中，20 题）",
+      "tag": "术语",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "1. ensemble 2. intervalle 3. réunion 4. sous-ensemble 5. somme arithmétique\n6. somme géométrique 7. indice muet 8. décalage d'indice 9. inversion de l'ordre 10. initialisation\n11. hérédité 12. rang 13. factorielle 14. coefficient binomial 15. formule du binôme\n16. discriminant 17. valeur interdite 18. tableau de signes 19. contraposée 20. consigne",
+      "char_count": 349,
+      "key_points": []
+    },
+    {
+      "id": "sec_20",
+      "title": "5. 练习 B · 术语（中 → 法，10 题）",
+      "tag": "术语",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "1. 分母 2. 相反数 3. 倒数 4. 阶乘 5. 哑指标\n6. 逆否命题 7. 判别式 8. 解集 9. 符号表 10. 严格正",
+      "char_count": 67,
+      "key_points": []
+    },
+    {
+      "id": "sec_21",
+      "title": "6. 练习 C · 读式子（10 题，写出法语读法）",
+      "tag": "读法",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "1. `a − b`\n2. `1 / a`\n3. `x³`\n4. `√x`\n5. `a ≤ b`\n6. `a > 0`\n7. `[a, b[`\n8. `]−∞, a]`\n9. `n < 10`（n 为整数，用 au plus 读法）\n10. `Σ_{k=1}^{n} k²`",
+      "char_count": 137,
+      "key_points": []
+    },
+    {
+      "id": "sec_22",
+      "title": "7. 练习 D · 从读法写回式子（5 题）",
+      "tag": "读法",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "1. « l'ensemble des entiers k, pour k allant de 1 à n »\n2. « ℕ privé des entiers 0 et 1 »\n3. « l'intervalle ouvert a, b »\n4. « a est strictement négatif »\n5. « le produit des k, pour k allant de 1 à n »",
+      "char_count": 202,
+      "key_points": []
+    },
+    {
+      "id": "sec_23",
+      "title": "8. 练习 E · 找错（8 题，判断对错，错的改对）",
+      "tag": "练习 E · 找错",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "1. `a < b` 读作 « a est inférieur à b »。\n2. `a ≥ b` 读作 « a est plus grand que b »。\n3. `x = 0` 读作 « x est positif »。\n4. « l'inverse de a » 指的是 −a。\n5. `[a, b]` 叫 « l'intervalle ouvert a, b »。\n6. `ℝ \\ {0}` 读作 « ℝ moins zéro »。\n7. `n ≥ 10` 读作 « n est au plus égal à 10 »。\n8. `Σ_{k=0}^{n}` 一共有 n 项。",
+      "char_count": 291,
+      "key_points": []
+    },
+    {
+      "id": "sec_24",
+      "title": "答案",
+      "tag": "答案",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "### A · 术语（法 → 中）\n\n1. 集合 ｜ 2. 区间 ｜ 3. 并集 ｜ 4. 子集 ｜ 5. 算术和\n6. 等比和 ｜ 7. 哑指标 ｜ 8. 指标平移 ｜ 9. 倒序 ｜ 10. 奠基\n11. 递推（遗传性） ｜ 12. 阶 ｜ 13. 阶乘 ｜ 14. 二项式系数 ｜ 15. 二项式定理\n16. 判别式 ｜ 17. 不可取值 ｜ 18. 符号表 ｜ 19. 逆否命题 ｜ 20. 指令 ／ 题面要求\n\n### B · 术语（中 → 法）\n\n1. **dénominateur** ｜ 2. **opposé** ｜ 3. **inverse** ｜ 4. **factorielle** ｜ 5. **indice muet**\n6. **contraposée** ｜ 7. **discriminant** ｜ 8. **ensemble des solutions** ｜ 9. **tableau de signes** ｜ 10. **strictement positif**\n\n### C · 读式子\n\n1. a moins b（la différence de a et b）\n2. 1 sur a（l'inverse de a）\n3. x au cube（x puissance 3）\n4. racine carrée de x（x puissance un demi）\n5. a est inférieur ou égal à b\n6. a est strictement positif\n7. l'intervalle a, b, fermé en a et ouvert en b\n8. l'intervalle moins l'infini, a, fermé en a\n9. n est au plus égal à 9\n10. la somme des k au carré, pour k allant de 1 à n\n\n### D · 读法 → 式子\n\n1. `Σ_{k=1}^{n} k`\n2. `ℕ \\ {0, 1}`\n3. `]a, b[`\n4. `a < 0`\n5. `Π_{k=1}^{n} k`（= n!）\n\n### E · 找错\n\n1. **错**：漏了 strictement → « a est **strictement** inférieur à b »\n2. **错**：`≥` 要读 supérieur **ou égal à** b；« plus grand que » 是 `>` 的口语说法\n3. **错**：`x = 0` → « x est **nul** »\n4. **错**：l'inverse de a 是 **1/a**；−a 是 l'**opposé** de a\n5. **错**：`[a, b]` 是 **fermé**，也叫 **segment**\n6. **错**：`\\` 读 **privé de** → « ℝ privé de zéro »\n7. **错**：`n ≥ 10` 是 **au moins égal à 10**（au plus 反过来）\n8. **错**：从 k = 0 到 n，共 **n + 1** 项",
+      "char_count": 1369,
+      "key_points": []
+    },
+    {
+      "id": "sec_25",
+      "title": "数学法语 · 例题答题格式规范",
+      "tag": "数学法语 · 例题答题格式规范",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "> **用途**：考试时照骨架写，格式分一分不丢。\n> **素材**：6 章全部 `corrigés`（老师标准答案原文）＋ slides 例题。\n> **读法**：§1 速查表先扫一遍 → §2 挑不熟的模板背 → §4 理由短语必须张口就来。",
+      "char_count": 123,
+      "key_points": []
+    },
+    {
+      "id": "sec_26",
+      "title": "0. 三条铁律 + 一套版式",
+      "tag": "三条铁律 + 一套版式",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "**铁律**\n\n1. **第一行永远先固定对象**：`Soit …` / `Soient …`（或原样抄题目的 `∀` 句）。\n2. **每一行变换都要写理由**：`par …` / `d'après …` / `car …`，写在行尾。\n3. **最后一行必须回答题干**：`Conclusion :` / `Ainsi` / `Donc … est l'unique solution`。\n\n**版式**\n\n| 要素 | 规矩 |\n|---|---|\n| 分行 | 一步一行；等号/⇔ 竖着对齐，不横着挤成一句 |\n| 理由 | 靠右写在同一行末尾，用逗号隔开 |\n| 结论 | 单独起行，首词 `Donc` / `Ainsi` / `Conclusion :` |\n| 方程 | 先命名再解：`Notons (E₁) l'équation …` |\n| 分类 | 用 `Cas m = …` / `Cas m ≠ …`（归纳里的子情况用 `• Cas …`） |",
+      "char_count": 434,
+      "key_points": []
+    },
+    {
+      "id": "sec_27",
+      "title": "1. 速查表：什么题、怎么起手、怎么收",
+      "tag": "速查表：什么题、怎么起手、怎么收",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| # | 题型 | 起手句 | 中段标志 | 收尾句 |\n|---|---|---|---|---|\n| 1 | 填 ∈ / ∉ | 直接写 `x ∈ E` | — | `Lire : x appartient à E.`（三种读法任选） |\n| 2 | 判命题真假 | 抄命题 | `VRAI` / `FAUX` + `Précisons :` | 给反例或分情况 |\n| 3 | 判等式正误 | 抄等式 | `: FAUX pour n > 1 (mais vrai pour n = 1).` | `Exemple : …` 反例 |\n| 4 | 计算 / 化简 | `Soit n ∈ ℕ*. On a :` | 等号链 + 行尾理由 | `Conclusion : …` |\n| 5 | 乘积化简 | `Soit n ∈ ℕ*. • On a :` | Π 拆开 → factorielle | 化到 `n! √(n+1)` 形式 |\n| 6 | 待定系数 | `Soit n ∈ ℕ*.` | `il suffit que :` + 方程组 | `Donc : a = 1 et b = −1` |\n| 7 | 求和 + 裂项 | `Soit n ∈ ℕ*. Calculons la somme :` | 拆项 → 换指标 → 消项 | `Conclusion :` |\n| 8 | 解方程 | `Soit x ∈ ℝ.` ／ `Notons (E)` | `⇔` 链 | `Donc : … est la solution.` |\n| 9 | 带参数方程 | `Soit m ∈ ℝ \\ {…}.` | `Calculons le discriminant Δ(m).` | `Ainsi l'équation (E) a …` |\n| 10 | 分式不等式 | 无 | `Numérateur` / `Dénominateur` / `Tableau de signes` | `Ainsi l'ensemble des solutions est S = …` |\n| 11 | 根式不等式 | `Il faut déterminer l'ensemble de définition.` | `Procédons par analyse-synthèse.` | `Conclusion : S = …` |\n| 12 | 归纳证明 | `Montrons par récurrence que, pour tout n ∈ ℕ*, …` | `Initialisation` / `Hérédité` / `Conclusion` | `On déduit du principe de récurrence que :` |\n| 13 | 蕴含直接证 | `Soit ….` | `Supposons que A. Alors …` | `Donc A ⟹ B.` |\n| 14 | 逆否证 | `Raisonnons par contraposée.` | `Supposons non B. …` | `Donc la contraposée est vraie, donc A ⟹ B.` |\n| 15 | 复述（Rappeler） | 直接给定义/性质 | — | 不写证明 |",
+      "char_count": 1407,
+      "key_points": []
+    },
+    {
+      "id": "sec_28",
+      "title": "2.1 填 ∈ / ∉（Ch.1）",
+      "tag": "1 填 ∈ / ∉",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "```text\n1. −1 ∉ ℕ\nLire : −1 n'appartient pas à ℕ.\n```\n\n三种读法任选其一（课件给的就是三种）：\n\n| 结构 | 读法 |\n|---|---|\n| ∈ | `x appartient à E.` ／ `x est dans E.` ／ `x est un entier naturel.` |\n| ∉ | `x n'appartient pas à E.` ／ `x n'est pas dans E.` ／ `x n'est pas un entier naturel.` |\n\n**格式检查**：符号写中间（`−1 ∉ ℕ`）；读法一整句、首字母大写；`appartient` 有 s，`n'appartient pas` 也有 s。",
+      "char_count": 345,
+      "key_points": []
+    },
+    {
+      "id": "sec_29",
+      "title": "2.2 判命题真假（Ch.1）",
+      "tag": "2 判命题真假",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "```text\n1. a ∈ [a, +∞[ : VRAI\n3. a ∈ ]a, a[ : FAUX\n```\n\n要补理由时用这个结构：\n\n```text\n4. −a ∈ ]a, +∞[ : FAUX\nPrécisons :\nSi a ∈ ℝ*−, alors −a ∈ ]a, +∞[.\nSi a ∈ ℝ+, alors −a ∉ ]a, +∞[.\n```\n\n**格式检查**：先写 `VRAI` / `FAUX` **再解释**；解释段用 `Précisons :` 起，按 `Si …, alors …` 分情况。\n\n**要反驳一个蕴含（`∀x, A ⟹ B` 为假）时，用反例，写成这样：**\n\n```text\n∀x ∈ ℝ, x² > 1 ⟹ x < −1 : FAUX\nContre-exemple : x = 2.\nOn a bien x² = 4 > 1, mais x ≥ −1.\nDonc l'implication est fausse.\n```\n\n**格式检查**：`Contre-exemple :` 单独引出行；必须**验前件真**（`x² = 4 > 1`）；再指出**后件假**（`x ≥ −1`）；最后一句 `Donc l'implication est fausse.` 收口。",
+      "char_count": 556,
+      "key_points": []
+    },
+    {
+      "id": "sec_30",
+      "title": "2.3 判等式正误（Ch.4）",
+      "tag": "3 判等式正误",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "```text\n(a) Π_{k=1}^{n}(a_k + b_k) = Π_{k=1}^{n} a_k + Π_{k=1}^{n} b_k : FAUX pour n > 1 (mais vrai pour n = 1).\nExemple : Π_{k=1}^{n}(1 + 1) = 2^n et Π_{k=1}^{n} 1 + Π_{k=1}^{n} 1 = 2 : l'égalité est fausse pour n > 1.\n```\n\n**格式检查**：判断后面必须补 **`(mais vrai pour n = 1)`** 这种「边界例外」；反例前写 `Exemple :`，反例后一句话点明「所以在哪个范围假」。",
+      "char_count": 316,
+      "key_points": []
+    }
+  ],
+  "pitfalls": [],
+  "exam_tips": []
+}

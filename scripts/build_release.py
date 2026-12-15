@@ -14,7 +14,7 @@ import zipfile
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(APP_DIR, "dist")
 TMP_DIR = os.path.join(APP_DIR, "_tmp")
-VERSION = "v1.1.0"
+VERSION = "v1.2.0"
 
 EMBED_PY_VER = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
 EMBED_ZIP_NAME = f"python-{EMBED_PY_VER}-embed-amd64.zip"
@@ -25,6 +25,12 @@ PUBLIC_QUIZZES = [
     "sizheng_full_bank.json",
     "math_d1_test1_review.json",
     "math_test2_ch6_8_bank.json",
+]
+
+PUBLIC_GUIDES = [
+    "sizheng_60_outline_guide.json",
+    "math_test1_terms_templates_guide.json",
+    "math_test2_ch6_8_guide.json",
 ]
 
 CORE_PY_FILES = [
@@ -177,6 +183,8 @@ def build_portable_zip(exe_path: str, rt_dir: str) -> str:
             zf.write(os.path.join(APP_DIR, "static", fn), f"{root}/static/{fn}")
         for fn in PUBLIC_QUIZZES:
             zf.write(os.path.join(APP_DIR, "data", "quizzes", fn), f"{root}/data/quizzes/{fn}")
+        for fn in PUBLIC_GUIDES:
+            zf.write(os.path.join(APP_DIR, "data", "guides", fn), f"{root}/data/guides/{fn}")
         _add_dir_to_zip(zf, rt_dir, f"{root}/runtime")
     return out_zip
 
@@ -195,6 +203,8 @@ def build_source_zip() -> str:
             zf.write(os.path.join(APP_DIR, "static", fn), f"{root}/static/{fn}")
         for fn in PUBLIC_QUIZZES:
             zf.write(os.path.join(APP_DIR, "data", "quizzes", fn), f"{root}/data/quizzes/{fn}")
+        for fn in PUBLIC_GUIDES:
+            zf.write(os.path.join(APP_DIR, "data", "guides", fn), f"{root}/data/guides/{fn}")
     return out_zip
 
 
@@ -207,6 +217,7 @@ def audit_zip(zip_path: str) -> None:
         "/edge_app_profile/",
         "convert_sizheng",
         "english_quiz_vocab_phrases",
+        "english_exam_review_guide",
         "__pycache__",
         "/.git/",
     ]
@@ -217,8 +228,10 @@ def audit_zip(zip_path: str) -> None:
     tok_gho = "gho" + "_"
     tok_ghp = "ghp" + "_"
     tok_sk = "sk" + "-"
+    tok_cm = "canvas" + "_math"
+    tok_cid = "988" + "08"
     secret_re = re.compile(
-        rf"{tok_ds}|{tok_user}(?!-77)|{tok_gkey}|{tok_gho}|{tok_ghp}|{tok_sk}[A-Za-z0-9]{{16,}}|[CD]:\\\\",
+        rf"{tok_ds}|{tok_user}(?!-77)|{tok_gkey}|{tok_gho}|{tok_ghp}|{tok_sk}[A-Za-z0-9]{{16,}}|[CD]:\\\\|{tok_cm}|{tok_cid}",
         re.IGNORECASE,
     )
     text_exts = (".py", ".pyw", ".cs", ".js", ".html", ".css", ".json", ".md", ".txt")

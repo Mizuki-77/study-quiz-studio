@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "type": "knowledge_guide",
+  "id": "math_test2_ch6_8_guide",
+  "title": "数学法语 · Ch.6–Ch.8 详细讲义（命令动词 + 逻辑量词 + 实函数通论）",
+  "subject": "数学法语",
+  "exam_type": "单元测试",
+  "summary": "覆盖 Ch.6 命令动词阶梯、Ch.7 逻辑运算/否定铁律/双量词顺序/四大经典证明骨架，以及 Ch.8 实函数通论全部词汇表、定义域、奇偶性、有界性、单调性与复合函数要点。",
+  "estimated_minutes": 14,
+  "source": "curated",
+  "created_at": "2026-12-15",
+  "linked_quiz_ids": [
+    "math_test2_ch6_8_bank"
+  ],
+  "intro_markdown": "> 覆盖 Ch.6 命令动词阶梯、Ch.7 逻辑运算/否定铁律/双量词顺序/四大经典证明骨架，以及 Ch.8 实函数通论全部词汇表、定义域、奇偶性、有界性、单调性与复合函数要点。",
+  "markdown": "# 数学法语 · Test 2 核心详细讲义（Ch.6 命令动词 + Ch.7 逻辑量词 + Ch.8 实函数通论）\n\n> 覆盖 Ch.6 命令动词阶梯、Ch.7 逻辑运算/否定铁律/双量词顺序/四大经典证明骨架，以及 Ch.8 实函数通论全部词汇表、定义域、奇偶性、有界性、单调性与复合函数要点。\n\n## 0. Ch.6 命令动词工作量阶梯（考前必看）\n\n| 命令动词 | 含义与工作量要求 | 易错提醒 |\n|---|---|---|\n| `Vérifier que` | **验证**：只需代入或一步检验，无需从头推导 | 别小题大做写半页推导 |\n| `En déduire que` | **由此推出**：必须直接利用上一问的结论推出 | 不用上一问结果即使算对也可能扣方法分 |\n| `Calculer / Déterminer / Résoudre` | **计算 / 确定 / 求解**：写出清晰步骤与最终结果/解集 | 末行务必写 `Donc S = ...` |\n| `Montrer / Démontrer / Justifier` | **严格证明**：完整逻辑链条，每一步写清依据 | 不可跳步，先写 `Soit x ∈ ...` |\n\n\n---\n\n## 数学法语 · 第 7 课：逻辑与量词（Chapitre 7 · Logique et quantificateurs）\n\n\n---\n\n### 1. 必背核心词汇表（课程专栏）\n\n| 法语 | 中文 | 读法 / 备注 |\n| :--- | :--- | :--- |\n| `Énoncé` | 命题 | 可判断真/假（`vrai / faux`）的句子 |\n| `Et / ou / non` | 且 / 或 / 非 | 逻辑联结词 |\n| `Négation` | 否定 | `non(A)` |\n| `Valeur de vérité` / `Table de vérité` | 真值 / 真值表 | — |\n| `Quantificateur` | 量词 | $\\forall$ 与 $\\exists$ |\n| `Pour tout` / `Quel que soit` ($\\forall$) | 对任意一个 | 证明开头必写 `Soit x ∈ E.` |\n| `Il existe ... tel que ...` ($\\exists$) | 存在……使得…… | 至少有一个元素满足 |\n| `Implication` ($\\Longrightarrow$) | 蕴含 | `A ⇒ B` 等价于 `non(A) ou B` |\n| `Contraposée` | 逆否命题 | `non(B) ⇒ non(A)`，与原蕴含同真假 |\n| `Réciproque` | 逆命题 | `B ⇒ A`（**切勿与逆否命题混淆！**） |\n| `Équivalence` ($\\Longleftrightarrow$) | 等价 | `A si, et seulement si, B` |\n\n---\n\n### 2. 逻辑运算与否定铁律\n\n### 2.1 摩根律（Proposition 1）\n- $\\mathrm{non}(A\\ \\text{et}\\ B) = \\mathrm{non}(A)\\ \\text{ou}\\ \\mathrm{non}(B)$\n- $\\mathrm{non}(A\\ \\text{ou}\\ B) = \\mathrm{non}(A)\\ \\text{et}\\ \\mathrm{non}(B)$\n- **符号否定对照**：`=` ↔ `≠`；`<` ↔ `≥`；`≤` ↔ `>`；`∈` ↔ `∉`。\n\n### 2.2 量词否定（Proposition 2）\n- $\\mathrm{non}(\\forall x \\in E,\\ P(x)) \\iff \\exists x \\in E,\\ \\mathrm{non}(P(x))$\n- $\\mathrm{non}(\\exists x \\in E,\\ P(x)) \\iff \\forall x \\in E,\\ \\mathrm{non}(P(x))$\n\n### 2.3 双量词顺序陷阱（II.3 — 高频考点！）\n- **同种量词可交换**：$\\forall x,\\forall y$ 与 $\\forall y,\\forall x$ 等价；$\\exists x,\\exists y$ 与 $\\exists y,\\exists x$ 等价。\n- **不同量词不可交换**：\n  - $\\forall x \\in \\mathbb{R},\\ \\exists n \\in \\mathbb{Z},\\ x \\le n$（**真**：$n$ 可随 $x$ 变化）\n  - $\\exists n \\in \\mathbb{Z},\\ \\forall x \\in \\mathbb{R},\\ x \\le n$（**假**：要求同一个 $n$ 大于所有实数）\n- **量词与 `et / ou` 分配律（Ex.4 必考！）**：\n  - $[\\forall x,\\ (P(x)\\ \\text{et}\\ Q(x))] \\Longleftrightarrow [(\\forall x,\\ P(x))\\ \\text{et}\\ (\\forall x,\\ Q(x))]$\n  - $[\\forall x,\\ (P(x)\\ \\text{ou}\\ Q(x))] \\Longleftarrow [(\\forall x,\\ P(x))\\ \\text{ou}\\ (\\forall x,\\ Q(x))]$（**反向不成立**，反例：$\\forall x\\in\\mathbb{R},\\ x\\ge 0\\ \\text{ou}\\ x\\le 0$）\n  - $[\\exists x,\\ (P(x)\\ \\text{et}\\ Q(x))] \\Longrightarrow [(\\exists x,\\ P(x))\\ \\text{et}\\ (\\exists x,\\ Q(x))]$（**反向不成立**，反例：$\\exists x>0$ 且 $\\exists x<0$）\n  - $[\\exists x,\\ (P(x)\\ \\text{ou}\\ Q(x))] \\Longleftrightarrow [(\\exists x,\\ P(x))\\ \\text{ou}\\ (\\exists x,\\ Q(x))]$\n\n---\n\n### 3. 蕴含与等价\n\n- **蕴含的否定（Proposition 3，极易错！）**：\n  $$\\mathrm{non}(A \\Longrightarrow B) \\iff A\\ \\text{et}\\ \\mathrm{non}(B)$$\n  （注意：蕴含的否定**不是**另一个蕴含！例如 `A ⇒ B` 只有在 A 真 B 假时为假。）\n- **常用等价变形**：$(A\\ \\text{ou}\\ B) \\Longleftrightarrow (\\mathrm{non}(A) \\Longrightarrow B)$（用于证明“至少成立其一”：假设 A 不成立，推出 B 必成立）。\n- **证明等价的两条路径**：\n  1. **直接等价链（Raisonnement direct）**：`Soit x ∈ ℝ.` → 逐步用 `⇔` 变形并写明理由 → `L'équivalence est bien vérifiée.`\n  2. **双向蕴含（Par double implication）**：先证 `A ⇒ B`（`Supposons A... Donc B.`），再证 `B ⇒ A`（或证其逆否 `non(A) ⇒ non(B)`：`Montrons B ⇒ A en montrant sa contraposée.`）→ `Donc par double implication, on a bien A ⇔ B.`\n\n---\n\n### 4. 四大经典证明方法骨架（IV.1–IV.4）\n\n1. **直接证明 / 等价变形（Démonstration directe）**：\n   - `Soit a ∈ ℝ*₊. On a ...`（注意：只写 `A ⇔ B` 不说明 `B` 为真不能直接得出 `A` 为真！必须补一句 `Or le dernier énoncé est toujours vrai, donc le premier l'est aussi.`）\n2. **分析-综合法（Analyse-synthèse）**——用于“求存在条件并找解”（如解带根号方程或已知 $a+b=s, ab=p$ 求 $a,b$）：\n   - **Analyse**：`Supposons que x convient.`（用 `⇒` 推出必要条件与候选解）\n   - **Synthèse**：`Réciproquement, posons x = ...`（代回验证充分性）\n   - **Conclusion**：给出完整充要条件与解集。\n3. **分类讨论（Raisonnement par disjonction de cas）**：\n   - 覆盖全部情形（如 `Cas n pair` / `Cas n impair`，或 `n = 3k, 3k+1, 3k+2`），最后总结 `Par disjonction de cas, ...`。\n4. **反证法（Raisonnement par l'absurde）**：\n   - `On raisonne par l'absurde en supposant que [non(A)].` → 推出矛盾 `C'est absurde.` → `On conclut que [A].`（经典例题：$\\sqrt{2} \\notin \\mathbb{Q}$、素数有无穷多个）。\n\n---\n\n### 5. 习题精选速记（Chap7 Exos）\n\n- **素数定义数学化（Ex.3）**：$n \\ge 2\\ \\text{et}\\ \\forall (a,b)\\in\\mathbb{N}^2,\\ (n = ab \\Longrightarrow (a = n\\ \\text{ou}\\ a = 1))$。\n- **Ex.5**：$\\forall n\\in\\mathbb{N},\\ n^3 - n$ 是 3 的倍数（可用归纳法，或因式分解 $n(n-1)(n+1)$ 按 $3k, 3k+1, 3k+2$ 分类讨论）。\n- **Ex.7**：证明 $\\forall x\\in\\mathbb{R},\\ x^2\\ge 1\\ \\text{ou}\\ (x-2)^2\\ge 1$ —— 利用 `non(A) ⇒ B`：若 $x^2<1$，则 $-1<x<1 \\implies -3<x-2<-1 \\implies (x-2)^2>1$。\n\n---\n\n## 数学法语 · 第 8 课：实函数通论（Chapitre 8 · Fonctions de ℝ dans ℝ）\n\n\n---\n\n### 1. 必背核心词汇表（课程专栏）\n\n| 法语 | 中文 | 法语 | 中文 |\n| :--- | :--- | :--- | :--- |\n| `Admettre / On admet que` | 承认 / 接受以下结论 | `Fonction polynomiale` | 多项式函数 |\n| `Fonction / application` | 函数 / 映射 | `Fonction constante` | 常函数 |\n| `Ensemble de définition` ($D_f$) | 定义域 | `Fonction affine` | 仿射函数 ($ax+b$) |\n| `Ensemble d'arrivée` ($E$) | 到达域 | `Fonction carrée` | 平方函数 ($x^2$) |\n| `Sous-ensemble` ($E \\subset \\mathbb{R}$) | 子集 | `Fonction inverse` | 倒数函数 ($1/x$) |\n| `Image` ($f(x)$) | 像 | `Fonction exponentielle` | 指数函数 ($\\exp$) |\n| `Antécédent` ($x$) | 原像 | `Fonction logarithme` | 对数函数 ($\\ln$) |\n| `Valeur absolue` ($|x|$) | 绝对值 | `Fonction puissance` | 幂函数 |\n| `Inégalité triangulaire` | 三角不等式 | `Fonction hyperbolique` | 双曲函数 ($\\sinh, \\cosh$) |\n| `Axe des abscisses / ordonnées` | 横轴 (X 轴) / 纵轴 (Y 轴) | `Fonction trigonométrique` | 三角函数 ($\\sin, \\cos, \\tan$) |\n| `Symétrique` / `C'est-à-dire` | 对称的 / 即 | `Itérer / En itérant` | 重复进行 |\n| `Couple` $(x, y)$ | 有序数对（区别于集合 $\\{x,y\\}$） | `Repère orthonormé / orthogonal` | 标准正交坐标系 / 正交坐标系 |\n| `Abscisse` / `Ordonnée` | 横坐标 / 纵坐标 | `Courbe représentative` ($\\mathcal{C}$) | 函数代表曲线 / 图像 |\n\n---\n\n### 2. 函数基本概念与读法（II.1）\n\n- **标准写法与读法**：\n  - $f : D \\to E$ 读作：**`f va de D dans E`** 或 **`f est définie sur D et est à valeurs dans E`**。\n  - $f(x)$ 读作 `f de x`，称作 `l'image de x par f`；满足 $f(x)=y$ 的 $x$ 称作 `un antécédent de y par f`（注意：一个 $y$ 可能有多个原像，所以用不定冠词 `un antécédent`）。\n  - 自变量是哑变量（`La variable d'une fonction est muette`）；但定义域或到达域不同则函数**不同**。\n- **高频写法禁忌（极易扣格式分！）**：\n  - 区分**函数 $f$** 与**实数 $f(x)$**：\n  - 误：~~`√x est défini sur ℝ₊`~~\n  - 正：**`x ↦ √x est définie sur ℝ₊`**，或 **`le réel √x est défini si, et seulement si, x ∈ ℝ₊`**。\n\n---\n\n### 3. 绝对值与常用函数（II.2–III）\n\n### 3.1 绝对值核心性质（Prop. 3 & 4）\n- $|x| \\ge 0$ 且 $|x| = 0 \\iff x = 0$；$|-x| = |x|$；$\\sqrt{x^2} = |x|$；$-|x| \\le x \\le |x|$；$|ab|=|a||b|$；$|a/b|=|a|/|b|$。\n- **解含绝对值方程/不等式（$a > 0$）**：\n  - $|x| = a \\iff x = a\\ \\text{ou}\\ x = -a$；$|x| = |y| \\iff x = y\\ \\text{ou}\\ x = -y$\n  - $|x| \\le a \\iff -a \\le x \\le a$；$|x| \\ge a \\iff x \\le -a\\ \\text{ou}\\ x \\ge a$\n- 几何意义：$|a-b|$ 是实数轴上点 $A$ 与 $B$ 的距离。\n\n### 3.2 常用函数读法、定义域与核心公式\n- **读法补充**：$E\\subset\\mathbb{R}$ 读 `E est inclus dans ℝ`；$e^x$ 读 `e de x` / `exponentielle de x` / `e puissance x`；$\\ln(x)$ 读 `ℓ n de x` / `log de x`。\n- **易错定义域**：幂函数 $x^\\alpha$ 当 $\\alpha\\in\\mathbb{R}^*_+\\setminus\\mathbb{N}$ 时 $D=\\mathbb{R}_+$（$0^\\alpha=0$），当 $\\alpha\\in\\mathbb{R}^*_-\\setminus\\mathbb{Z}$ 时 $D=\\mathbb{R}^*_+$；立方根 $x^{1/3}=\\sqrt[3]{x}$ 定义域为整个 $\\mathbb{R}$；$\\tan$ 定义域 $D_{\\tan}=\\mathbb{R}\\setminus\\{\\frac{\\pi}{2}+k\\pi\\mid k\\in\\mathbb{Z}\\}$。\n- **双曲与三角公式**：$\\sinh(x) = \\dfrac{e^x - e^{-x}}{2}$，$\\cosh(x) = \\dfrac{e^x + e^{-x}}{2}$，$\\cosh^2(x)-\\sinh^2(x)=1$。\n- $\\sin(\\frac{\\pi}{2}+x)=\\cos x$，$\\cos(\\frac{\\pi}{2}+x)=-\\sin x$；$\\sin(\\pi+x)=-\\sin x$，$\\cos(\\pi+x)=-\\cos x$。\n- **数对与图像（III）**：$(1,2)\\neq(2,1)$ 而 $\\{1,2\\}=\\{2,1\\}$；$\\mathcal{C}=\\{(x,f(x))\\mid x\\in D\\}$；讲义课堂习题：Ex.1 反三角不等式 $||x|-|y||\\le|x-y|$；Ex.2 万能公式用 $\\tan(x/2)$ 表 $\\cos x, \\sin x$。\n\n---\n\n### 4. 函数运算与复合（IV）\n\n- 线性组合、乘积、倒数（定义域 $\\tilde{D} = \\{x\\in D \\mid f(x)\\neq 0\\}$）、商。\n- **复合函数（Composée，Def. 14）**：\n  - $f : I \\to J$，$g : J \\to \\mathbb{R}$，复合记作 $g \\circ f$，读作 **`g rond f`**（`la composée de f par g`），满足 $\\forall x\\in I,\\ (g\\circ f)(x) = g(f(x))$。\n  - 例：$|f| = v \\circ f$；$\\ln \\circ \\exp = \\mathrm{id}_{\\mathbb{R}}$（注意 $\\exp \\circ \\ln$ 定义域只是 $\\mathbb{R}^*_+$, 与 $\\mathrm{id}_{\\mathbb{R}}$ 不同！）。\n\n---\n\n### 5. 函数四大性质（V — 证明题高频骨架！）\n\n### 5.1 有界性（Minorée / Majorée / Bornée，Def. 15 & Prop. 16）\n- **有下界（`minorée`）**：$\\exists m \\in \\mathbb{R},\\ \\forall x \\in D,\\ f(x) \\ge m$。\n- **有上界（`majorée`）**：$\\exists M \\in \\mathbb{R},\\ \\forall x \\in D,\\ f(x) \\le M$。\n- **有界（`bornée`）**：同时有上下界 $\\Longleftrightarrow$ $|f|$ 有上界（$\\exists K\\in\\mathbb{R},\\ \\forall x\\in D,\\ |f(x)| \\le K$）。\n\n### 5.2 单调性（Monotonie，Def. 17）\n- **增（`croissante`）**：$\\forall (x,y)\\in D^2,\\ x \\le y \\implies f(x) \\le f(y)$。\n- **减（`décroissante`）**：$\\forall (x,y)\\in D^2,\\ x \\le y \\implies f(x) \\ge f(y)$。\n- **严格增/减（`strictement croissante / décroissante`）**：把 $\\le/\\ge$ 改为 $</>$。\n- **单调（`monotone`）**：在 $D$ 上增**或**减（注意 $1/x$ 在 $\\mathbb{R}^*_-$ 和 $\\mathbb{R}^*_+$ 上分别严格递减，但在整个 $\\mathbb{R}^*$ 上**不**单调！）。\n\n### 5.3 奇偶性（Parité，Def. 18）\n- **前提必写！**：定义域 $D$ 关于 $0$ 对称（`D est symétrique par rapport à 0`，即 $\\forall x\\in D,\\ -x\\in D$）。\n- **偶函数（`paire`）**：$\\forall x\\in D,\\ f(-x)=f(x)$（图像关于纵轴 `l'axe des ordonnées` 对称，如 $|x|, x^2, \\cos$）。\n- **奇函数（`impaire`）**：$\\forall x\\in D,\\ f(-x)=-f(x)$（图像关于原点 `l'origine du repère` 对称，如 $\\sin, \\tan$）。\n\n### 5.4 周期性（Périodicité，Def. 19）\n- 存在 $T > 0$ 使得 $\\forall x\\in D,\\ x+T\\in D\\ \\text{et}\\ f(x+T)=f(x)$，称 $f$ 是 **`T-périodique`**（$\\sin, \\cos$ 为 $2\\pi$-périodique；$\\tan$ 为 $\\pi$-périodique）。",
+  "sections": [
+    {
+      "id": "sec_1",
+      "title": "0. Ch.6 命令动词工作量阶梯（考前必看）",
+      "tag": "Ch.6",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 命令动词 | 含义与工作量要求 | 易错提醒 |\n|---|---|---|\n| `Vérifier que` | **验证**：只需代入或一步检验，无需从头推导 | 别小题大做写半页推导 |\n| `En déduire que` | **由此推出**：必须直接利用上一问的结论推出 | 不用上一问结果即使算对也可能扣方法分 |\n| `Calculer / Déterminer / Résoudre` | **计算 / 确定 / 求解**：写出清晰步骤与最终结果/解集 | 末行务必写 `Donc S = ...` |\n| `Montrer / Démontrer / Justifier` | **严格证明**：完整逻辑链条，每一步写清依据 | 不可跳步，先写 `Soit x ∈ ...` |",
+      "char_count": 351,
+      "key_points": []
+    },
+    {
+      "id": "sec_2",
+      "title": "1. 必背核心词汇表（课程专栏）",
+      "tag": "必背核心词汇表",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 读法 / 备注 |\n| :--- | :--- | :--- |\n| `Énoncé` | 命题 | 可判断真/假（`vrai / faux`）的句子 |\n| `Et / ou / non` | 且 / 或 / 非 | 逻辑联结词 |\n| `Négation` | 否定 | `non(A)` |\n| `Valeur de vérité` / `Table de vérité` | 真值 / 真值表 | — |\n| `Quantificateur` | 量词 | $\\forall$ 与 $\\exists$ |\n| `Pour tout` / `Quel que soit` ($\\forall$) | 对任意一个 | 证明开头必写 `Soit x ∈ E.` |\n| `Il existe ... tel que ...` ($\\exists$) | 存在……使得…… | 至少有一个元素满足 |\n| `Implication` ($\\Longrightarrow$) | 蕴含 | `A ⇒ B` 等价于 `non(A) ou B` |\n| `Contraposée` | 逆否命题 | `non(B) ⇒ non(A)`，与原蕴含同真假 |\n| `Réciproque` | 逆命题 | `B ⇒ A`（**切勿与逆否命题混淆！**） |\n| `Équivalence` ($\\Longleftrightarrow$) | 等价 | `A si, et seulement si, B` |",
+      "char_count": 661,
+      "key_points": []
+    },
+    {
+      "id": "sec_3",
+      "title": "2.1 摩根律（Proposition 1）",
+      "tag": "1 摩根律",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- $\\mathrm{non}(A\\ \\text{et}\\ B) = \\mathrm{non}(A)\\ \\text{ou}\\ \\mathrm{non}(B)$\n- $\\mathrm{non}(A\\ \\text{ou}\\ B) = \\mathrm{non}(A)\\ \\text{et}\\ \\mathrm{non}(B)$\n- **符号否定对照**：`=` ↔ `≠`；`<` ↔ `≥`；`≤` ↔ `>`；`∈` ↔ `∉`。",
+      "char_count": 213,
+      "key_points": []
+    },
+    {
+      "id": "sec_4",
+      "title": "2.2 量词否定（Proposition 2）",
+      "tag": "2 量词否定",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- $\\mathrm{non}(\\forall x \\in E,\\ P(x)) \\iff \\exists x \\in E,\\ \\mathrm{non}(P(x))$\n- $\\mathrm{non}(\\exists x \\in E,\\ P(x)) \\iff \\forall x \\in E,\\ \\mathrm{non}(P(x))$",
+      "char_count": 165,
+      "key_points": []
+    },
+    {
+      "id": "sec_5",
+      "title": "2.3 双量词顺序陷阱（II.3 — 高频考点！）",
+      "tag": "3 双量词顺序陷阱",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **同种量词可交换**：$\\forall x,\\forall y$ 与 $\\forall y,\\forall x$ 等价；$\\exists x,\\exists y$ 与 $\\exists y,\\exists x$ 等价。\n- **不同量词不可交换**：\n  - $\\forall x \\in \\mathbb{R},\\ \\exists n \\in \\mathbb{Z},\\ x \\le n$（**真**：$n$ 可随 $x$ 变化）\n  - $\\exists n \\in \\mathbb{Z},\\ \\forall x \\in \\mathbb{R},\\ x \\le n$（**假**：要求同一个 $n$ 大于所有实数）\n- **量词与 `et / ou` 分配律（Ex.4 必考！）**：\n  - $[\\forall x,\\ (P(x)\\ \\text{et}\\ Q(x))] \\Longleftrightarrow [(\\forall x,\\ P(x))\\ \\text{et}\\ (\\forall x,\\ Q(x))]$\n  - $[\\forall x,\\ (P(x)\\ \\text{ou}\\ Q(x))] \\Longleftarrow [(\\forall x,\\ P(x))\\ \\text{ou}\\ (\\forall x,\\ Q(x))]$（**反向不成立**，反例：$\\forall x\\in\\mathbb{R},\\ x\\ge 0\\ \\text{ou}\\ x\\le 0$）\n  - $[\\exists x,\\ (P(x)\\ \\text{et}\\ Q(x))] \\Longrightarrow [(\\exists x,\\ P(x))\\ \\text{et}\\ (\\exists x,\\ Q(x))]$（**反向不成立**，反例：$\\exists x>0$ 且 $\\exists x<0$）\n  - $[\\exists x,\\ (P(x)\\ \\text{ou}\\ Q(x))] \\Longleftrightarrow [(\\exists x,\\ P(x))\\ \\text{ou}\\ (\\exists x,\\ Q(x))]$",
+      "char_count": 910,
+      "key_points": []
+    },
+    {
+      "id": "sec_6",
+      "title": "3. 蕴含与等价",
+      "tag": "蕴含与等价",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **蕴含的否定（Proposition 3，极易错！）**：\n  $$\\mathrm{non}(A \\Longrightarrow B) \\iff A\\ \\text{et}\\ \\mathrm{non}(B)$$\n  （注意：蕴含的否定**不是**另一个蕴含！例如 `A ⇒ B` 只有在 A 真 B 假时为假。）\n- **常用等价变形**：$(A\\ \\text{ou}\\ B) \\Longleftrightarrow (\\mathrm{non}(A) \\Longrightarrow B)$（用于证明“至少成立其一”：假设 A 不成立，推出 B 必成立）。\n- **证明等价的两条路径**：\n  1. **直接等价链（Raisonnement direct）**：`Soit x ∈ ℝ.` → 逐步用 `⇔` 变形并写明理由 → `L'équivalence est bien vérifiée.`\n  2. **双向蕴含（Par double implication）**：先证 `A ⇒ B`（`Supposons A... Donc B.`），再证 `B ⇒ A`（或证其逆否 `non(A) ⇒ non(B)`：`Montrons B ⇒ A en montrant sa contraposée.`）→ `Donc par double implication, on a bien A ⇔ B.`",
+      "char_count": 607,
+      "key_points": []
+    },
+    {
+      "id": "sec_7",
+      "title": "4. 四大经典证明方法骨架（IV.1–IV.4）",
+      "tag": "四大经典证明方法骨架",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "1. **直接证明 / 等价变形（Démonstration directe）**：\n   - `Soit a ∈ ℝ*₊. On a ...`（注意：只写 `A ⇔ B` 不说明 `B` 为真不能直接得出 `A` 为真！必须补一句 `Or le dernier énoncé est toujours vrai, donc le premier l'est aussi.`）\n2. **分析-综合法（Analyse-synthèse）**——用于“求存在条件并找解”（如解带根号方程或已知 $a+b=s, ab=p$ 求 $a,b$）：\n   - **Analyse**：`Supposons que x convient.`（用 `⇒` 推出必要条件与候选解）\n   - **Synthèse**：`Réciproquement, posons x = ...`（代回验证充分性）\n   - **Conclusion**：给出完整充要条件与解集。\n3. **分类讨论（Raisonnement par disjonction de cas）**：\n   - 覆盖全部情形（如 `Cas n pair` / `Cas n impair`，或 `n = 3k, 3k+1, 3k+2`），最后总结 `Par disjonction de cas, ...`。\n4. **反证法（Raisonnement par l'absurde）**：\n   - `On raisonne par l'absurde en supposant que [non(A)].` → 推出矛盾 `C'est absurde.` → `On conclut que [A].`（经典例题：$\\sqrt{2} \\notin \\mathbb{Q}$、素数有无穷多个）。",
+      "char_count": 771,
+      "key_points": []
+    },
+    {
+      "id": "sec_8",
+      "title": "5. 习题精选速记（Chap7 Exos）",
+      "tag": "习题精选速记",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **素数定义数学化（Ex.3）**：$n \\ge 2\\ \\text{et}\\ \\forall (a,b)\\in\\mathbb{N}^2,\\ (n = ab \\Longrightarrow (a = n\\ \\text{ou}\\ a = 1))$。\n- **Ex.5**：$\\forall n\\in\\mathbb{N},\\ n^3 - n$ 是 3 的倍数（可用归纳法，或因式分解 $n(n-1)(n+1)$ 按 $3k, 3k+1, 3k+2$ 分类讨论）。\n- **Ex.7**：证明 $\\forall x\\in\\mathbb{R},\\ x^2\\ge 1\\ \\text{ou}\\ (x-2)^2\\ge 1$ —— 利用 `non(A) ⇒ B`：若 $x^2<1$，则 $-1<x<1 \\implies -3<x-2<-1 \\implies (x-2)^2>1$。",
+      "char_count": 384,
+      "key_points": []
+    },
+    {
+      "id": "sec_9",
+      "title": "1. 必背核心词汇表（课程专栏）",
+      "tag": "必背核心词汇表",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "| 法语 | 中文 | 法语 | 中文 |\n| :--- | :--- | :--- | :--- |\n| `Admettre / On admet que` | 承认 / 接受以下结论 | `Fonction polynomiale` | 多项式函数 |\n| `Fonction / application` | 函数 / 映射 | `Fonction constante` | 常函数 |\n| `Ensemble de définition` ($D_f$) | 定义域 | `Fonction affine` | 仿射函数 ($ax+b$) |\n| `Ensemble d'arrivée` ($E$) | 到达域 | `Fonction carrée` | 平方函数 ($x^2$) |\n| `Sous-ensemble` ($E \\subset \\mathbb{R}$) | 子集 | `Fonction inverse` | 倒数函数 ($1/x$) |\n| `Image` ($f(x)$) | 像 | `Fonction exponentielle` | 指数函数 ($\\exp$) |\n| `Antécédent` ($x$) | 原像 | `Fonction logarithme` | 对数函数 ($\\ln$) |\n| `Valeur absolue` ($|x|$) | 绝对值 | `Fonction puissance` | 幂函数 |\n| `Inégalité triangulaire` | 三角不等式 | `Fonction hyperbolique` | 双曲函数 ($\\sinh, \\cosh$) |\n| `Axe des abscisses / ordonnées` | 横轴 (X 轴) / 纵轴 (Y 轴) | `Fonction trigonométrique` | 三角函数 ($\\sin, \\cos, \\tan$) |\n| `Symétrique` / `C'est-à-dire` | 对称的 / 即 | `Itérer / En itérant` | 重复进行 |\n| `Couple` $(x, y)$ | 有序数对（区别于集合 $\\{x,y\\}$） | `Repère orthonormé / orthogonal` | 标准正交坐标系 / 正交坐标系 |\n| `Abscisse` / `Ordonnée` | 横坐标 / 纵坐标 | `Courbe représentative` ($\\mathcal{C}$) | 函数代表曲线 / 图像 |",
+      "char_count": 1104,
+      "key_points": []
+    },
+    {
+      "id": "sec_10",
+      "title": "2. 函数基本概念与读法（II.1）",
+      "tag": "读法",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **标准写法与读法**：\n  - $f : D \\to E$ 读作：**`f va de D dans E`** 或 **`f est définie sur D et est à valeurs dans E`**。\n  - $f(x)$ 读作 `f de x`，称作 `l'image de x par f`；满足 $f(x)=y$ 的 $x$ 称作 `un antécédent de y par f`（注意：一个 $y$ 可能有多个原像，所以用不定冠词 `un antécédent`）。\n  - 自变量是哑变量（`La variable d'une fonction est muette`）；但定义域或到达域不同则函数**不同**。\n- **高频写法禁忌（极易扣格式分！）**：\n  - 区分**函数 $f$** 与**实数 $f(x)$**：\n  - 误：~~`√x est défini sur ℝ₊`~~\n  - 正：**`x ↦ √x est définie sur ℝ₊`**，或 **`le réel √x est défini si, et seulement si, x ∈ ℝ₊`**。",
+      "char_count": 510,
+      "key_points": []
+    },
+    {
+      "id": "sec_11",
+      "title": "3.1 绝对值核心性质（Prop. 3 & 4）",
+      "tag": "1 绝对值核心性质",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- $|x| \\ge 0$ 且 $|x| = 0 \\iff x = 0$；$|-x| = |x|$；$\\sqrt{x^2} = |x|$；$-|x| \\le x \\le |x|$；$|ab|=|a||b|$；$|a/b|=|a|/|b|$。\n- **解含绝对值方程/不等式（$a > 0$）**：\n  - $|x| = a \\iff x = a\\ \\text{ou}\\ x = -a$；$|x| = |y| \\iff x = y\\ \\text{ou}\\ x = -y$\n  - $|x| \\le a \\iff -a \\le x \\le a$；$|x| \\ge a \\iff x \\le -a\\ \\text{ou}\\ x \\ge a$\n- 几何意义：$|a-b|$ 是实数轴上点 $A$ 与 $B$ 的距离。",
+      "char_count": 353,
+      "key_points": []
+    },
+    {
+      "id": "sec_12",
+      "title": "3.2 常用函数读法、定义域与核心公式",
+      "tag": "读法",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **读法补充**：$E\\subset\\mathbb{R}$ 读 `E est inclus dans ℝ`；$e^x$ 读 `e de x` / `exponentielle de x` / `e puissance x`；$\\ln(x)$ 读 `ℓ n de x` / `log de x`。\n- **易错定义域**：幂函数 $x^\\alpha$ 当 $\\alpha\\in\\mathbb{R}^*_+\\setminus\\mathbb{N}$ 时 $D=\\mathbb{R}_+$（$0^\\alpha=0$），当 $\\alpha\\in\\mathbb{R}^*_-\\setminus\\mathbb{Z}$ 时 $D=\\mathbb{R}^*_+$；立方根 $x^{1/3}=\\sqrt[3]{x}$ 定义域为整个 $\\mathbb{R}$；$\\tan$ 定义域 $D_{\\tan}=\\mathbb{R}\\setminus\\{\\frac{\\pi}{2}+k\\pi\\mid k\\in\\mathbb{Z}\\}$。\n- **双曲与三角公式**：$\\sinh(x) = \\dfrac{e^x - e^{-x}}{2}$，$\\cosh(x) = \\dfrac{e^x + e^{-x}}{2}$，$\\cosh^2(x)-\\sinh^2(x)=1$。\n- $\\sin(\\frac{\\pi}{2}+x)=\\cos x$，$\\cos(\\frac{\\pi}{2}+x)=-\\sin x$；$\\sin(\\pi+x)=-\\sin x$，$\\cos(\\pi+x)=-\\cos x$。\n- **数对与图像（III）**：$(1,2)\\neq(2,1)$ 而 $\\{1,2\\}=\\{2,1\\}$；$\\mathcal{C}=\\{(x,f(x))\\mid x\\in D\\}$；讲义课堂习题：Ex.1 反三角不等式 $||x|-|y||\\le|x-y|$；Ex.2 万能公式用 $\\tan(x/2)$ 表 $\\cos x, \\sin x$。",
+      "char_count": 853,
+      "key_points": []
+    },
+    {
+      "id": "sec_13",
+      "title": "4. 函数运算与复合（IV）",
+      "tag": "函数运算与复合",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- 线性组合、乘积、倒数（定义域 $\\tilde{D} = \\{x\\in D \\mid f(x)\\neq 0\\}$）、商。\n- **复合函数（Composée，Def. 14）**：\n  - $f : I \\to J$，$g : J \\to \\mathbb{R}$，复合记作 $g \\circ f$，读作 **`g rond f`**（`la composée de f par g`），满足 $\\forall x\\in I,\\ (g\\circ f)(x) = g(f(x))$。\n  - 例：$|f| = v \\circ f$；$\\ln \\circ \\exp = \\mathrm{id}_{\\mathbb{R}}$（注意 $\\exp \\circ \\ln$ 定义域只是 $\\mathbb{R}^*_+$, 与 $\\mathrm{id}_{\\mathbb{R}}$ 不同！）。",
+      "char_count": 387,
+      "key_points": []
+    },
+    {
+      "id": "sec_14",
+      "title": "5.1 有界性（Minorée / Majorée / Bornée，Def. 15 & Prop. 16）",
+      "tag": "1 有界性",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **有下界（`minorée`）**：$\\exists m \\in \\mathbb{R},\\ \\forall x \\in D,\\ f(x) \\ge m$。\n- **有上界（`majorée`）**：$\\exists M \\in \\mathbb{R},\\ \\forall x \\in D,\\ f(x) \\le M$。\n- **有界（`bornée`）**：同时有上下界 $\\Longleftrightarrow$ $|f|$ 有上界（$\\exists K\\in\\mathbb{R},\\ \\forall x\\in D,\\ |f(x)| \\le K$）。",
+      "char_count": 276,
+      "key_points": []
+    },
+    {
+      "id": "sec_15",
+      "title": "5.2 单调性（Monotonie，Def. 17）",
+      "tag": "2 单调性",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **增（`croissante`）**：$\\forall (x,y)\\in D^2,\\ x \\le y \\implies f(x) \\le f(y)$。\n- **减（`décroissante`）**：$\\forall (x,y)\\in D^2,\\ x \\le y \\implies f(x) \\ge f(y)$。\n- **严格增/减（`strictement croissante / décroissante`）**：把 $\\le/\\ge$ 改为 $</>$。\n- **单调（`monotone`）**：在 $D$ 上增**或**减（注意 $1/x$ 在 $\\mathbb{R}^*_-$ 和 $\\mathbb{R}^*_+$ 上分别严格递减，但在整个 $\\mathbb{R}^*$ 上**不**单调！）。",
+      "char_count": 357,
+      "key_points": []
+    },
+    {
+      "id": "sec_16",
+      "title": "5.3 奇偶性（Parité，Def. 18）",
+      "tag": "3 奇偶性",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- **前提必写！**：定义域 $D$ 关于 $0$ 对称（`D est symétrique par rapport à 0`，即 $\\forall x\\in D,\\ -x\\in D$）。\n- **偶函数（`paire`）**：$\\forall x\\in D,\\ f(-x)=f(x)$（图像关于纵轴 `l'axe des ordonnées` 对称，如 $|x|, x^2, \\cos$）。\n- **奇函数（`impaire`）**：$\\forall x\\in D,\\ f(-x)=-f(x)$（图像关于原点 `l'origine du repère` 对称，如 $\\sin, \\tan$）。",
+      "char_count": 298,
+      "key_points": []
+    },
+    {
+      "id": "sec_17",
+      "title": "5.4 周期性（Périodicité，Def. 19）",
+      "tag": "4 周期性",
+      "importance": "medium",
+      "lead": "",
+      "markdown": "- 存在 $T > 0$ 使得 $\\forall x\\in D,\\ x+T\\in D\\ \\text{et}\\ f(x+T)=f(x)$，称 $f$ 是 **`T-périodique`**（$\\sin, \\cos$ 为 $2\\pi$-périodique；$\\tan$ 为 $\\pi$-périodique）。",
+      "char_count": 155,
+      "key_points": []
+    }
+  ],
+  "pitfalls": [],
+  "exam_tips": []
+}

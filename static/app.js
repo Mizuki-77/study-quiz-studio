@@ -36,6 +36,9 @@
     netInfo: { primary_ip: "127.0.0.1", candidates: [], port: 8765, upload_token: "" },
     config: null,
     quizzes: [],
+    guides: [],
+    importMode: "quiz",
+    previewGuide: null,
     libraryMode: "index", // index | all
     activeSubject: null,
     subjectFilter: "全部",
@@ -75,6 +78,231 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function beautifyMath(expr) {
+    let s = String(expr || "").trim();
+    s = s.replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}/g, "$1");
+    s = s.replace(/\\mathbb\{R\}/g, "ℝ").replace(/\\mathbb\{N\}/g, "ℕ").replace(/\\mathbb\{Z\}/g, "ℤ").replace(/\\mathbb\{Q\}/g, "ℚ").replace(/\\mathbb\{C\}/g, "ℂ");
+    s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
+    s = s.replace(/\\sqrt\{([^{}]*)\}/g, "√($1)");
+    const rep = [
+      [/\\Longleftrightarrow|\\iff/g, " ⟺ "],
+      [/\\Longrightarrow|\\implies/g, " ⟹ "],
+      [/\\Longleftarrow/g, " ⟸ "],
+      [/\\Leftrightarrow/g, " ⇔ "],
+      [/\\Rightarrow/g, " ⇒ "],
+      [/\\Leftarrow/g, " ⇐ "],
+      [/\\forall/g, "∀"],
+      [/\\exists/g, "∃"],
+      [/\\notin/g, "∉"],
+      [/\\in(?![a-zA-Z])/g, "∈"],
+      [/\\subset/g, "⊂"],
+      [/\\subseteq/g, "⊆"],
+      [/\\cup/g, "∪"],
+      [/\\cap/g, "∩"],
+      [/\\emptyset|\\varnothing/g, "∅"],
+      [/\\infty/g, "∞"],
+      [/\\le(?![a-zA-Z])|\\leq|\\leqslant/g, "≤"],
+      [/\\ge(?![a-zA-Z])|\\geq|\\geqslant/g, "≥"],
+      [/\\ne(?![a-zA-Z])|\\neq/g, "≠"],
+      [/\\approx/g, "≈"],
+      [/\\pm/g, "±"],
+      [/\\times/g, "×"],
+      [/\\cdot/g, "·"],
+      [/\\circ/g, "∘"],
+      [/\\sum/g, "Σ"],
+      [/\\prod/g, "Π"],
+      [/\\to(?![a-zA-Z])|\\rightarrow/g, "→"],
+      [/\\mapsto/g, "↦"],
+      [/\\alpha/g, "α"], [/\\beta/g, "β"], [/\\gamma/g, "γ"], [/\\delta/g, "δ"],
+      [/\\Delta/g, "Δ"], [/\\theta/g, "θ"], [/\\lambda/g, "λ"], [/\\pi/g, "π"], [/\\sigma/g, "σ"],
+      [/\\,/g, " "], [/\\;/g, " "], [/\\ /g, " "], [/\\quad/g, "  "],
+      [/\\left|\\right/g, ""]
+    ];
+    for (const [re, to] of rep) s = s.replace(re, to);
+    s = s.replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>").replace(/\^([a-zA-Z0-9*+\-])/g, "<sup>$1</sup>");
+    s = s.replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>").replace(/_([a-zA-Z0-9*+\-])/g, "<sub>$1</sub>");
+    s = s.replace(/[{}]/g, "");
+    return s;
+  }
+
+  function renderInlineMd(raw) {
+    let s = esc(raw);
+    const codeTokens = [];
+    s = s.replace(/`([^`]+)`/g, (_, inner) => {
+      codeTokens.push(`<code>${inner}</code>`);
+      return `\u0000CODE${codeTokens.length - 1}\u0000`;
+    });
+    const mathTokens = [];
+    s = s.replace(/\$\$([^$]+)\$\$/g, (_, inner) => {
+      mathTokens.push(`<span class="md-math">${beautifyMath(inner)}</span>`);
+      return `\u0000MATH${mathTokens.length - 1}\u0000`;
+    });
+    s = s.replace(/\$([^$\n]+?)\$/g, (_, inner) => {
+      mathTokens.push(`<span class="md-math">${beautifyMath(inner)}</span>`);
+      return `\u0000MATH${mathTokens.length - 1}\u0000`;
+    });
+    s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/__([^_\n]+?)__/g, "<strong>$1</strong>");
+    s = s.replace(/~~([^~\n]+?)~~/g, "<del>$1</del>");
+    s = s.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>");
+    s = s.replace(/\u0000MATH(\d+)\u0000/g, (_, i) => mathTokens[Number(i)] || "");
+    s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeTokens[Number(i)] || "");
+    return s;
+  }
+
+  function renderMarkdownRich(mdText) {
+    const lines = String(mdText || "").replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let i = 0;
+
+    function isTableSep(line) {
+      return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line || "");
+    }
+    function splitTableRow(line) {
+      let t = line.trim();
+      if (t.startsWith("|")) t = t.slice(1);
+      if (t.endsWith("|")) t = t.slice(0, -1);
+      return t.split("|").map((c) => c.trim());
+    }
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (!trimmed) { i++; continue; }
+
+      // Fenced code block
+      if (trimmed.startsWith("```")) {
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith("```")) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        out.push(`<pre class="md-code"><code>${esc(codeLines.join("\n"))}</code></pre>`);
+        continue;
+      }
+
+      // Block math $$ ... $$
+      if (trimmed.startsWith("$$")) {
+        if (trimmed.endsWith("$$") && trimmed.length > 4) {
+          out.push(`<div class="md-math-block">${beautifyMath(esc(trimmed.slice(2, -2)))}</div>`);
+          i++;
+          continue;
+        }
+        const mLines = [trimmed.slice(2)];
+        i++;
+        while (i < lines.length && !lines[i].trim().endsWith("$$")) {
+          mLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) {
+          mLines.push(lines[i].trim().slice(0, -2));
+          i++;
+        }
+        out.push(`<div class="md-math-block">${beautifyMath(esc(mLines.join(" ")))}</div>`);
+        continue;
+      }
+
+      // Horizontal rule
+      if (/^[-*_]{3,}$/.test(trimmed)) {
+        out.push("<hr />");
+        i++;
+        continue;
+      }
+
+      // Headings
+      const hm = line.match(/^(#{2,6})\s+(.+)$/);
+      if (hm) {
+        const lvl = Math.min(5, Math.max(3, hm[1].length));
+        out.push(`<h${lvl}>${renderInlineMd(hm[2].trim())}</h${lvl}>`);
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (trimmed.startsWith(">")) {
+        const qLines = [];
+        while (i < lines.length && lines[i].trim().startsWith(">")) {
+          qLines.push(lines[i].trim().replace(/^>\s?/, ""));
+          i++;
+        }
+        out.push(`<blockquote>${qLines.map((l) => renderInlineMd(l)).join("<br />")}</blockquote>`);
+        continue;
+      }
+
+      // GFM Table
+      if (trimmed.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        const headers = splitTableRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().includes("|") && !lines[i].trim().startsWith("#")) {
+          rows.push(splitTableRow(lines[i]));
+          i++;
+        }
+        const thead = `<thead><tr>${headers.map((h) => `<th>${renderInlineMd(h)}</th>`).join("")}</tr></thead>`;
+        const tbody = `<tbody>${rows.map((r) => `<tr>${headers.map((_, ci) => `<td>${renderInlineMd(r[ci] || "")}</td>`).join("")}</tr>`).join("")}</tbody>`;
+        out.push(`<div class="md-table-wrap"><table>${thead}${tbody}</table></div>`);
+        continue;
+      }
+
+      // Lists (ul / ol with simple 2-level nesting)
+      const lm = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.+)$/);
+      if (lm) {
+        const isOrd = /^\d/.test(lm[2]);
+        const tag = isOrd ? "ol" : "ul";
+        const itemsHtml = [];
+        const baseIndent = lm[1].length;
+        while (i < lines.length) {
+          const cur = lines[i];
+          const m = cur.match(/^(\s*)([-*+]|\d+[.)])\s+(.+)$/);
+          if (!m) break;
+          const ind = m[1].length;
+          if (ind > baseIndent + 1 && itemsHtml.length > 0) {
+            const subItems = [];
+            const subOrd = /^\d/.test(m[2]);
+            while (i < lines.length) {
+              const sm = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.+)$/);
+              if (!sm || sm[1].length <= baseIndent + 1) break;
+              subItems.push(`<li>${renderInlineMd(sm[3])}</li>`);
+              i++;
+            }
+            const subTag = subOrd ? "ol" : "ul";
+            itemsHtml[itemsHtml.length - 1] = itemsHtml[itemsHtml.length - 1].replace(
+              /<\/li>$/,
+              `<${subTag}>${subItems.join("")}</${subTag}></li>`
+            );
+          } else {
+            itemsHtml.push(`<li>${renderInlineMd(m[3])}</li>`);
+            i++;
+          }
+        }
+        out.push(`<${tag}>${itemsHtml.join("")}</${tag}>`);
+        continue;
+      }
+
+      // Paragraph
+      const pLines = [trimmed];
+      i++;
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !lines[i].trim().startsWith("#") &&
+        !lines[i].trim().startsWith(">") &&
+        !lines[i].trim().startsWith("```") &&
+        !lines[i].trim().startsWith("$$") &&
+        !/^[-*_]{3,}$/.test(lines[i].trim()) &&
+        !/^(\s*)([-*+]|\d+[.)])\s+/.test(lines[i]) &&
+        !(lines[i].trim().includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1]))
+      ) {
+        pLines.push(lines[i].trim());
+        i++;
+      }
+      out.push(`<p>${pLines.map((l) => renderInlineMd(l)).join("<br />")}</p>`);
+    }
+    return out.join("\n");
   }
 
   function toast(msg) {
@@ -306,9 +534,14 @@
 
   // ---------------- Library & Collapsible Import ----------------
   async function loadLibraryData() {
-    const [qData, aData] = await Promise.all([api("/api/quizzes"), api("/api/attempts")]);
+    const [qData, aData, gData] = await Promise.all([
+      api("/api/quizzes"),
+      api("/api/attempts"),
+      api("/api/guides").catch(() => ({ guides: [] }))
+    ]);
     state.quizzes = qData.quizzes || [];
     state.attempts = aData.attempts || [];
+    state.guides = gData.guides || [];
     renderLibrary();
   }
 
@@ -377,6 +610,7 @@
       const subj = state.activeSubject;
       const accent = subjectAccent(subj);
       const subQuizzes = state.quizzes.filter((q) => (q.subject || "通用") === subj);
+      const subGuides = state.guides.filter((g) => (g.subject || "通用") === subj);
       const examTypes = ["全部", ...Array.from(new Set(subQuizzes.map((q) => inferExamType(q))))];
       if (!examTypes.includes(state.examTypeFilter)) state.examTypeFilter = "全部";
       const filtered = subQuizzes.filter((q) => state.examTypeFilter === "全部" || inferExamType(q) === state.examTypeFilter);
@@ -385,6 +619,43 @@
       const etChips = examTypes.map((et) =>
         `<button class="chip ${state.examTypeFilter === et ? "active" : ""}" onclick="setExamTypeFilter('${esc(et)}')">${esc(et)}</button>`
       ).join("");
+
+      const guidesHtml = `
+        <div class="subject-guides-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div class="chip-row" style="gap:8px;">
+              <strong style="font-size:14.5px;">${ICONS.book} 本科详细复习梳理</strong>
+              <span class="badge badge-ok">${subGuides.length} 份已导入</span>
+            </div>
+            <button class="btn btn-xs btn-soft" onclick="openImportGuideForSubject('${esc(subj)}')">+ 导入本科详细梳理 (.md)</button>
+          </div>
+          ${subGuides.length
+            ? `<div class="guide-row-list">
+                ${subGuides.map((g) => `
+                  <div class="guide-row-card">
+                    <div>
+                      <div class="chip-row" style="gap:6px;margin-bottom:6px;">
+                        <span class="${examBadgeClass(g.exam_type || "专项练习")}">${esc(g.exam_type || "复习梳理")}</span>
+                        <span class="badge badge-gray">${g.section_count || 0} 章节 · 约 ${Math.max(1, Math.round((g.char_count || 0) / 100) / 10)}k 字</span>
+                        <span class="badge badge-gray">${ICONS.clock} ${g.estimated_minutes || 5} 分钟</span>
+                      </div>
+                      <div style="font-size:14.5px;font-weight:800;margin-bottom:4px;">${esc(g.title)}</div>
+                      <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.55;">${esc(g.summary || "")}</div>
+                    </div>
+                    <div class="chip-row" style="gap:8px;justify-content:space-between;">
+                      <div class="chip-row" style="gap:6px;">
+                        <button class="btn btn-xs btn-primary" onclick="openStandaloneGuide('${esc(g.id)}')">${ICONS.book} 开始梳理</button>
+                        <a class="btn btn-xs btn-ghost" href="/api/guides/${encodeURIComponent(g.id)}/export-md" download>${ICONS.download} 导出 .md</a>
+                      </div>
+                      <button class="btn btn-xs btn-ghost" style="color:var(--ink-subtle);" title="删除此梳理" onclick="removeGuide('${esc(g.id)}', '${esc(g.title)}')">${ICONS.trash}</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>`
+            : `<div style="font-size:12.5px;color:var(--ink-subtle);margin-top:8px;">暂未导入「${esc(subj)}」的详细复习讲义，可直接拖入或点右上角导入 <code>.md</code> 讲义，梳理完就能直接刷本科试卷。</div>`
+          }
+        </div>
+      `;
 
       const gridHtml = filtered.length
         ? `<div class="quiz-grid">${filtered.map(renderQuizCardHtml).join("")}</div>`
@@ -399,12 +670,13 @@
           <div class="chip-row" style="gap:10px;">
             <button class="btn btn-sm" onclick="backToSubjectIndex()">← 返回学科索引</button>
             <span class="badge" style="background:${accent}18;color:${accent};font-size:13.5px;padding:4px 11px;">${esc(subj)}</span>
-            <span style="font-size:13px;color:var(--ink-muted);">共 ${subQuizzes.length} 套试卷 · ${subTotalQ} 题</span>
+            <span style="font-size:13px;color:var(--ink-muted);">${subGuides.length} 份梳理 · ${subQuizzes.length} 套试卷 · ${subTotalQ} 题</span>
           </div>
           <div class="chip-row">
             ${etChips}
           </div>
         </div>
+        ${guidesHtml}
         ${gridHtml}
       `;
       return;
@@ -417,28 +689,35 @@
         const s = q.subject || "通用";
         if (!allSubjects.includes(s)) allSubjects.push(s);
       });
+      state.guides.forEach((g) => {
+        const s = g.subject || "通用";
+        if (!allSubjects.includes(s)) allSubjects.push(s);
+      });
 
       const cardsData = allSubjects.map((subj) => {
         const list = state.quizzes.filter((q) => (q.subject || "通用") === subj);
+        const glist = state.guides.filter((g) => (g.subject || "通用") === subj);
         const qCount = list.reduce((s, q) => s + ((q.stats && q.stats.total_count) || 0), 0);
         const byExam = {};
         list.forEach((q) => {
           const et = inferExamType(q);
           byExam[et] = (byExam[et] || 0) + 1;
         });
-        return { subj, list, qCount, byExam };
+        return { subj, list, glist, qCount, byExam };
       });
       // Active subjects first, empty core subjects after
-      cardsData.sort((a, b) => (b.list.length > 0 ? 1 : 0) - (a.list.length > 0 ? 1 : 0) || b.list.length - a.list.length);
+      cardsData.sort((a, b) => ((b.list.length + b.glist.length) > 0 ? 1 : 0) - ((a.list.length + a.glist.length) > 0 ? 1 : 0) || b.list.length - a.list.length);
 
-      const cardsHtml = cardsData.map(({ subj, list, qCount, byExam }) => {
+      const cardsHtml = cardsData.map(({ subj, list, glist, qCount, byExam }) => {
         const meta = SUBJECT_META[subj] || { accent: subjectAccent(subj), sub: "课程题库", mono: subj.slice(0, 1) };
         const pills = Object.entries(byExam).map(([et, cnt]) =>
           `<span class="${examBadgeClass(et)}">${esc(et)} · ${cnt}套</span>`
         ).join("");
+        const gPill = glist.length ? `<span class="badge badge-ok">梳理 · ${glist.length}份</span>` : "";
+        const hasAny = list.length > 0 || glist.length > 0;
 
         return `
-          <div class="subject-card ${list.length === 0 ? "empty" : ""}" style="--card-accent:${meta.accent};" onclick="openSubject('${esc(subj)}')">
+          <div class="subject-card ${!hasAny ? "empty" : ""}" style="--card-accent:${meta.accent};" onclick="openSubject('${esc(subj)}')">
             <div>
               <div class="subject-card-head">
                 <div class="subject-monogram" style="background:${meta.accent}18;color:${meta.accent};">${esc(meta.mono)}</div>
@@ -448,12 +727,12 @@
                 </div>
               </div>
               <div class="chip-row" style="margin-top:12px;">
-                ${pills || `<span class="badge badge-gray">暂无题包</span>`}
+                ${gPill}${pills || (!gPill ? `<span class="badge badge-gray">暂无题包</span>` : "")}
               </div>
             </div>
             <div class="subject-card-foot">
-              <span>${list.length ? `${list.length} 套试卷 · ${qCount} 题` : "点此进入或导入新题"}</span>
-              <strong style="color:${list.length ? meta.accent : "var(--ink-subtle)"};">进入 →</strong>
+              <span>${hasAny ? `${glist.length ? `${glist.length} 份梳理 · ` : ""}${list.length} 套试卷 · ${qCount} 题` : "点此进入或导入新题"}</span>
+              <strong style="color:${hasAny ? meta.accent : "var(--ink-subtle)"};">进入 →</strong>
             </div>
           </div>
         `;
@@ -542,20 +821,113 @@
 
   window.openImportForSubject = function (subj) {
     state.importHintSubject = subj;
+    setImportMode("quiz");
     setImportDrawerOpen(true);
     document.getElementById("import-dropzone").scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  window.openImportGuideForSubject = function (subj) {
+    state.importHintSubject = subj;
+    setImportMode("guide");
+    setImportDrawerOpen(true);
+    document.getElementById("import-dropzone").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  function setImportMode(mode) {
+    state.importMode = mode === "guide" ? "guide" : "quiz";
+    const bq = document.getElementById("btn-import-mode-quiz");
+    const bg = document.getElementById("btn-import-mode-guide");
+    const hint = document.getElementById("import-drop-hint");
+    if (bq) bq.classList.toggle("active", state.importMode === "quiz");
+    if (bg) bg.classList.toggle("active", state.importMode === "guide");
+    if (hint) {
+      hint.innerHTML = state.importMode === "guide"
+        ? "拖入或粘贴详细复习讲义 <code>.md</code> / <code>.guide.json</code>（完整保留章节、表格、加粗重点与公式，导入后即可考前背诵并关联试卷）"
+        : "直接拖入 <code>.json</code> 题包或 <code>.md</code> 试卷/复习梳理讲义（支持自动识别）";
+    }
+  }
+
+  function renderGuideImportPreview(guide, warnings, area) {
+    state.previewImport = null;
+    state.previewGuide = guide;
+    const subjVal = (guide.subject && guide.subject !== "通用") ? guide.subject : (state.importHintSubject || guide.subject || "通用");
+    const warns = (warnings || []).map((w) => `<li>${esc(w)}</li>`).join("");
+    const candidateQuizzes = state.quizzes.filter((q) => subjVal === "通用" || (q.subject || "通用") === subjVal);
+    const linkChecks = candidateQuizzes.map((q) => `
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;background:var(--surface);border:1px solid var(--border);padding:4px 9px;border-radius:8px;cursor:pointer;">
+        <input type="checkbox" class="imp-guide-link-cb" value="${esc(q.id)}" checked />
+        ${esc(q.title)}
+      </label>
+    `).join("");
+    const charCnt = (guide.markdown || "").length || (guide.sections || []).reduce((s, x) => s + (x.char_count || 0), 0);
+
+    area.innerHTML = `
+      <div class="preview-card" style="border-color:var(--ok-border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <span class="badge badge-ok" style="margin-right:6px;">详细知识梳理</span>
+            <strong>解析成功：</strong>
+            <span>共 ${(guide.sections || []).length} 个章节 · 约 ${Math.max(1, Math.round(charCnt / 100) / 10)}k 字 · 预计 ${guide.estimated_minutes || 5} 分钟</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm btn-ghost" onclick="cancelImportPreview()">取消</button>
+            <button class="btn btn-sm btn-ok" onclick="confirmGuideImport()">确认导入知识梳理</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 160px 140px;gap:10px;margin-top:10px;">
+          <div class="field">
+            <label>梳理标题</label>
+            <input id="imp-guide-title" type="text" value="${esc(guide.title || "")}" />
+          </div>
+          <div class="field">
+            <label>所属学科</label>
+            <input id="imp-guide-subject" type="text" list="subject-options" value="${esc(subjVal)}" />
+          </div>
+          <div class="field">
+            <label>考试阶段</label>
+            <input id="imp-guide-exam-type" type="text" list="exam-type-options" value="${esc(guide.exam_type || "期末")}" />
+          </div>
+        </div>
+        ${candidateQuizzes.length ? `
+          <div class="field" style="margin-top:10px;">
+            <label>关联到对应试卷（做题前自动展示本份详细梳理）</label>
+            <div class="chip-row" style="gap:6px;">${linkChecks}</div>
+          </div>
+        ` : ""}
+        ${warns ? `<ul style="margin:8px 0 0;padding-left:18px;color:var(--warn);font-size:12.5px;">${warns}</ul>` : ""}
+      </div>
+    `;
+  }
+
   async function previewImportContent(content, filename) {
     setImportDrawerOpen(true);
     const area = document.getElementById("import-preview-area");
-    area.innerHTML = `<div class="preview-card">正在解析题目...</div>`;
+    area.innerHTML = `<div class="preview-card">正在解析内容...</div>`;
+
+    const looksGuideJson = content.trim().startsWith("{") && (content.includes('"knowledge_guide"') && !content.includes('"questions"'));
+    if (state.importMode === "guide" || looksGuideJson) {
+      try {
+        const res = await api("/api/guides/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, filename })
+        });
+        renderGuideImportPreview(res.guide, res.warnings, area);
+        return;
+      } catch (err) {
+        state.previewGuide = null;
+        area.innerHTML = `<div class="explain-box bad">${esc(err.message)}</div>`;
+        return;
+      }
+    }
+
     try {
       const res = await api("/api/import/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content, filename })
       });
+      state.previewGuide = null;
       state.previewImport = res.quiz;
       const st = res.stats;
       const warns = (res.warnings || []).map((w) => `<li>${esc(w)}</li>`).join("");
@@ -589,15 +961,93 @@
         </div>
       `;
     } catch (err) {
-      state.previewImport = null;
-      area.innerHTML = `<div class="explain-box bad">${esc(err.message)}</div>`;
+      // Auto-fallback: if a Markdown/JSON file has no quiz questions, try parsing as detailed knowledge guide!
+      try {
+        const gres = await api("/api/guides/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, filename })
+        });
+        setImportMode("guide");
+        renderGuideImportPreview(gres.guide, gres.warnings, area);
+        toast("已自动识别为「详细复习知识梳理」");
+      } catch (err2) {
+        state.previewImport = null;
+        state.previewGuide = null;
+        area.innerHTML = `<div class="explain-box bad">${esc(err.message)}</div>`;
+      }
     }
   }
 
   window.cancelImportPreview = function () {
     state.previewImport = null;
+    state.previewGuide = null;
     document.getElementById("import-preview-area").innerHTML = "";
   };
+
+  window.confirmGuideImport = async function () {
+    if (!state.previewGuide) return;
+    const title = document.getElementById("imp-guide-title").value.trim() || state.previewGuide.title;
+    const subject = document.getElementById("imp-guide-subject").value.trim() || state.previewGuide.subject;
+    const exam_type = document.getElementById("imp-guide-exam-type").value.trim() || state.previewGuide.exam_type || "期末";
+    const linked = Array.from(document.querySelectorAll(".imp-guide-link-cb:checked")).map((el) => el.value);
+    const res = await api("/api/guides/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guide: state.previewGuide, title, subject, exam_type, linked_quiz_ids: linked })
+    });
+    state.previewGuide = null;
+    state.importHintSubject = null;
+    document.getElementById("import-preview-area").innerHTML = "";
+    document.getElementById("import-paste-input").value = "";
+    setImportDrawerOpen(false);
+    toast(`已导入详细复习梳理（共 ${(res.guide.sections || []).length} 章）`);
+    await loadLibraryData();
+  };
+
+  window.removeGuide = async function (gid, title) {
+    if (!confirm(`确定删除知识梳理「${title}」吗？`)) return;
+    await api(`/api/guides/${encodeURIComponent(gid)}`, { method: "DELETE" });
+    toast("已删除知识梳理");
+    await loadLibraryData();
+  };
+
+  function downloadGuideTemplateMd() {
+    const md = [
+      "---",
+      "course: 思政课",
+      "exam_type: 期末",
+      "---",
+      "",
+      "# 课程名 · 期末详细复习知识点梳理",
+      "",
+      "> **考情与主线**：这里写考试范围、题型分布和核心复习思路。",
+      "",
+      "## 一、核心模块一",
+      "",
+      "### 1. 重要概念与时间线",
+      "- **关键词 1**：详细解释（开启「背诵自检模式」时，所有 **加粗重点** 会自动模糊，点击即可翻开自测）。",
+      "- **关键词 2**：原理拆解与易混对比。",
+      "",
+      "| 概念/术语 | 核心含义 | 易错辨析 |",
+      "|---|---|---|",
+      "| 示例术语 A | 精准定义 | 不要与 B 混淆 |",
+      "",
+      "## 二、大题答题模板",
+      "",
+      "```text",
+      "1. 结论先行：明确亮明观点 / 列出假设条件",
+      "2. 分点论证：结合核心原理与具体论据展开",
+      "3. 总结升华：回扣题干要求",
+      "```",
+      ""
+    ].join("\n");
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "详细复习知识点梳理模板.md";
+    a.click();
+  }
 
   window.confirmImport = async function () {
     if (!state.previewImport) return;
@@ -706,12 +1156,15 @@
   window.openStudyGuide = async function (quizId, mode = "full") {
     state.study = {
       quizId,
+      guideId: "",
+      standalone: false,
       mode,
       loading: true,
       aiGenerating: false,
       guide: null,
       quizMeta: null,
       weakTags: [],
+      availableGuides: state.guides || [],
       hasSavedGuide: false,
       recallMode: false,
       mastered: loadStudyMastered(quizId),
@@ -725,8 +1178,10 @@
       if (!state.study || state.study.quizId !== quizId) return;
       state.study.loading = false;
       state.study.guide = data.guide;
+      state.study.guideId = data.guide_id || "";
       state.study.quizMeta = data.quiz_meta;
       state.study.weakTags = data.weak_tags || [];
+      state.study.availableGuides = data.available_guides || state.guides || [];
       state.study.hasSavedGuide = Boolean(data.has_saved_guide);
       updateStudyNavBadge();
       renderStudy();
@@ -739,12 +1194,179 @@
     }
   };
 
+  window.openStandaloneGuide = async function (guideId) {
+    state.study = {
+      quizId: "",
+      guideId,
+      standalone: true,
+      mode: "full",
+      loading: true,
+      aiGenerating: false,
+      guide: null,
+      quizMeta: null,
+      weakTags: [],
+      availableGuides: state.guides || [],
+      hasSavedGuide: true,
+      recallMode: false,
+      mastered: loadStudyMastered(`g_${guideId}`),
+      revealed: {},
+      collapsed: {}
+    };
+    switchView("study");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    try {
+      const data = await api(`/api/guides/${encodeURIComponent(guideId)}`);
+      if (!state.study || state.study.guideId !== guideId) return;
+      const g = data.guide;
+      state.study.loading = false;
+      state.study.guide = g;
+      state.study.availableGuides = data.available_guides || state.guides || [];
+      state.study.quizMeta = {
+        id: "",
+        title: g.title || "复习知识点梳理",
+        subject: g.subject || "通用",
+        exam_type: g.exam_type || "期末",
+        duration_minutes: 0,
+        stats: {}
+      };
+      updateStudyNavBadge();
+      renderStudy();
+    } catch (err) {
+      if (state.study && state.study.guideId === guideId) {
+        state.study.loading = false;
+        state.study.error = err.message || "加载复习梳理失败";
+        renderStudy();
+      }
+    }
+  };
+
+  window.scrollToStudyModule = function (idx) {
+    const s = state.study;
+    if (s && s.collapsed[idx]) {
+      s.collapsed[idx] = false;
+      renderStudy();
+    }
+    const el = document.getElementById(`study-mod-${idx}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  window.toggleAllStudyRevealed = function () {
+    const s = state.study;
+    if (!s || !s.recallMode) return;
+    const container = document.getElementById("study-container");
+    if (!container) return;
+    const nodes = container.querySelectorAll(".md-rich strong, .kp-answer-body");
+    const allOpen = nodes.length > 0 && Array.from(nodes).every((n) => n.classList.contains("revealed"));
+    nodes.forEach((n) => n.classList.toggle("revealed", !allOpen));
+    s.allRevealed = !allOpen;
+    const btn = document.getElementById("btn-study-reveal-all");
+    if (btn) btn.textContent = s.allRevealed ? "全部重新遮住" : "全部翻开核对";
+  };
+
+  window.openGuideImportModal = function () {
+    document.getElementById("guide-modal-title").value = "";
+    document.getElementById("guide-modal-paste").value = "";
+    document.getElementById("guide-modal-filename").textContent = "未选择文件（也可直接在下方粘贴全文）";
+    state.guideModalFilename = "";
+    openModal("modal-import-guide");
+  };
+
+  async function submitGuideModalImport() {
+    const s = state.study;
+    const content = (document.getElementById("guide-modal-paste").value || "").trim();
+    const title = (document.getElementById("guide-modal-title").value || "").trim();
+    const filename = state.guideModalFilename || "导入梳理.md";
+    if (!content) {
+      toast("请先选择 .md/.json 文件或粘贴梳理内容");
+      return;
+    }
+    const btn = document.getElementById("btn-guide-modal-submit");
+    btn.disabled = true;
+    btn.textContent = "正在导入...";
+    try {
+      if (s && s.quizId) {
+        const res = await api(`/api/quizzes/${encodeURIComponent(s.quizId)}/knowledge-guide`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: "import", content, filename, title })
+        });
+        s.guide = res.guide;
+        s.guideId = res.guide_id || "";
+        s.hasSavedGuide = true;
+        s.availableGuides = res.available_guides || s.availableGuides;
+        s.mastered = {};
+        saveStudyMastered(s.quizId, s.mastered);
+        closeModal("modal-import-guide");
+        renderStudy();
+        toast(`已导入详细梳理（共 ${(res.guide.sections || []).length} 章）并关联本卷`);
+      } else {
+        const res = await api("/api/guides/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, filename, title })
+        });
+        closeModal("modal-import-guide");
+        await openStandaloneGuide(res.id);
+        toast(`已导入详细梳理（共 ${(res.guide.sections || []).length} 章）`);
+      }
+      loadLibraryData();
+    } catch (err) {
+      toast("导入失败：" + (err.message || err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "导入并设为当前梳理";
+    }
+  }
+
+  window.switchQuizGuide = async function (newGuideId) {
+    const s = state.study;
+    if (!s || !s.quizId) return;
+    await api(`/api/quizzes/${encodeURIComponent(s.quizId)}/bind-guide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guide_id: newGuideId || "" })
+    });
+    await openStudyGuide(s.quizId, s.mode);
+    toast(newGuideId ? "已切换并绑定该详细复习梳理" : "已切换回默认梳理");
+  };
+
+  window.exportCurrentGuideMd = function () {
+    const s = state.study;
+    if (!s || !s.guide) return;
+    if (s.guideId) {
+      window.location.href = `/api/guides/${encodeURIComponent(s.guideId)}/export-md`;
+      return;
+    }
+    const g = s.guide;
+    const lines = [`# ${g.title || (s.quizMeta && s.quizMeta.title) || "复习知识点梳理"}`, ""];
+    if (g.summary) lines.push(`> ${g.summary}`, "");
+    (g.sections || []).forEach((sec) => {
+      lines.push(`## ${sec.title}`, "");
+      if (sec.markdown) {
+        lines.push(sec.markdown, "");
+      } else {
+        (sec.key_points || []).forEach((kp) => {
+          lines.push(`### ${kp.concept}`, kp.detail || "");
+          (kp.bullets || []).forEach((b) => lines.push(`- ${b}`));
+          if (kp.formula) lines.push("```text", kp.formula, "```");
+          if (kp.tip) lines.push(`> 提示：${kp.tip}`);
+          lines.push("");
+        });
+      }
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(g.title || "复习知识点梳理").replace(/[\\/:*?"<>|]/g, "_")}.md`;
+    a.click();
+  };
+
   window.toggleStudyMastered = function (idx, ev) {
     if (ev) ev.stopPropagation();
     const s = state.study;
     if (!s) return;
     s.mastered[idx] = !s.mastered[idx];
-    saveStudyMastered(s.quizId, s.mastered);
+    saveStudyMastered(s.standalone ? `g_${s.guideId}` : s.quizId, s.mastered);
     renderStudy();
   };
 
@@ -754,7 +1376,7 @@
     const secs = s.guide.sections || [];
     const allDone = secs.length > 0 && secs.every((_, i) => s.mastered[i]);
     secs.forEach((_, i) => { s.mastered[i] = !allDone; });
-    saveStudyMastered(s.quizId, s.mastered);
+    saveStudyMastered(s.standalone ? `g_${s.guideId}` : s.quizId, s.mastered);
     renderStudy();
   };
 
@@ -779,8 +1401,9 @@
     if (!s) return;
     s.recallMode = !s.recallMode;
     s.revealed = {};
+    s.allRevealed = false;
     renderStudy();
-    toast(s.recallMode ? "已开启背诵自检：先默想要点，再点击遮罩核对" : "已关闭背诵自检模式");
+    toast(s.recallMode ? "已开启背诵自检：先默想要点，点击遮罩/加粗词即可翻开核对" : "已关闭背诵自检模式");
   };
 
   window.revealStudyPoint = function (key) {
@@ -875,17 +1498,30 @@
     const srcStr = String(g.source || "");
     const srcLabel = srcStr.startsWith("ai:")
       ? `AI 精讲 · ${srcStr.slice(3)}`
-      : srcStr === "auto_local"
-        ? "本地自动提炼"
-        : "精编考前梳理";
+      : srcStr === "imported_md" || srcStr === "imported_json"
+        ? "已导入详细讲义"
+        : srcStr === "auto_local"
+          ? "本地自动提炼"
+          : "精编详细梳理";
 
     const modeName = s.mode === "objective" ? "只刷选择题" : s.mode === "subjective" ? "只刷大题" : "整卷模式";
-    const draftNotice = hasUnfinishedDraft(s.quizId, s.mode)
+    const draftNotice = (!s.standalone && s.quizId && hasUnfinishedDraft(s.quizId, s.mode))
       ? `<div class="study-draft-banner">
            <span>检测到这套题（${modeName}）有上次未交卷草稿，点「开始做题」后会自动恢复进度。</span>
            <button class="btn btn-xs btn-primary" onclick="proceedFromStudyToQuiz()">直接续做 →</button>
          </div>`
       : "";
+
+    const tocHtml = secs.map((sec, idx) => {
+      const isMastered = Boolean(s.mastered[idx]);
+      const isWeak = Boolean(sec.tag && weakSet.has(sec.tag));
+      return `
+        <button type="button" class="study-toc-item ${isMastered ? "done" : ""} ${isWeak && !isMastered ? "weak" : ""}" onclick="scrollToStudyModule(${idx})">
+          <span class="study-toc-dot">${isMastered ? "✓" : idx + 1}</span>
+          <span>${esc(sec.title)}</span>
+        </button>
+      `;
+    }).join("");
 
     const modulesHtml = secs.map((sec, idx) => {
       const isMastered = Boolean(s.mastered[idx]);
@@ -898,28 +1534,47 @@
           : `<span class="badge badge-imp-norm">拓展巩固</span>`;
       const weakBadge = isWeak ? `<span class="badge badge-bad">上次失分 · 重点看</span>` : "";
       const qCntBadge = sec.question_count ? `<span class="badge badge-gray">约 ${sec.question_count} 题</span>` : "";
+      const charBadge = sec.markdown ? `<span class="badge badge-gray">${Math.max(1, Math.round(sec.markdown.length / 100) / 10)}k 字</span>` : "";
 
-      const kpsHtml = (sec.key_points || []).map((kp, kIdx) => {
-        const key = `${idx}_${kIdx}`;
-        const rev = Boolean(s.revealed[key]);
-        const detailCls = s.recallMode ? (rev ? "kp-detail revealed" : "kp-detail") : "kp-detail";
-        return `
-          <div class="kp-item">
-            <div class="kp-concept">${esc(kp.concept)}</div>
-            <div class="${detailCls}" ${s.recallMode ? `onclick="revealStudyPoint('${key}')" title="点击切换显示/隐藏"` : ""}>${esc(kp.detail)}</div>
-            ${s.recallMode && !rev ? `<span class="kp-recall-hint" onclick="revealStudyPoint('${key}')">先在脑中回想，点此查看要点</span>` : ""}
-            ${kp.tip ? `<div class="kp-tip">避坑 / 提示：${esc(kp.tip)}</div>` : ""}
-          </div>
+      let bodyInner = "";
+      if (sec.markdown) {
+        bodyInner = `<div class="md-rich">${renderMarkdownRich(sec.markdown)}</div>`;
+      } else {
+        const kpsHtml = (sec.key_points || []).map((kp, kIdx) => {
+          const key = `${idx}_${kIdx}`;
+          const rev = Boolean(s.revealed[key]);
+          const bodyCls = s.recallMode ? (rev ? "kp-answer-body revealed" : "kp-answer-body") : "kp-answer-body";
+          const bulHtml = (kp.bullets || []).length
+            ? `<ul class="kp-bullets">${kp.bullets.map((b) => `<li>${renderInlineMd(b)}</li>`).join("")}</ul>`
+            : "";
+          const formHtml = kp.formula
+            ? `<pre class="kp-formula">${esc(kp.formula)}</pre>`
+            : "";
+          return `
+            <div class="kp-item">
+              <div class="kp-concept"><span class="kp-num">${kIdx + 1}</span><span>${renderInlineMd(kp.concept)}</span></div>
+              <div class="${bodyCls}" ${s.recallMode ? `onclick="this.classList.toggle('revealed')" title="点击切换显示/隐藏"` : ""}>
+                ${kp.detail ? `<div class="kp-detail">${renderInlineMd(kp.detail)}</div>` : ""}
+                ${bulHtml}
+                ${formHtml}
+              </div>
+              ${kp.tip ? `<div class="kp-tip">避坑 / 提示：${renderInlineMd(kp.tip)}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+        bodyInner = `
+          ${sec.lead ? `<div class="study-module-lead">${renderInlineMd(sec.lead)}</div>` : ""}
+          <div class="kp-list">${kpsHtml}</div>
         `;
-      }).join("");
+      }
 
       return `
-        <div class="study-module ${isMastered ? "mastered" : ""} ${isWeak && !isMastered ? "weak-alert" : ""} ${isCol ? "collapsed" : ""}">
+        <div id="study-mod-${idx}" class="study-module ${isMastered ? "mastered" : ""} ${isWeak && !isMastered ? "weak-alert" : ""} ${isCol ? "collapsed" : ""}">
           <div class="study-module-head" onclick="toggleStudyCollapse(${idx})">
             <div class="chip-row" style="gap:8px;">
               <span class="study-module-title">${esc(sec.title)}</span>
               ${impBadge}
-              ${qCntBadge}
+              ${charBadge || qCntBadge}
               ${weakBadge}
             </div>
             <div class="chip-row" style="gap:8px;">
@@ -929,19 +1584,58 @@
               <span style="font-size:12px;color:var(--ink-subtle);">${isCol ? "展开 ▾" : "收起 ▴"}</span>
             </div>
           </div>
-          <div class="study-module-body">
-            <div class="kp-list">${kpsHtml}</div>
-          </div>
+          <div class="study-module-body">${bodyInner}</div>
         </div>
       `;
     }).join("");
 
-    const pitfallsHtml = (g.pitfalls || []).length
-      ? `<ul>${g.pitfalls.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`
-      : `<div style="font-size:13px;color:var(--ink-subtle);">暂无特别避坑项，保持审题细致即可。</div>`;
-    const tipsHtml = (g.exam_tips || []).length
-      ? `<ul>${g.exam_tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-      : `<div style="font-size:13px;color:var(--ink-subtle);">按平时节奏作答，拿不准的题先点标记再回头检查。</div>`;
+    const hasPitfallsOrTips = (g.pitfalls || []).length > 0 || (g.exam_tips || []).length > 0;
+    const bottomCalloutsHtml = hasPitfallsOrTips ? `
+      <div class="study-bottom-grid">
+        <div class="study-callout">
+          <h4 style="color:var(--warn);">考前高频避坑</h4>
+          ${(g.pitfalls || []).length ? `<ul>${g.pitfalls.map((p) => `<li>${renderInlineMd(p)}</li>`).join("")}</ul>` : `<div style="font-size:13px;color:var(--ink-subtle);">保持审题细致即可。</div>`}
+        </div>
+        <div class="study-callout">
+          <h4 style="color:var(--primary);">本卷答题策略</h4>
+          ${(g.exam_tips || []).length ? `<ul>${g.exam_tips.map((t) => `<li>${renderInlineMd(t)}</li>`).join("")}</ul>` : `<div style="font-size:13px;color:var(--ink-subtle);">按平时节奏作答即可。</div>`}
+        </div>
+      </div>
+    ` : `<div style="height:76px;"></div>`;
+
+    const availGuides = s.availableGuides || state.guides || [];
+    const guideSwitchHtml = (!s.standalone && s.quizId && availGuides.length)
+      ? `<select class="btn btn-xs" style="max-width:220px;font-weight:600;" onchange="switchQuizGuide(this.value)" title="切换关联的详细复习梳理">
+           <option value="">切换已导入梳理...</option>
+           ${availGuides.map((ag) => `<option value="${esc(ag.id)}" ${ag.id === s.guideId ? "selected" : ""}>[${esc(ag.subject)}] ${esc(ag.title)}</option>`).join("")}
+         </select>`
+      : "";
+
+    const introBoxHtml = g.intro_markdown
+      ? `<div class="card" style="padding:14px 18px;margin-bottom:14px;"><div class="md-rich" style="padding-top:0;">${renderMarkdownRich(g.intro_markdown)}</div></div>`
+      : "";
+
+    // Bottom CTA bar: quiz-bound launch vs standalone subject quiz picker
+    let ctaRightHtml = "";
+    let ctaLeftExtra = "";
+    if (!s.standalone && s.quizId) {
+      ctaLeftExtra = `
+        <div class="chip-row" style="gap:6px;">
+          <button class="chip ${s.mode === "full" ? "active" : ""}" onclick="setStudyTargetMode('full')">整卷 (${st.total_count || 0}题)</button>
+          ${st.objective_count ? `<button class="chip ${s.mode === "objective" ? "active" : ""}" onclick="setStudyTargetMode('objective')">只刷选择 (${st.objective_count})</button>` : ""}
+          ${st.subjective_count ? `<button class="chip ${s.mode === "subjective" ? "active" : ""}" onclick="setStudyTargetMode('subjective')">只刷大题 (${st.subjective_count})</button>` : ""}
+        </div>`;
+      ctaRightHtml = `<button class="btn btn-primary" onclick="proceedFromStudyToQuiz()">${ICONS.play} 梳理完毕，开始做题 →</button>`;
+    } else {
+      const relatedQuizzes = state.quizzes.filter((q) =>
+        (g.linked_quiz_ids || []).includes(q.id) || (meta.subject && meta.subject !== "通用" && (q.subject || "通用") === meta.subject)
+      );
+      ctaRightHtml = relatedQuizzes.length
+        ? `<div class="chip-row" style="gap:8px;">
+             ${relatedQuizzes.slice(0, 3).map((rq) => `<button class="btn btn-sm btn-primary" onclick="startQuiz('${esc(rq.id)}', 'full')">${ICONS.play} 刷：${esc(rq.title.slice(0, 16))}${rq.title.length > 16 ? "…" : ""}</button>`).join("")}
+           </div>`
+        : `<button class="btn btn-sm btn-primary" onclick="switchView('library')">梳理完毕，去选择题库 →</button>`;
+    }
 
     container.innerHTML = `
       <div class="${s.recallMode ? "recall-mode" : ""}">
@@ -952,12 +1646,12 @@
               <span class="badge" style="background:${accent}18;color:${accent};">${esc(meta.subject || "通用")}</span>
               <span class="${examBadgeClass(et)}">${esc(et)}</span>
               <span class="badge badge-ok">${esc(srcLabel)}</span>
-              <span class="badge badge-gray">${ICONS.clock} 预计 ${g.estimated_minutes || 5} 分钟</span>
+              <span class="badge badge-gray">${secs.length} 章 · 预计 ${g.estimated_minutes || 5} 分钟</span>
             </div>
-            <button class="btn btn-xs btn-ghost" onclick="proceedFromStudyToQuiz()">跳过梳理直接做题 →</button>
+            ${(!s.standalone && s.quizId) ? `<button class="btn btn-xs btn-ghost" onclick="proceedFromStudyToQuiz()">跳过梳理直接做题 →</button>` : ""}
           </div>
-          <h2 class="study-title">考前知识点梳理 · ${esc(meta.title || "")}</h2>
-          <p class="study-summary">${esc(g.summary || "")}</p>
+          <h2 class="study-title">${esc(g.title || meta.title || "考前知识点梳理")}</h2>
+          ${g.summary ? `<p class="study-summary">${esc(g.summary)}</p>` : ""}
           <div class="study-progress-wrap">
             <span style="font-size:12.5px;font-weight:700;color:var(--ink-muted);white-space:nowrap;">梳理进度 ${masteredCnt}/${secs.length}</span>
             <div class="study-progress-track"><div class="study-progress-fill" style="width:${pct}%"></div></div>
@@ -966,48 +1660,46 @@
           <div class="study-toolbar">
             <div class="chip-row" style="gap:8px;">
               <button class="btn btn-xs ${s.recallMode ? "btn-primary" : ""}" onclick="toggleStudyRecallMode()">
-                ${ICONS.eye} ${s.recallMode ? "关闭背诵自检" : "背诵自检模式"}
+                ${ICONS.eye} ${s.recallMode ? "关闭背诵自检" : "背诵自检（遮住重点）"}
               </button>
+              ${s.recallMode ? `<button id="btn-study-reveal-all" class="btn btn-xs" onclick="toggleAllStudyRevealed()">${s.allRevealed ? "全部重新遮住" : "全部翻开核对"}</button>` : ""}
               <button class="btn btn-xs" onclick="toggleAllStudyMastered()">${allMastered ? "重置掌握标记" : "全部标为已掌握"}</button>
               <button class="btn btn-xs btn-ghost" onclick="toggleAllStudyCollapsed()">${allCollapsed ? "全部展开" : "全部折叠"}</button>
             </div>
             <div class="chip-row" style="gap:8px;">
-              <button class="btn btn-xs btn-soft" onclick="triggerAiKnowledgeGuide()" ${s.aiGenerating ? "disabled" : ""}>
-                ${ICONS.sparkles} ${s.aiGenerating ? "AI 正在提炼知识点..." : (s.hasSavedGuide ? "AI 重新深度梳理" : "AI 深度梳理并保存")}
-              </button>
+              ${guideSwitchHtml}
+              <button class="btn btn-xs btn-soft" onclick="openGuideImportModal()">导入/替换详细梳理 (.md)</button>
+              <button class="btn btn-xs btn-ghost" onclick="exportCurrentGuideMd()">${ICONS.download} 导出 .md</button>
+              ${(!s.standalone && s.quizId) ? `<button class="btn btn-xs btn-ghost" onclick="triggerAiKnowledgeGuide()" ${s.aiGenerating ? "disabled" : ""}>${ICONS.sparkles} ${s.aiGenerating ? "AI 生成中..." : "AI 深度梳理"}</button>` : ""}
             </div>
           </div>
         </div>
 
         ${draftNotice}
+        ${introBoxHtml}
 
-        <div class="study-modules">${modulesHtml}</div>
-
-        <div class="study-bottom-grid">
-          <div class="study-callout">
-            <h4 style="color:var(--warn);">考前高频避坑</h4>
-            ${pitfallsHtml}
-          </div>
-          <div class="study-callout">
-            <h4 style="color:var(--primary);">本卷答题策略</h4>
-            ${tipsHtml}
+        <div class="study-layout">
+          <aside class="study-toc">
+            <div class="study-toc-head">
+              <span>章节目录 (${secs.length})</span>
+              <span style="font-size:11.5px;color:var(--ok);">${masteredCnt}/${secs.length}</span>
+            </div>
+            ${tocHtml}
+          </aside>
+          <div>
+            <div class="study-modules">${modulesHtml}</div>
+            ${bottomCalloutsHtml}
           </div>
         </div>
 
         <div class="study-cta-bar">
           <div class="chip-row" style="gap:10px;">
             <span style="font-size:13px;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-muted)"};">
-              ${allMastered ? "全部模块已过完，状态拉满！" : `已过 ${masteredCnt}/${secs.length} 个模块，随时可以开刷`}
+              ${allMastered ? "全部章节已梳理完成，状态拉满！" : `已过 ${masteredCnt}/${secs.length} 个章节，随时可以开刷`}
             </span>
-            <div class="chip-row" style="gap:6px;">
-              <button class="chip ${s.mode === "full" ? "active" : ""}" onclick="setStudyTargetMode('full')">整卷 (${st.total_count || 0}题)</button>
-              ${st.objective_count ? `<button class="chip ${s.mode === "objective" ? "active" : ""}" onclick="setStudyTargetMode('objective')">只刷选择 (${st.objective_count})</button>` : ""}
-              ${st.subjective_count ? `<button class="chip ${s.mode === "subjective" ? "active" : ""}" onclick="setStudyTargetMode('subjective')">只刷大题 (${st.subjective_count})</button>` : ""}
-            </div>
+            ${ctaLeftExtra}
           </div>
-          <button class="btn btn-primary" onclick="proceedFromStudyToQuiz()">
-            ${ICONS.play} 梳理完毕，开始做题 →
-          </button>
+          ${ctaRightHtml}
         </div>
       </div>
     `;
@@ -1895,6 +2587,32 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
       toast("已刷新本地题库");
     };
     document.getElementById("btn-download-template").onclick = downloadTemplateJson;
+    document.getElementById("btn-download-guide-template").onclick = downloadGuideTemplateMd;
+    document.getElementById("btn-import-mode-quiz").onclick = () => setImportMode("quiz");
+    document.getElementById("btn-import-mode-guide").onclick = () => setImportMode("guide");
+
+    document.getElementById("btn-guide-modal-pick").onclick = () => document.getElementById("guide-modal-file-input").click();
+    document.getElementById("guide-modal-file-input").onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      state.guideModalFilename = f.name;
+      document.getElementById("guide-modal-filename").textContent = `已选择：${f.name}`;
+      document.getElementById("guide-modal-paste").value = await f.text();
+      e.target.value = "";
+    };
+    document.getElementById("btn-guide-modal-submit").onclick = submitGuideModalImport;
+
+    // Delegated in-place cloze reveal for Markdown <strong> keywords (zero scroll jump!)
+    const studyEl = document.getElementById("study-container");
+    if (studyEl) {
+      studyEl.addEventListener("click", (e) => {
+        if (!state.study || !state.study.recallMode) return;
+        const target = e.target && e.target.closest ? e.target.closest(".md-rich strong") : null;
+        if (target) {
+          target.classList.toggle("revealed");
+        }
+      });
+    }
 
     document.getElementById("btn-toggle-import").onclick = () => {
       const dz = document.getElementById("import-dropzone");

@@ -12,6 +12,12 @@ data/quizzes/*.json
 !data/quizzes/math_d1_test1_review.json
 !data/quizzes/math_test2_ch6_8_bank.json
 
+# Ignore extra/personal study guides by default; keep only the 3 public detailed guides
+data/guides/*.json
+!data/guides/sizheng_60_outline_guide.json
+!data/guides/math_test1_terms_templates_guide.json
+!data/guides/math_test2_ch6_8_guide.json
+
 # Local-only scripts, caches & build artifacts
 scripts/convert_sizheng.py
 __pycache__/

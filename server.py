@@ -52,14 +52,17 @@ from ai_grader import (
 from markdown_importer import (
     _normalize_knowledge_guide,
     compute_quiz_stats,
+    export_guide_markdown,
     infer_exam_type,
     parse_import_payload,
+    parse_knowledge_guide_payload,
 )
 from qr_svg import make_qr_svg
 
 STATIC_DIR = os.path.join(APP_DIR, "static")
 DATA_DIR = os.path.join(APP_DIR, "data")
 QUIZZES_DIR = os.path.join(DATA_DIR, "quizzes")
+GUIDES_DIR = os.path.join(DATA_DIR, "guides")
 SUBMISSIONS_DIR = os.path.join(DATA_DIR, "submissions")
 UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
 CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
@@ -108,7 +111,7 @@ def _schedule_auto_exit(delay_sec: float = 3.0) -> None:
 
 
 def ensure_dirs() -> None:
-    for d in (STATIC_DIR, DATA_DIR, QUIZZES_DIR, SUBMISSIONS_DIR, UPLOADS_DIR):
+    for d in (STATIC_DIR, DATA_DIR, QUIZZES_DIR, GUIDES_DIR, SUBMISSIONS_DIR, UPLOADS_DIR):
         os.makedirs(d, exist_ok=True)
 
 
@@ -243,6 +246,111 @@ def get_lan_ips() -> list[dict[str, Any]]:
 
 # ------------------------- Quiz & Attempt Storage -------------------------
 
+def list_guides() -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if not os.path.isdir(GUIDES_DIR):
+        return out
+    for fn in sorted(os.listdir(GUIDES_DIR)):
+        if not fn.endswith(".json"):
+            continue
+        p = os.path.join(GUIDES_DIR, fn)
+        try:
+            with open(p, encoding="utf-8") as f:
+                g = json.load(f)
+            secs = g.get("sections") or []
+            char_cnt = len(str(g.get("markdown") or "")) or sum(
+                len(str(s.get("markdown") or "")) for s in secs
+            )
+            out.append({
+                "id": g.get("id") or os.path.splitext(fn)[0],
+                "title": g.get("title", fn),
+                "subject": g.get("subject", "通用"),
+                "exam_type": g.get("exam_type") or infer_exam_type(g.get("title", ""), g.get("summary", ""), fn),
+                "summary": g.get("summary", ""),
+                "estimated_minutes": g.get("estimated_minutes", 5),
+                "section_count": len(secs),
+                "char_count": char_cnt,
+                "source": g.get("source", "imported_md"),
+                "linked_quiz_ids": list(g.get("linked_quiz_ids") or []),
+                "created_at": g.get("created_at", ""),
+            })
+        except Exception:
+            continue
+    return out
+
+
+def load_guide(guide_id: str) -> dict[str, Any] | None:
+    safe = _safe_id(guide_id, "")
+    if not safe:
+        return None
+    direct = os.path.join(GUIDES_DIR, f"{safe}.json")
+    if os.path.isfile(direct):
+        with open(direct, encoding="utf-8") as f:
+            return json.load(f)
+    if os.path.isdir(GUIDES_DIR):
+        for fn in os.listdir(GUIDES_DIR):
+            if fn.endswith(".json"):
+                p = os.path.join(GUIDES_DIR, fn)
+                try:
+                    with open(p, encoding="utf-8") as f:
+                        g = json.load(f)
+                    if g.get("id") == guide_id:
+                        return g
+                except Exception:
+                    continue
+    return None
+
+
+def save_guide(guide: dict[str, Any]) -> str:
+    os.makedirs(GUIDES_DIR, exist_ok=True)
+    gid = _safe_id(guide.get("id", "guide"), "guide")
+    guide["id"] = gid
+    path = os.path.join(GUIDES_DIR, f"{gid}.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(guide, f, ensure_ascii=False, indent=2)
+    return gid
+
+
+def delete_guide(guide_id: str) -> bool:
+    safe = _safe_id(guide_id, "")
+    if not safe:
+        return False
+    direct = os.path.join(GUIDES_DIR, f"{safe}.json")
+    if os.path.isfile(direct):
+        os.remove(direct)
+        return True
+    return False
+
+
+def _resolve_guide_for_quiz(quiz: dict[str, Any], weak_tags: list[str]) -> tuple[dict[str, Any], str, bool]:
+    qid = str(quiz.get("id") or "")
+    subj = str(quiz.get("subject") or "通用")
+    all_guides = list_guides()
+
+    # Priority 1: explicitly linked guide in data/guides/
+    for gb in all_guides:
+        if qid and qid in (gb.get("linked_quiz_ids") or []):
+            full = load_guide(gb["id"])
+            if full:
+                return full, gb["id"], True
+
+    # Priority 2: quiz's own embedded knowledge_guide (if non-empty)
+    saved_kg = _normalize_knowledge_guide(quiz.get("knowledge_guide"))
+    if saved_kg:
+        return saved_kg, "", True
+
+    # Priority 3: same-subject guide in data/guides/
+    if subj and subj != "通用":
+        for gb in all_guides:
+            if gb.get("subject") == subj:
+                full = load_guide(gb["id"])
+                if full:
+                    return full, gb["id"], True
+
+    # Priority 4: zero-dependency local auto-synthesizer
+    return build_local_knowledge_guide(quiz, weak_tags=weak_tags), "", False
+
+
 def list_quizzes() -> list[dict[str, Any]]:
     attempts = list_attempts()
     latest_by_quiz: dict[str, dict[str, Any]] = {}
@@ -250,6 +358,7 @@ def list_quizzes() -> list[dict[str, Any]]:
         qid = att.get("quiz_id")
         if qid and qid not in latest_by_quiz:
             latest_by_quiz[qid] = att
+    guides_brief = list_guides()
 
     out: list[dict[str, Any]] = []
     if not os.path.isdir(QUIZZES_DIR):
@@ -262,20 +371,28 @@ def list_quizzes() -> list[dict[str, Any]]:
             with open(path, encoding="utf-8") as f:
                 quiz = json.load(f)
             stats = compute_quiz_stats(quiz)
-            last = latest_by_quiz.get(quiz.get("id", ""))
+            qid = quiz.get("id") or os.path.splitext(fn)[0]
+            subj = quiz.get("subject", "通用")
+            last = latest_by_quiz.get(qid)
+            linked = next((g for g in guides_brief if qid in (g.get("linked_quiz_ids") or [])), None)
+            if not linked and subj != "通用":
+                linked = next((g for g in guides_brief if g.get("subject") == subj), None)
+            has_kg = bool(
+                linked
+                or (isinstance(quiz.get("knowledge_guide"), dict) and quiz["knowledge_guide"].get("sections"))
+            )
             out.append(
                 {
-                    "id": quiz.get("id") or os.path.splitext(fn)[0],
+                    "id": qid,
                     "title": quiz.get("title", fn),
-                    "subject": quiz.get("subject", "通用"),
+                    "subject": subj,
                     "exam_type": quiz.get("exam_type") or infer_exam_type(quiz.get("title", ""), quiz.get("description", ""), fn),
                     "description": quiz.get("description", ""),
                     "duration_minutes": quiz.get("duration_minutes", 0),
                     "created_at": quiz.get("created_at", ""),
-                    "has_knowledge_guide": bool(
-                        isinstance(quiz.get("knowledge_guide"), dict)
-                        and quiz["knowledge_guide"].get("sections")
-                    ),
+                    "has_knowledge_guide": has_kg,
+                    "linked_guide_id": linked["id"] if linked else "",
+                    "linked_guide_title": linked["title"] if linked else "",
                     "stats": stats,
                     "last_attempt": (
                         {
@@ -672,6 +789,29 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/config":
                 return self._send_json(HTTPStatus.OK, public_config(load_config()))
 
+            if path == "/api/guides":
+                return self._send_json(HTTPStatus.OK, {"guides": list_guides()})
+
+            if path.startswith("/api/guides/") and path.endswith("/export-md"):
+                gid = urllib.parse.unquote(path[len("/api/guides/") : -len("/export-md")])
+                guide = load_guide(gid)
+                if not guide:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该复习梳理"})
+                md = export_guide_markdown(guide)
+                return self._send_bytes(
+                    HTTPStatus.OK,
+                    "text/markdown; charset=utf-8",
+                    md.encode("utf-8"),
+                    {"Content-Disposition": f'attachment; filename="guide_{_safe_id(gid)}.md"'},
+                )
+
+            if path.startswith("/api/guides/"):
+                gid = urllib.parse.unquote(path[len("/api/guides/") :])
+                guide = load_guide(gid)
+                if not guide:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该复习梳理"})
+                return self._send_json(HTTPStatus.OK, {"guide": guide, "available_guides": list_guides()})
+
             if path == "/api/quizzes":
                 return self._send_json(HTTPStatus.OK, {"quizzes": list_quizzes()})
 
@@ -681,13 +821,7 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 if not quiz:
                     return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该题包"})
                 weak_tags = _get_quiz_weak_tags(quiz.get("id") or qid)
-                saved_kg = _normalize_knowledge_guide(quiz.get("knowledge_guide"))
-                if saved_kg:
-                    guide = saved_kg
-                    has_saved = True
-                else:
-                    guide = build_local_knowledge_guide(quiz, weak_tags=weak_tags)
-                    has_saved = False
+                guide, matched_gid, has_saved = _resolve_guide_for_quiz(quiz, weak_tags)
                 quiz_meta = {
                     "id": quiz.get("id") or qid,
                     "title": quiz.get("title", qid),
@@ -700,9 +834,11 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                     HTTPStatus.OK,
                     {
                         "guide": guide,
+                        "guide_id": matched_gid,
                         "has_saved_guide": has_saved,
                         "weak_tags": weak_tags,
                         "quiz_meta": quiz_meta,
+                        "available_guides": list_guides(),
                     },
                 )
 
@@ -807,6 +943,54 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 cfg = save_config(body)
                 return self._send_json(HTTPStatus.OK, {"ok": True, "config": public_config(cfg)})
 
+            if path == "/api/guides/preview":
+                body = self._read_json()
+                guide, warnings = parse_knowledge_guide_payload(
+                    str(body.get("content") or ""),
+                    filename_hint=str(body.get("filename") or ""),
+                )
+                return self._send_json(HTTPStatus.OK, {"ok": True, "guide": guide, "warnings": warnings})
+
+            if path == "/api/guides/import":
+                body = self._read_json()
+                if isinstance(body.get("guide"), dict) and body["guide"].get("sections"):
+                    guide = dict(body["guide"])
+                else:
+                    guide, _ = parse_knowledge_guide_payload(
+                        str(body.get("content") or ""),
+                        filename_hint=str(body.get("filename") or ""),
+                    )
+                if body.get("title"):
+                    guide["title"] = str(body["title"]).strip()
+                if body.get("subject"):
+                    guide["subject"] = str(body["subject"]).strip()
+                if body.get("exam_type"):
+                    guide["exam_type"] = str(body["exam_type"]).strip()
+                if isinstance(body.get("linked_quiz_ids"), list):
+                    guide["linked_quiz_ids"] = [str(x).strip() for x in body["linked_quiz_ids"] if str(x).strip()]
+                gid = save_guide(guide)
+                return self._send_json(HTTPStatus.OK, {"ok": True, "id": gid, "guide": guide, "available_guides": list_guides()})
+
+            if path.startswith("/api/quizzes/") and path.endswith("/bind-guide"):
+                qid = urllib.parse.unquote(path[len("/api/quizzes/") : -len("/bind-guide")])
+                quiz = load_quiz(qid)
+                if not quiz:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该题包"})
+                body = self._read_json()
+                target_gid = str(body.get("guide_id") or "").strip()
+                real_qid = quiz.get("id") or qid
+                for gb in list_guides():
+                    gfull = load_guide(gb["id"])
+                    if not gfull:
+                        continue
+                    lids = [x for x in (gfull.get("linked_quiz_ids") or []) if x != real_qid]
+                    if gb["id"] == target_gid:
+                        lids.append(real_qid)
+                    if lids != list(gfull.get("linked_quiz_ids") or []):
+                        gfull["linked_quiz_ids"] = lids
+                        save_guide(gfull)
+                return self._send_json(HTTPStatus.OK, {"ok": True, "guide_id": target_gid})
+
             if path.startswith("/api/quizzes/") and path.endswith("/knowledge-guide"):
                 qid = urllib.parse.unquote(path[len("/api/quizzes/") : -len("/knowledge-guide")])
                 quiz = load_quiz(qid)
@@ -814,18 +998,50 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                     return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该题包"})
                 body = self._read_json()
                 mode = str(body.get("mode") or "ai").strip().lower()
-                weak_tags = _get_quiz_weak_tags(quiz.get("id") or qid)
+                real_qid = quiz.get("id") or qid
+                weak_tags = _get_quiz_weak_tags(real_qid)
+                if mode == "import":
+                    guide, warnings = parse_knowledge_guide_payload(
+                        str(body.get("content") or ""),
+                        filename_hint=str(body.get("filename") or ""),
+                    )
+                    if body.get("title"):
+                        guide["title"] = str(body["title"]).strip()
+                    if guide.get("subject") == "通用" and quiz.get("subject"):
+                        guide["subject"] = quiz["subject"]
+                    if quiz.get("exam_type"):
+                        guide["exam_type"] = quiz["exam_type"]
+                    guide["linked_quiz_ids"] = [real_qid]
+                    gid = save_guide(guide)
+                    for gb in list_guides():
+                        if gb["id"] != gid and real_qid in (gb.get("linked_quiz_ids") or []):
+                            other = load_guide(gb["id"])
+                            if other:
+                                other["linked_quiz_ids"] = [x for x in (other.get("linked_quiz_ids") or []) if x != real_qid]
+                                save_guide(other)
+                    return self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "ok": True,
+                            "guide": guide,
+                            "guide_id": gid,
+                            "has_saved_guide": True,
+                            "weak_tags": weak_tags,
+                            "warnings": warnings,
+                            "available_guides": list_guides(),
+                        },
+                    )
                 if mode == "local":
                     guide = build_local_knowledge_guide(quiz, weak_tags=weak_tags)
                     return self._send_json(
                         HTTPStatus.OK,
-                        {"ok": True, "guide": guide, "has_saved_guide": False, "weak_tags": weak_tags},
+                        {"ok": True, "guide": guide, "guide_id": "", "has_saved_guide": False, "weak_tags": weak_tags},
                     )
                 cfg = load_config()
                 if not (cfg.get("api_key") or "").strip():
                     return self._send_json(
                         HTTPStatus.BAD_REQUEST,
-                        {"error": "尚未配置 AI API Key，请先点右上角「配置 AI Key」后再使用 AI 深度梳理（本地梳理无需 Key）"},
+                        {"error": "尚未配置 AI API Key，请先点右上角「配置 AI Key」后再使用 AI 深度梳理（本地梳理或直接导入 .md 梳理无需 Key）"},
                     )
                 try:
                     guide = generate_knowledge_guide(quiz, cfg, weak_tags=weak_tags)
@@ -836,7 +1052,7 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 save_quiz(quiz)
                 return self._send_json(
                     HTTPStatus.OK,
-                    {"ok": True, "guide": normalized, "has_saved_guide": True, "weak_tags": weak_tags},
+                    {"ok": True, "guide": normalized, "guide_id": "", "has_saved_guide": True, "weak_tags": weak_tags},
                 )
 
             if path == "/api/test-ai":
@@ -1005,6 +1221,7 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 target = str(body.get("target") or "quizzes").strip().lower()
                 folder_map = {
                     "quizzes": QUIZZES_DIR,
+                    "guides": GUIDES_DIR,
                     "data": DATA_DIR,
                     "submissions": SUBMISSIONS_DIR,
                     "uploads": UPLOADS_DIR,
@@ -1070,6 +1287,11 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
         try:
+            if path.startswith("/api/guides/"):
+                gid = urllib.parse.unquote(path[len("/api/guides/") :])
+                ok = delete_guide(gid)
+                return self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+
             if path.startswith("/api/quizzes/"):
                 qid = urllib.parse.unquote(path[len("/api/quizzes/") :])
                 ok = delete_quiz(qid)

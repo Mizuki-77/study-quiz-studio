@@ -213,48 +213,64 @@ def _normalize_knowledge_guide(raw: Any) -> dict[str, Any] | None:
         imp = str(sec.get("importance") or "medium").strip().lower()
         if imp not in ("high", "medium", "normal"):
             imp = "medium"
+        sec_md = str(sec.get("markdown") or "").strip()
         raw_kps = sec.get("key_points") or []
-        kps: list[dict[str, str]] = []
+        kps: list[dict[str, Any]] = []
         if isinstance(raw_kps, list):
             for kp in raw_kps:
                 if isinstance(kp, dict):
                     concept = str(kp.get("concept") or kp.get("title") or "").strip()
                     detail = str(kp.get("detail") or kp.get("content") or "").strip()
                     tip = str(kp.get("tip") or "").strip()
-                    if concept or detail:
+                    formula = str(kp.get("formula") or kp.get("template") or "").strip()
+                    bullets = [str(b).strip() for b in (kp.get("bullets") or []) if str(b).strip()][:12]
+                    if concept or detail or bullets or formula:
                         kps.append({
                             "concept": concept or f"核心要点 {len(kps) + 1}",
-                            "detail": detail or concept,
+                            "detail": detail,
+                            "bullets": bullets,
+                            "formula": formula,
                             "tip": tip,
                         })
                 elif isinstance(kp, str) and kp.strip():
-                    kps.append({"concept": f"要点 {len(kps) + 1}", "detail": kp.strip(), "tip": ""})
-        if not kps:
+                    kps.append({"concept": f"要点 {len(kps) + 1}", "detail": kp.strip(), "bullets": [], "formula": "", "tip": ""})
+        if not sec_md and not kps:
             continue
-        sections.append({
+        sec_obj: dict[str, Any] = {
+            "id": str(sec.get("id") or f"sec_{idx + 1}").strip(),
             "title": title,
             "tag": str(sec.get("tag") or "").strip(),
             "importance": imp,
+            "lead": str(sec.get("lead") or "").strip(),
             "question_count": int(sec.get("question_count") or 0) if str(sec.get("question_count") or "0").isdigit() else 0,
-            "key_points": kps[:10],
-        })
+            "key_points": kps[:12],
+        }
+        if sec_md:
+            sec_obj["markdown"] = sec_md
+            sec_obj["char_count"] = len(sec_md)
+        sections.append(sec_obj)
     if not sections:
         return None
 
     try:
-        est = max(1, min(60, int(raw.get("estimated_minutes") or 5)))
+        est = max(1, min(90, int(raw.get("estimated_minutes") or 5)))
     except (TypeError, ValueError):
         est = 5
-    pitfalls = [str(x).strip() for x in (raw.get("pitfalls") or []) if str(x).strip()][:8]
-    exam_tips = [str(x).strip() for x in (raw.get("exam_tips") or []) if str(x).strip()][:8]
-    return {
+    pitfalls = [str(x).strip() for x in (raw.get("pitfalls") or []) if str(x).strip()][:10]
+    exam_tips = [str(x).strip() for x in (raw.get("exam_tips") or []) if str(x).strip()][:10]
+    out: dict[str, Any] = {
         "summary": str(raw.get("summary") or "").strip(),
         "estimated_minutes": est,
         "source": str(raw.get("source") or "curated").strip(),
-        "sections": sections[:10],
+        "sections": sections[:30],
         "pitfalls": pitfalls,
         "exam_tips": exam_tips,
     }
+    if str(raw.get("intro_markdown") or "").strip():
+        out["intro_markdown"] = str(raw["intro_markdown"]).strip()
+    if str(raw.get("markdown") or "").strip():
+        out["markdown"] = str(raw["markdown"]).strip()
+    return out
 
 
 def compute_quiz_stats(quiz: dict[str, Any]) -> dict[str, Any]:
@@ -690,3 +706,327 @@ def parse_import_payload(content: str, filename_hint: str = "") -> tuple[dict[st
             if filename_hint.lower().endswith(".json"):
                 raise ValueError(f"JSON 格式有误：{exc}") from exc
     return parse_quiz_markdown(stripped, filename_hint=filename_hint)
+
+
+# ------------------------- Knowledge Guide Importer -------------------------
+
+def _infer_subject_from_text(title: str, meta: dict[str, str], filename_hint: str = "") -> str:
+    explicit = str(meta.get("course") or meta.get("subject") or "").strip()
+    if explicit:
+        return explicit
+    comb = f"{title} {filename_hint}".lower()
+    if "思政" in comb or "史论" in comb or "marx" in comb or "党史" in comb:
+        return "思政课"
+    if "数学法语" in comb or "flemaths" in comb or "chap" in comb or "实函数" in comb or "量词" in comb:
+        return "数学法语"
+    if "几何光学" in comb or "optique" in comb or "透镜" in comb:
+        return "几何光学"
+    if "英语" in comb or "english" in comb or "ted" in comb or "banked cloze" in comb:
+        return "综合英语"
+    if "法语" in comb or "en route" in comb or "français" in comb:
+        return "法语"
+    return "通用"
+
+
+def _strip_obsidian_nav_footer(body: str) -> str:
+    # Remove trailing Obsidian "## 关联导航" / wiki-link footer if present
+    cleaned = re.sub(r"\n+---\s*\n+##\s*关联导航[\s\S]*$", "", body).strip()
+    cleaned = re.sub(r"\n+##\s*关联导航[\s\S]*$", "", cleaned).strip()
+    return cleaned
+
+
+def _split_md_by_level(text: str, hashes: str) -> tuple[str, list[tuple[str, str]]]:
+    """Split Markdown by heading prefix (e.g. '##' or '###'), respecting fenced code blocks."""
+    prefix = hashes + " "
+    preamble_lines: list[str] = []
+    blocks: list[tuple[str, list[str]]] = []
+    in_code = False
+    cur_title: str | None = None
+    cur_lines: list[str] = []
+
+    for line in text.splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            in_code = not in_code
+        if not in_code and line.startswith(prefix) and not line.startswith(hashes + "#"):
+            if cur_title is not None:
+                blocks.append((cur_title, cur_lines))
+            cur_title = line[len(prefix) :].strip()
+            cur_lines = []
+        else:
+            if cur_title is None:
+                preamble_lines.append(line)
+            else:
+                cur_lines.append(line)
+    if cur_title is not None:
+        blocks.append((cur_title, cur_lines))
+
+    return "\n".join(preamble_lines).strip(), [(t, "\n".join(ls).strip()) for t, ls in blocks]
+
+
+def _infer_section_tag(sec_title: str) -> str:
+    t = sec_title
+    for kw, tag in (
+        ("新民主主义革命", "新民主主义革命"),
+        ("社会主义革命", "社会主义革命建设"),
+        ("改革开放", "改革开放与理论"),
+        ("新时代", "新时代与百年总结"),
+        ("Ch.6", "Ch.6"),
+        ("Ch.7", "Ch.7"),
+        ("第 7 课", "Ch.7"),
+        ("逻辑", "Ch.7"),
+        ("Ch.8", "Ch.8"),
+        ("第 8 课", "Ch.8"),
+        ("实函数", "Ch.8"),
+        ("术语", "术语"),
+        ("读法", "读法"),
+        ("模板", "格式骨架"),
+        ("TED", "TED"),
+        ("词形变化", "词形变化"),
+    ):
+        if kw in t:
+            return tag
+    clean = re.sub(r"^[一二三四五六七八九十0-9]+[.、．\s]+", "", t)
+    clean = re.sub(r"[（(].*?[）)]", "", clean).strip()
+    return clean[:16]
+
+
+def _plain_summary_excerpt(md_text: str, max_len: int = 180) -> str:
+    s = re.sub(r"```[\s\S]*?```", " ", md_text)
+    s = re.sub(r"^#{1,6}\s+", "", s, flags=re.M)
+    s = re.sub(r"^>\s*", "", s, flags=re.M)
+    s = re.sub(r"[*_`~|]+", "", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return (s[:max_len] + "…") if len(s) > max_len else s
+
+
+def parse_knowledge_guide_payload(
+    raw_text: str,
+    filename_hint: str = "",
+) -> tuple[dict[str, Any], list[str]]:
+    """Parse detailed Markdown (.md/.txt) or JSON (.guide.json) into a structured knowledge guide."""
+    warnings: list[str] = []
+    stripped = (raw_text or "").lstrip("\ufeff").strip()
+    if not stripped:
+        raise ValueError("导入内容为空")
+
+    base_name = re.sub(r"\.(guide\.)?(json|md|txt)$", "", filename_hint or "详细复习梳理", flags=re.I).strip()
+
+    # 1. JSON format
+    if stripped.startswith("{") or filename_hint.lower().endswith(".json"):
+        try:
+            obj = json.loads(stripped)
+        except json.JSONDecodeError as exc:
+            if filename_hint.lower().endswith(".json"):
+                raise ValueError(f"JSON 格式有误：{exc}") from exc
+            obj = None
+        if isinstance(obj, dict):
+            if isinstance(obj.get("questions"), list) and obj["questions"] and obj.get("type") != "knowledge_guide":
+                # If user passed a quiz JSON that has an embedded knowledge_guide, extract it
+                embedded = _normalize_knowledge_guide(obj.get("knowledge_guide"))
+                if not embedded:
+                    raise ValueError("这是一个试卷 JSON，请切换到「导入试卷」模式导入")
+                title = str(obj.get("title") or base_name).strip()
+                guide = {
+                    "schema_version": 1,
+                    "type": "knowledge_guide",
+                    "id": _slug_id(title, fallback="guide"),
+                    "title": f"{title} · 知识点梳理",
+                    "subject": str(obj.get("subject") or "通用").strip(),
+                    "exam_type": str(obj.get("exam_type") or infer_exam_type(title)).strip(),
+                    "created_at": _dt.date.today().isoformat(),
+                    "linked_quiz_ids": [str(obj["id"])] if obj.get("id") else [],
+                    **embedded,
+                }
+                return guide, warnings
+
+            # Standalone guide JSON (either with markdown or sections)
+            if str(obj.get("markdown") or "").strip() and not obj.get("sections"):
+                md_guide, w2 = parse_knowledge_guide_payload(str(obj["markdown"]), filename_hint=filename_hint)
+                md_guide["id"] = str(obj.get("id") or md_guide["id"]).strip()
+                md_guide["title"] = str(obj.get("title") or md_guide["title"]).strip()
+                md_guide["subject"] = str(obj.get("subject") or md_guide["subject"]).strip()
+                md_guide["exam_type"] = str(obj.get("exam_type") or md_guide["exam_type"]).strip()
+                md_guide["linked_quiz_ids"] = [str(x) for x in (obj.get("linked_quiz_ids") or []) if str(x).strip()]
+                md_guide["source"] = str(obj.get("source") or "imported_json").strip()
+                return md_guide, w2
+
+            norm = _normalize_knowledge_guide(obj)
+            if not norm:
+                raise ValueError("JSON 中未找到有效的 sections 或 markdown 字段")
+            title = str(obj.get("title") or base_name or "详细复习知识点梳理").strip()
+            guide = {
+                "schema_version": 1,
+                "type": "knowledge_guide",
+                "id": re.sub(r"[^a-zA-Z0-9_\-]", "_", str(obj.get("id") or _slug_id(title, fallback="guide"))),
+                "title": title,
+                "subject": str(obj.get("subject") or "通用").strip(),
+                "exam_type": str(obj.get("exam_type") or infer_exam_type(title, norm.get("summary", ""))).strip(),
+                "created_at": str(obj.get("created_at") or _dt.date.today().isoformat()),
+                "linked_quiz_ids": [str(x) for x in (obj.get("linked_quiz_ids") or []) if str(x).strip()],
+                **norm,
+                "source": str(obj.get("source") or "imported_json").strip(),
+            }
+            return guide, warnings
+
+    # 2. Markdown format
+    meta, body = _parse_frontmatter(stripped)
+    body = _strip_obsidian_nav_footer(body)
+
+    # Extract first H1 title and remove it from body
+    m_h1 = re.search(r"^#\s+(.+)$", body, flags=re.M)
+    if m_h1:
+        title = m_h1.group(1).strip()
+        body_no_h1 = (body[: m_h1.start()] + body[m_h1.end() :]).strip()
+    else:
+        title = meta.get("title") or base_name or "详细复习知识点梳理"
+        body_no_h1 = body
+
+    subject = _infer_subject_from_text(title, meta, filename_hint)
+    exam_type = meta.get("exam_type") or infer_exam_type(title, meta.get("category", ""), filename_hint)
+
+    intro_md, h2_blocks = _split_md_by_level(body_no_h1, "##")
+    intro_md = re.sub(r"^\s*---\s*$", "", intro_md, flags=re.M).strip()
+
+    sections: list[dict[str, Any]] = []
+    if h2_blocks:
+        for h2_title, h2_content in h2_blocks:
+            h2_clean = re.sub(r"^\s*---\s*$", "", h2_content, flags=re.M).strip()
+            if not h2_clean:
+                continue
+            # If a large H2 container wraps multiple H3 chapters (e.g. "第一部分：60条提纲"), split at H3 for better chapter cards
+            h3_pre, h3_blocks = _split_md_by_level(h2_clean, "###")
+            if len(h3_blocks) >= 2 and len(h2_clean) > 2200:
+                for idx3, (h3_title, h3_content) in enumerate(h3_blocks):
+                    sec_body = h3_content
+                    if idx3 == 0 and h3_pre:
+                        sec_body = f"{h3_pre}\n\n{h3_content}".strip()
+                    sec_body = re.sub(r"^\s*---\s*$", "", sec_body, flags=re.M).strip()
+                    if not sec_body:
+                        continue
+                    sections.append({
+                        "id": f"sec_{len(sections) + 1}",
+                        "title": h3_title,
+                        "tag": _infer_section_tag(h3_title),
+                        "importance": "high" if len(sec_body) > 1500 else "medium",
+                        "lead": "",
+                        "markdown": sec_body,
+                        "char_count": len(sec_body),
+                        "key_points": [],
+                    })
+            else:
+                sections.append({
+                    "id": f"sec_{len(sections) + 1}",
+                    "title": h2_title,
+                    "tag": _infer_section_tag(h2_title),
+                    "importance": "high" if len(h2_clean) > 1500 else "medium",
+                    "lead": "",
+                    "markdown": h2_clean,
+                    "char_count": len(h2_clean),
+                    "key_points": [],
+                })
+    else:
+        intro3, h3_blocks = _split_md_by_level(body_no_h1, "###")
+        if h3_blocks:
+            intro_md = re.sub(r"^\s*---\s*$", "", intro3, flags=re.M).strip()
+            for h3_title, h3_content in h3_blocks:
+                sec_body = re.sub(r"^\s*---\s*$", "", h3_content, flags=re.M).strip()
+                if not sec_body:
+                    continue
+                sections.append({
+                    "id": f"sec_{len(sections) + 1}",
+                    "title": h3_title,
+                    "tag": _infer_section_tag(h3_title),
+                    "importance": "high",
+                    "lead": "",
+                    "markdown": sec_body,
+                    "char_count": len(sec_body),
+                    "key_points": [],
+                })
+        else:
+            sections.append({
+                "id": "sec_1",
+                "title": "完整知识点梳理",
+                "tag": subject,
+                "importance": "high",
+                "lead": "",
+                "markdown": body_no_h1,
+                "char_count": len(body_no_h1),
+                "key_points": [],
+            })
+
+    total_chars = sum(s.get("char_count", 0) for s in sections) + len(intro_md)
+    est_min = max(3, min(45, round(total_chars / 600)))
+    summary = _plain_summary_excerpt(intro_md or (sections[0]["markdown"] if sections else title), max_len=160)
+
+    guide = {
+        "schema_version": 1,
+        "type": "knowledge_guide",
+        "id": _slug_id(title, fallback="guide"),
+        "title": title,
+        "subject": subject,
+        "exam_type": exam_type,
+        "summary": summary,
+        "estimated_minutes": est_min,
+        "source": "imported_md",
+        "created_at": _dt.date.today().isoformat(),
+        "linked_quiz_ids": [],
+        "intro_markdown": intro_md,
+        "markdown": body,
+        "sections": sections[:30],
+        "pitfalls": [],
+        "exam_tips": [],
+    }
+    if len(sections) > 30:
+        warnings.append(f"原文档共 {len(sections)} 个章节，已保留前 30 章")
+    return guide, warnings
+
+
+def export_guide_markdown(guide: dict[str, Any]) -> str:
+    """Export a knowledge guide back to clean standalone Markdown."""
+    raw_md = str(guide.get("markdown") or "").strip()
+    if raw_md:
+        return raw_md + "\n"
+    lines = [f"# {guide.get('title') or '复习知识点梳理'}", ""]
+    if guide.get("summary"):
+        lines.append(f"> {guide['summary']}")
+        lines.append("")
+    if guide.get("intro_markdown"):
+        lines.append(str(guide["intro_markdown"]).strip())
+        lines.append("")
+    for sec in guide.get("sections") or []:
+        lines.append(f"## {sec.get('title', '核心模块')}")
+        lines.append("")
+        if sec.get("lead"):
+            lines.append(f"> {sec['lead']}")
+            lines.append("")
+        if sec.get("markdown"):
+            lines.append(str(sec["markdown"]).strip())
+            lines.append("")
+        else:
+            for kp in sec.get("key_points") or []:
+                lines.append(f"### {kp.get('concept', '要点')}")
+                if kp.get("detail"):
+                    lines.append(str(kp["detail"]))
+                for b in kp.get("bullets") or []:
+                    lines.append(f"- {b}")
+                if kp.get("formula"):
+                    lines.append("```text")
+                    lines.append(str(kp["formula"]))
+                    lines.append("```")
+                if kp.get("tip"):
+                    lines.append(f"> 避坑/提示：{kp['tip']}")
+                lines.append("")
+    if guide.get("pitfalls"):
+        lines.append("## 考前高频避坑")
+        lines.append("")
+        for p in guide["pitfalls"]:
+            lines.append(f"- {p}")
+        lines.append("")
+    if guide.get("exam_tips"):
+        lines.append("## 答题策略")
+        lines.append("")
+        for t in guide["exam_tips"]:
+            lines.append(f"- {t}")
+        lines.append("")
+    return "\n".join(lines).strip() + "\n"
