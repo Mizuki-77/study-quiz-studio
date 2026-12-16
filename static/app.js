@@ -65,7 +65,8 @@
     containerWidth: 1260,
     studyFirst: true,
     defaultInstantCheck: false,
-    defaultExpandChapters: true
+    defaultExpandChapters: true,
+    reduceMotion: false
   };
 
   const FONT_PRESETS = {
@@ -113,7 +114,14 @@
   function applyPrefs(prefs) {
     const p = prefs || DEFAULT_PREFS;
     const root = document.documentElement;
-    root.setAttribute("data-theme", p.theme || "light");
+    const nextTheme = p.theme || "light";
+    if (document.body && root.getAttribute("data-theme") && root.getAttribute("data-theme") !== nextTheme && !p.reduceMotion) {
+      document.body.classList.add("theme-fading");
+      clearTimeout(applyPrefs._fadeTid);
+      applyPrefs._fadeTid = setTimeout(() => document.body.classList.remove("theme-fading"), 420);
+    }
+    root.setAttribute("data-theme", nextTheme);
+    if (document.body) document.body.classList.toggle("fx-reduce", Boolean(p.reduceMotion));
     const baseStack = FONT_PRESETS[p.fontPreset] || FONT_PRESETS.system;
     const custom = sanitizeFontName(p.customFont);
     const fontStack = custom ? `"${custom}", ${baseStack}` : baseStack;
@@ -161,6 +169,8 @@
     if (ic) ic.checked = Boolean(p.defaultInstantCheck);
     const ex = document.getElementById("pref-expand-all");
     if (ex) ex.checked = Boolean(p.defaultExpandChapters);
+    const rm = document.getElementById("pref-reduce-motion");
+    if (rm) rm.checked = Boolean(p.reduceMotion);
   }
 
   window.openPrefsModal = function () {
@@ -2713,6 +2723,7 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
     document.getElementById("pref-study-first").onchange = (e) => setPrefField("studyFirst", e.target.checked);
     document.getElementById("pref-instant-check").onchange = (e) => setPrefField("defaultInstantCheck", e.target.checked);
     document.getElementById("pref-expand-all").onchange = (e) => setPrefField("defaultExpandChapters", e.target.checked);
+    document.getElementById("pref-reduce-motion").onchange = (e) => setPrefField("reduceMotion", e.target.checked);
     document.getElementById("btn-reset-prefs").onclick = resetPrefs;
     document.getElementById("btn-prefs-to-ai").onclick = () => {
       closeModal("modal-prefs");

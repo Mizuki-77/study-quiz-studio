@@ -700,7 +700,25 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
         if length > 25 * 1024 * 1024:
             raise ValueError("请求体过大")
         raw = self.rfile.read(length) if length > 0 else b"{}"
+        self._body_consumed = True
         return json.loads(raw.decode("utf-8"))
+
+    def _drain_body(self) -> None:
+        """Discard an unread request body so it can't corrupt the next keep-alive request (e.g. sendBeacon '{}')."""
+        if getattr(self, "_body_consumed", False):
+            return
+        self._body_consumed = True
+        try:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            length = 0
+        if 0 < length <= 25 * 1024 * 1024:
+            try:
+                self.rfile.read(length)
+            except Exception:
+                self.close_connection = True
+        elif length > 0:
+            self.close_connection = True
 
     def _serve_file(self, base_dir: str, rel_name: str) -> None:
         clean = os.path.basename(rel_name)
@@ -934,6 +952,13 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})
 
     def do_POST(self) -> None:
+        self._body_consumed = False
+        try:
+            self._handle_post()
+        finally:
+            self._drain_body()
+
+    def _handle_post(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
 
