@@ -118,7 +118,7 @@
             <button class="btn btn-sm btn-ghost" id="btn-close-import">收起</button>
           </div>
         </div>
-        <div id="import-drop-hint" style="color:var(--ink-muted);font-size:12.5px;margin-bottom:8px;">直接拖入 <code>.json</code> 题包或 <code>.md</code> 试卷/复习梳理讲义（支持自动识别）</div>
+        <div id="import-drop-hint" style="color:var(--ink-muted);font-size:0.86rem;margin-bottom:8px;">直接拖入 <code>.json</code> 题包或 <code>.md</code> 试卷/复习梳理讲义（支持自动识别）</div>
         <textarea id="import-paste-input" class="import-paste" placeholder="也可以直接把 JSON 题包、Markdown 试卷或详细复习知识点梳理粘贴到这里，再点「解析预览」..."></textarea>
         <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
           <button class="btn btn-sm btn-soft" id="btn-preview-paste">解析预览</button>
@@ -198,7 +198,7 @@
 
         <div class="field">
           <label style="display:flex;justify-content:space-between;align-items:center;">
-            <span>全局字号（同步缩放梳理讲义与题干）</span>
+            <span>全局字号（同步缩放列表、梳理讲义与题干）</span>
             <strong id="prefs-font-size-val" style="color:var(--primary);">14.5 px</strong>
           </label>
           <div style="display:flex;align-items:center;gap:12px;">
@@ -274,7 +274,7 @@
         <div class="field">
           <label>快捷模型预设（点击自动填好地址与默认代理）</label>
           <div id="preset-chips" class="chip-row"></div>
-          <div id="preset-tip" style="font-size:12px;color:var(--ink-muted);margin-top:6px;"></div>
+          <div id="preset-tip" style="font-size:0.83rem;color:var(--ink-muted);margin-top:6px;"></div>
         </div>
         <div class="field">
           <label>接口协议</label>
@@ -298,7 +298,7 @@
             <input id="cfg-apikey" type="password" placeholder="粘贴 API Key（已保存时留空表示不修改）" />
             <button class="btn btn-sm" id="btn-toggle-key" type="button">显示</button>
           </div>
-          <div id="cfg-key-hint" style="font-size:12px;color:var(--ink-muted);margin-top:5px;"></div>
+          <div id="cfg-key-hint" style="font-size:0.83rem;color:var(--ink-muted);margin-top:5px;"></div>
         </div>
         <div class="field">
           <label>网络代理方式</label>
@@ -317,7 +317,7 @@
             <input id="cfg-proxy-url" type="text" placeholder="http://127.0.0.1:7890" />
           </div>
         </div>
-        <div id="cfg-test-result" style="font-size:13px;"></div>
+        <div id="cfg-test-result" style="font-size:0.9rem;"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
           <button class="btn btn-sm btn-ghost" id="btn-open-data-dir" type="button">打开本地数据目录</button>
           <div style="display:flex;gap:8px;">
@@ -347,10 +347,10 @@
       </div>
       <div class="qr-wrap">
         <div id="qr-svg-box">正在生成二维码...</div>
-        <div id="qr-url-text" style="font-size:12px;color:var(--ink-subtle);word-break:break-all;text-align:center;"></div>
+        <div id="qr-url-text" style="font-size:0.83rem;color:var(--ink-subtle);word-break:break-all;text-align:center;"></div>
       </div>
       <div id="qr-live-photos" class="photo-strip"></div>
-      <div style="font-size:12px;color:var(--ink-subtle);margin-top:10px;">
+      <div style="font-size:0.83rem;color:var(--ink-subtle);margin-top:10px;">
         若手机无法打开，请在 Windows 防火墙弹窗允许专有网络访问，或切换上方下拉框里的 Wi-Fi 网卡 IP。
       </div>
     </div>
@@ -379,13 +379,13 @@
         <button class="btn btn-sm btn-ghost" onclick="closeModal('modal-import-guide')">关闭</button>
       </div>
       <div class="form-grid">
-        <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.6;">
+        <div style="font-size:0.86rem;color:var(--ink-muted);line-height:1.6;">
           支持直接导入你的详细 Markdown 复习讲义 / 速背提纲（保留多级标题、表格、加粗重点、列表与公式），导入后自动按章节拆分、关联当前试卷，并支持「背诵自检」遮住加粗关键词。
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <input type="file" id="guide-modal-file-input" accept=".md,.txt,.json" style="display:none;" />
           <button type="button" class="btn btn-sm btn-primary" id="btn-guide-modal-pick">选择 .md / .json 文件</button>
-          <span id="guide-modal-filename" style="font-size:12.5px;color:var(--ink-subtle);">未选择文件（也可直接在下方粘贴全文）</span>
+          <span id="guide-modal-filename" style="font-size:0.86rem;color:var(--ink-subtle);">未选择文件（也可直接在下方粘贴全文）</span>
         </div>
         <div class="field">
           <label>梳理标题（可选，留空自动提取 # 一级标题）</label>
@@ -407,7 +407,7 @@
   <div id="modal-grading" class="modal-backdrop">
     <div class="modal-box" style="max-width:440px;text-align:center;padding:28px 26px;">
       <h3 style="margin:0 0 8px;">正在自动批改并生成总结</h3>
-      <p id="grading-status-text" style="color:var(--ink-muted);margin:0 0 18px;font-size:14px;">正在判分选择题...</p>
+      <p id="grading-status-text" style="color:var(--ink-muted);margin:0 0 18px;font-size:0.97rem;">正在判分选择题...</p>
       <div class="bar-track" style="height:10px;">
         <div id="grading-bar-fill" class="bar-fill" style="width:20%;"></div>
       </div>

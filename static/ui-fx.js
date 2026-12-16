@@ -51,6 +51,11 @@
     navTabs.classList.add("has-indicator");
     new MutationObserver(() => requestAnimationFrame(moveIndicator))
       .observe(navTabs, { subtree: true, attributes: true, attributeFilter: ["class", "style"], childList: true, characterData: true });
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => requestAnimationFrame(moveIndicator));
+      ro.observe(navTabs);
+      navTabs.querySelectorAll(".nav-tab").forEach((t) => ro.observe(t));
+    }
     window.addEventListener("resize", moveIndicator);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
     setTimeout(moveIndicator, 60);

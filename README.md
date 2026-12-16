@@ -20,7 +20,7 @@
 ## 同学快速上手（推荐下载绿色免安装版）
 
 1. 前往 **[GitHub Releases 最新版本](https://github.com/Mizuki-77/study-quiz-studio/releases/latest)** 下载：
-   - **`StudyQuizStudio-v1.3.0-win64-portable.zip`**（Windows 绿色免安装版，已内置官方 Python 3.14 运行时与 Pillow，**无需安装 Python 或任何依赖**）
+   - **`StudyQuizStudio-v1.3.1-win64-portable.zip`**（Windows 绿色免安装版，已内置官方 Python 3.14 运行时与 Pillow，**无需安装 Python 或任何依赖**）
 2. 解压到任意文件夹，双击 **`刷题复习工坊.exe`** 即可使用。
    - 若 Windows SmartScreen 弹出「Windows 已保护你的电脑」（因为未购买商业签名证书），点击 **「更多信息」→「仍要运行」** 即可。
 3. 软件已预装 **4 套示例题库**（思政课史论 2 套 + 数学法语 2 套），打开就能直接开刷。

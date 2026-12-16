@@ -758,7 +758,7 @@
         <div class="subject-guides-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div class="chip-row" style="gap:8px;">
-              <strong style="font-size:14.5px;">${ICONS.book} 本科详细复习梳理</strong>
+              <strong style="font-size:1rem;">${ICONS.book} 本科详细复习梳理</strong>
               <span class="badge badge-ok">${subGuides.length} 份已导入</span>
             </div>
             <button class="btn btn-xs btn-soft" onclick="openImportGuideForSubject('${esc(subj)}')">+ 导入本科详细梳理 (.md)</button>
@@ -773,8 +773,8 @@
                         <span class="badge badge-gray">${g.section_count || 0} 章节 · 约 ${Math.max(1, Math.round((g.char_count || 0) / 100) / 10)}k 字</span>
                         <span class="badge badge-gray">${ICONS.clock} ${g.estimated_minutes || 5} 分钟</span>
                       </div>
-                      <div style="font-size:14.5px;font-weight:800;margin-bottom:4px;">${esc(g.title)}</div>
-                      <div style="font-size:12.5px;color:var(--ink-muted);line-height:1.55;">${esc(g.summary || "")}</div>
+                      <div style="font-size:1rem;font-weight:800;margin-bottom:4px;">${esc(g.title)}</div>
+                      <div style="font-size:0.86rem;color:var(--ink-muted);line-height:1.55;">${esc(g.summary || "")}</div>
                     </div>
                     <div class="chip-row" style="gap:8px;justify-content:space-between;">
                       <div class="chip-row" style="gap:6px;">
@@ -786,7 +786,7 @@
                   </div>
                 `).join("")}
               </div>`
-            : `<div style="font-size:12.5px;color:var(--ink-subtle);margin-top:8px;">暂未导入「${esc(subj)}」的详细复习讲义，可直接拖入或点右上角导入 <code>.md</code> 讲义，梳理完就能直接刷本科试卷。</div>`
+            : `<div style="font-size:0.86rem;color:var(--ink-subtle);margin-top:8px;">暂未导入「${esc(subj)}」的详细复习讲义，可直接拖入或点右上角导入 <code>.md</code> 讲义，梳理完就能直接刷本科试卷。</div>`
           }
         </div>
       `;
@@ -794,8 +794,8 @@
       const gridHtml = filtered.length
         ? `<div class="quiz-grid">${filtered.map(renderQuizCardHtml).join("")}</div>`
         : `<div class="card empty-state">
-             <div style="font-size:15px;font-weight:700;margin-bottom:8px;">「${esc(subj)}」暂时还没有题包</div>
-             <div style="font-size:13px;margin-bottom:14px;">以后让我出${esc(subj)}的月考 / 期末习题，拖进来或点下方导入即可。</div>
+             <div style="font-size:1.04rem;font-weight:700;margin-bottom:8px;">「${esc(subj)}」暂时还没有题包</div>
+             <div style="font-size:0.9rem;margin-bottom:14px;">以后让我出${esc(subj)}的月考 / 期末习题，拖进来或点下方导入即可。</div>
              <button class="btn btn-sm btn-primary" onclick="openImportForSubject('${esc(subj)}')">导入「${esc(subj)}」题包</button>
            </div>`;
 
@@ -803,8 +803,8 @@
         <div class="subject-detail-bar" style="border-left:4px solid ${accent};">
           <div class="chip-row" style="gap:10px;">
             <button class="btn btn-sm" onclick="backToSubjectIndex()">← 返回学科索引</button>
-            <span class="badge" style="background:${accent}18;color:${accent};font-size:13.5px;padding:4px 11px;">${esc(subj)}</span>
-            <span style="font-size:13px;color:var(--ink-muted);">${subGuides.length} 份梳理 · ${subQuizzes.length} 套试卷 · ${subTotalQ} 题</span>
+            <span class="badge" style="background:${accent}18;color:${accent};font-size:0.93rem;padding:4px 11px;">${esc(subj)}</span>
+            <span style="font-size:0.9rem;color:var(--ink-muted);">${subGuides.length} 份梳理 · ${subQuizzes.length} 套试卷 · ${subTotalQ} 题</span>
           </div>
           <div class="chip-row">
             ${etChips}
@@ -912,10 +912,10 @@
         </div>
       </div>
       <div class="chip-row" style="margin-bottom:10px;">
-        <span style="font-size:12.5px;color:var(--ink-subtle);">学科：</span>${subjChips}
+        <span style="font-size:0.86rem;color:var(--ink-subtle);">学科：</span>${subjChips}
       </div>
       <div class="chip-row" style="margin-bottom:16px;">
-        <span style="font-size:12.5px;color:var(--ink-subtle);">阶段：</span>${etChips}
+        <span style="font-size:0.86rem;color:var(--ink-subtle);">阶段：</span>${etChips}
       </div>
       <div class="quiz-grid">
         ${list.length ? list.map(renderQuizCardHtml).join("") : `<div class="card empty-state" style="grid-column:1/-1;">当前筛选条件下暂无题包。</div>`}
@@ -988,7 +988,7 @@
     const warns = (warnings || []).map((w) => `<li>${esc(w)}</li>`).join("");
     const candidateQuizzes = state.quizzes.filter((q) => subjVal === "通用" || (q.subject || "通用") === subjVal);
     const linkChecks = candidateQuizzes.map((q) => `
-      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;background:var(--surface);border:1px solid var(--border);padding:4px 9px;border-radius:8px;cursor:pointer;">
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.86rem;background:var(--surface);border:1px solid var(--border);padding:4px 9px;border-radius:8px;cursor:pointer;">
         <input type="checkbox" class="imp-guide-link-cb" value="${esc(q.id)}" checked />
         ${esc(q.title)}
       </label>
@@ -1028,7 +1028,7 @@
             <div class="chip-row" style="gap:6px;">${linkChecks}</div>
           </div>
         ` : ""}
-        ${warns ? `<ul style="margin:8px 0 0;padding-left:18px;color:var(--warn);font-size:12.5px;">${warns}</ul>` : ""}
+        ${warns ? `<ul style="margin:8px 0 0;padding-left:18px;color:var(--warn);font-size:0.86rem;">${warns}</ul>` : ""}
       </div>
     `;
   }
@@ -1091,7 +1091,7 @@
               <input id="imp-exam-type" type="text" list="exam-type-options" value="${esc(inferExamType(res.quiz))}" />
             </div>
           </div>
-          ${warns ? `<ul style="margin:8px 0 0;padding-left:18px;color:var(--warn);font-size:12.5px;">${warns}</ul>` : ""}
+          ${warns ? `<ul style="margin:8px 0 0;padding-left:18px;color:var(--warn);font-size:0.86rem;">${warns}</ul>` : ""}
         </div>
       `;
     } catch (err) {
@@ -1721,7 +1721,7 @@
               <button class="btn btn-xs ${isMastered ? "btn-mastered" : ""}" onclick="toggleStudyMastered(${idx}, event)">
                 ${ICONS.check} ${isMastered ? "已掌握" : "标记已过"}
               </button>
-              <span style="font-size:12px;color:var(--ink-subtle);">${isCol ? "展开 ▾" : "收起 ▴"}</span>
+              <span style="font-size:0.83rem;color:var(--ink-subtle);">${isCol ? "展开 ▾" : "收起 ▴"}</span>
             </div>
           </div>
           <div class="study-module-body">${bodyInner}</div>
@@ -1734,11 +1734,11 @@
       <div class="study-bottom-grid">
         <div class="study-callout">
           <h4 style="color:var(--warn);">考前高频避坑</h4>
-          ${(g.pitfalls || []).length ? `<ul>${g.pitfalls.map((p) => `<li>${renderInlineMd(p)}</li>`).join("")}</ul>` : `<div style="font-size:13px;color:var(--ink-subtle);">保持审题细致即可。</div>`}
+          ${(g.pitfalls || []).length ? `<ul>${g.pitfalls.map((p) => `<li>${renderInlineMd(p)}</li>`).join("")}</ul>` : `<div style="font-size:0.9rem;color:var(--ink-subtle);">保持审题细致即可。</div>`}
         </div>
         <div class="study-callout">
           <h4 style="color:var(--primary);">本卷答题策略</h4>
-          ${(g.exam_tips || []).length ? `<ul>${g.exam_tips.map((t) => `<li>${renderInlineMd(t)}</li>`).join("")}</ul>` : `<div style="font-size:13px;color:var(--ink-subtle);">按平时节奏作答即可。</div>`}
+          ${(g.exam_tips || []).length ? `<ul>${g.exam_tips.map((t) => `<li>${renderInlineMd(t)}</li>`).join("")}</ul>` : `<div style="font-size:0.9rem;color:var(--ink-subtle);">按平时节奏作答即可。</div>`}
         </div>
       </div>
     ` : `<div style="height:76px;"></div>`;
@@ -1793,9 +1793,9 @@
           <h2 class="study-title">${esc(g.title || meta.title || "考前知识点梳理")}</h2>
           ${g.summary ? `<p class="study-summary">${esc(g.summary)}</p>` : ""}
           <div class="study-progress-wrap">
-            <span style="font-size:12.5px;font-weight:700;color:var(--ink-muted);white-space:nowrap;">梳理进度 ${masteredCnt}/${secs.length}</span>
+            <span style="font-size:0.86rem;font-weight:700;color:var(--ink-muted);white-space:nowrap;">梳理进度 ${masteredCnt}/${secs.length}</span>
             <div class="study-progress-track"><div class="study-progress-fill" style="width:${pct}%"></div></div>
-            <span style="font-size:12.5px;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-subtle)"};">${pct}%</span>
+            <span style="font-size:0.86rem;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-subtle)"};">${pct}%</span>
           </div>
           <div class="study-toolbar">
             <div class="chip-row" style="gap:8px;">
@@ -1822,7 +1822,7 @@
           <aside class="study-toc">
             <div class="study-toc-head">
               <span>章节目录 (${secs.length})</span>
-              <span style="font-size:11.5px;color:var(--ok);">${masteredCnt}/${secs.length}</span>
+              <span style="font-size:0.8rem;color:var(--ok);">${masteredCnt}/${secs.length}</span>
             </div>
             ${tocHtml}
           </aside>
@@ -1834,7 +1834,7 @@
 
         <div class="study-cta-bar">
           <div class="chip-row" style="gap:10px;">
-            <span style="font-size:13px;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-muted)"};">
+            <span style="font-size:0.9rem;font-weight:700;color:${allMastered ? "var(--ok)" : "var(--ink-muted)"};">
               ${allMastered ? "全部章节已梳理完成，状态拉满！" : `已过 ${masteredCnt}/${secs.length} 个章节，随时可以开刷`}
             </span>
             ${ctaLeftExtra}
@@ -1926,16 +1926,16 @@
     const barHtml = `
       <div class="runner-bar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <strong style="font-size:15px;">${esc(r.quiz.title)}</strong>
+          <strong style="font-size:1.04rem;">${esc(r.quiz.title)}</strong>
           <span class="badge">${modeLabel}</span>
-          <span style="color:var(--ink-muted);font-size:13px;">进度 ${doneCount} / ${r.questions.length}</span>
+          <span style="color:var(--ink-muted);font-size:0.9rem;">进度 ${doneCount} / ${r.questions.length}</span>
         </div>
         <div class="chip-row">
           <button class="btn btn-xs btn-ghost" onclick="openStudyGuide('${esc(r.quiz.id)}', '${esc(r.mode)}')">${ICONS.book} 知识梳理</button>
           <span class="timer-pill">${ICONS.clock} <span id="runner-timer">${fmtSec(r.elapsedSec)}</span></span>
           <button class="btn btn-xs btn-ghost" onclick="togglePause()">${r.paused ? "继续" : "暂停"}</button>
           <button class="btn btn-xs" onclick="toggleViewMode()">${r.viewMode === "single" ? "整卷浏览" : "逐题模式"}</button>
-          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink-muted);cursor:pointer;">
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.86rem;color:var(--ink-muted);cursor:pointer;">
             <input type="checkbox" ${r.instantCheck ? "checked" : ""} onchange="toggleInstantCheck(this.checked)" />
             即刻看解析
           </label>
@@ -1967,7 +1967,7 @@
           <span class="legend-dot"><i style="background:var(--surface-soft);border:1px dashed var(--border-strong);"></i>大题</span>
           <span class="legend-dot"><i style="background:#f59e0b;"></i>标记 ${flagCount}</span>
         </div>
-        <div style="font-size:11.5px;color:var(--ink-subtle);margin-top:10px;line-height:1.55;">
+        <div style="font-size:0.8rem;color:var(--ink-subtle);margin-top:10px;line-height:1.55;">
           快捷键：A-D / 1-4 选选项 · ← / → 切题 · 大题区支持 Ctrl+V 直接贴图
         </div>
       </div>
@@ -2034,7 +2034,7 @@
       const val = r.answers[q.id] || "";
       bodyHtml = `
         <div class="answer-sheet">
-          <input type="text" class="subj-textarea" style="min-height:48px;height:48px;padding:10px 14px;" value="${esc(val)}"
+          <input type="text" class="subj-textarea" style="min-height:48px;height:auto;padding:10px 14px;" value="${esc(val)}"
             placeholder="在这里输入填空答案..." oninput="onTextAnswer('${esc(q.id)}', this.value)" />
         </div>
       `;
@@ -2068,7 +2068,7 @@
                 <button class="btn btn-sm" onclick="document.getElementById('file-photo-${esc(q.id)}').click()">${ICONS.image} 选图 / 贴图</button>
               </div>
               <div class="chip-row">
-                <span id="char-count-${esc(q.id)}" style="font-size:12px;color:var(--ink-subtle);">${val.length} 字 · ${photos.length} 图</span>
+                <span id="char-count-${esc(q.id)}" style="font-size:0.83rem;color:var(--ink-subtle);">${val.length} 字 · ${photos.length} 图</span>
                 ${q.hints ? `<button class="btn btn-xs btn-ghost" onclick="toggleHint('${esc(q.id)}')">${ICONS.bulb} ${r.showHint[q.id] ? "隐藏提示" : "审题提示"}</button>` : ""}
               </div>
             </div>
@@ -2389,7 +2389,7 @@
           <circle class="ring-fg" cx="78" cy="78" r="${r}" stroke="${color}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
         </svg>
         <div class="ring-center">
-          <div class="ring-score" style="color:${color};">${earned}<span style="font-size:15px;color:var(--ink-subtle);font-weight:700;">/${max}</span></div>
+          <div class="ring-score" style="color:${color};">${earned}<span style="font-size:0.5em;color:var(--ink-subtle);font-weight:700;">/${max}</span></div>
           <div class="ring-sub">得分率 ${clamped}%</div>
         </div>
       </div>
@@ -2435,7 +2435,7 @@
 
     const wrongRows = (stats.wrong_four_elements || []).map((w) => `
       <tr>
-        <td><strong>${esc(w.qid)}</strong><div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">${esc(w.stem_short)}</div></td>
+        <td><strong>${esc(w.qid)}</strong><div style="font-size:0.83rem;color:var(--ink-muted);margin-top:2px;">${esc(w.stem_short)}</div></td>
         <td><span class="badge badge-bad">${esc(w.score_text)}</span></td>
         <td>${esc(w.how_wrong)}</td>
         <td>${esc(w.how_to_fix)}</td>
@@ -2463,7 +2463,7 @@
         <div class="section-head" style="margin-bottom:14px;">
           <div>
             <h2 style="margin:0;">${esc(attempt.quiz_title)} · 批改报告</h2>
-            <div style="font-size:12.5px;color:var(--ink-subtle);margin-top:3px;">${esc(attempt.created_at)}</div>
+            <div style="font-size:0.86rem;color:var(--ink-subtle);margin-top:3px;">${esc(attempt.created_at)}</div>
           </div>
           <div class="chip-row">
             ${wrongQids.length ? `<button class="btn btn-sm btn-primary" onclick='retryWrongQuestions("${esc(attempt.quiz_id)}", ${JSON.stringify(wrongQids)})'>${ICONS.redo} 重做错题 (${wrongQids.length})</button>` : ""}
@@ -2480,11 +2480,11 @@
               <div class="kpi-tile"><div class="k-label">客观题得分</div><div class="k-val">${stats.obj_earned} / ${stats.obj_max}</div></div>
               <div class="kpi-tile"><div class="k-label">大题得分</div><div class="k-val">${stats.subj_earned} / ${stats.subj_max}</div></div>
               <div class="kpi-tile"><div class="k-label">本次用时</div><div class="k-val">${fmtSec(attempt.elapsed_sec)}</div></div>
-              <div class="kpi-tile"><div class="k-label">批改引擎</div><div class="k-val" style="font-size:14px;">${esc(attempt.model || "local")}</div></div>
+              <div class="kpi-tile"><div class="k-label">批改引擎</div><div class="k-val" style="font-size:0.97rem;">${esc(attempt.model || "local")}</div></div>
             </div>
             ${secBars}
             <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <strong style="font-size:12.5px;color:var(--ink-muted);">薄弱考点：</strong>${weakTags}
+              <strong style="font-size:0.86rem;color:var(--ink-muted);">薄弱考点：</strong>${weakTags}
             </div>
           </div>
         </div>
@@ -2495,14 +2495,14 @@
           <h2 style="margin:0;">复习总结与提分建议</h2>
           <span class="badge">${summary.source && summary.source.startsWith("ai:") ? "AI 深度总结" : "本地规则总结"}</span>
         </div>
-        <p style="margin:4px 0 8px;font-size:16px;font-weight:800;color:var(--primary);">${esc(summary.headline || "")}</p>
+        <p style="margin:4px 0 8px;font-size:1.1rem;font-weight:800;color:var(--primary);">${esc(summary.headline || "")}</p>
         <p style="margin:0 0 12px;color:var(--ink);">${esc(summary.diagnosis || "")}</p>
-        ${actionsHtml ? `<div><strong style="font-size:13px;color:var(--ink-muted);">下一步复习行动</strong><div class="action-list">${actionsHtml}</div></div>` : ""}
-        ${pitfallsHtml ? `<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><strong style="font-size:13px;color:var(--ink-muted);">易混避坑：</strong>${pitfallsHtml}</div>` : ""}
+        ${actionsHtml ? `<div><strong style="font-size:0.9rem;color:var(--ink-muted);">下一步复习行动</strong><div class="action-list">${actionsHtml}</div></div>` : ""}
+        ${pitfallsHtml ? `<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;"><strong style="font-size:0.9rem;color:var(--ink-muted);">易混避坑：</strong>${pitfallsHtml}</div>` : ""}
       </div>
 
       <div class="card" style="margin-bottom:18px;">
-        <h2 style="margin:0 0 12px;font-size:17px;">错题复盘四要素表</h2>
+        <h2 style="margin:0 0 12px;font-size:1.17rem;">错题复盘四要素表</h2>
         ${wrongRows
           ? `<div style="overflow-x:auto;"><table class="clean-table"><thead><tr><th>哪一题</th><th>得分</th><th>怎么错的</th><th>怎么改</th><th>原因 / 考点</th></tr></thead><tbody>${wrongRows}</tbody></table></div>`
           : `<div class="explain-box ok" style="margin-top:0;">本场全卷满分，暂无错题！</div>`
@@ -2543,7 +2543,7 @@
         <div class="card q-card ${borderCls}">
           <div class="q-header">
             <div class="chip-row"><strong>${esc(it.qid)}</strong><span class="badge badge-gray">${typeLabel(q)}</span>${scoreBadge}</div>
-            <span style="font-size:13px;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：<strong style="color:var(--ok);">${esc(ca)}</strong></span>
+            <span style="font-size:0.9rem;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：<strong style="color:var(--ok);">${esc(ca)}</strong></span>
           </div>
           <div class="q-stem">${esc(q.stem || "")}</div>
           ${opts ? `<div class="opt-list">${opts}</div>` : ""}
@@ -2578,7 +2578,7 @@
             <span class="badge badge-gray">${esc(it.graded_by || "")}</span>
           </div>
           <div class="chip-row">
-            <label style="font-size:12.5px;color:var(--ink-muted);">手动调分：
+            <label style="font-size:0.86rem;color:var(--ink-muted);">手动调分：
               <input type="number" step="0.5" min="0" max="${it.max_score}" value="${it.earned}"
                 style="width:68px;padding:3px 7px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface-soft);"
                 onchange="manualScore('${esc(attempt.attempt_id)}', '${esc(it.qid)}', this.value)" />
@@ -2588,7 +2588,7 @@
         </div>
         <div class="q-stem">${esc(q.stem || "")}</div>
         ${it.user_text ? `<div class="hint-box"><strong>你的敲字作答：</strong>\n${esc(it.user_text)}</div>` : ""}
-        ${photosHtml ? `<div style="margin-top:10px;"><strong style="font-size:13px;color:var(--ink-muted);">你的手写拍照：</strong><div class="photo-strip">${photosHtml}</div></div>` : ""}
+        ${photosHtml ? `<div style="margin-top:10px;"><strong style="font-size:0.9rem;color:var(--ink-muted);">你的手写拍照：</strong><div class="photo-strip">${photosHtml}</div></div>` : ""}
         ${it.ocr_text ? `<div class="hint-box"><strong>AI 识别手写原文：</strong>\n${esc(it.ocr_text)}</div>` : ""}
         <div class="explain-box ${isFull ? "ok" : it.graded_by === "ai_error" ? "bad" : "warn"}"><strong>批改评语：</strong>${esc(it.detailed_feedback || "")}
 ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style="margin:3px 0 0;padding-left:18px;">${strengths}</ul></div>` : ""}${issues ? `<div style="margin-top:6px;"><strong>错处与漏点：</strong><ul style="margin:3px 0 0;padding-left:18px;">${issues}</ul></div>` : ""}</div>
@@ -2661,7 +2661,7 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
           <td style="color:var(--ink-muted);white-space:nowrap;">${esc(a.created_at)}</td>
           <td><span class="badge" style="background:${accent}18;color:${accent};">${esc(a.subject)}</span></td>
           <td><strong>${esc(a.quiz_title)}</strong></td>
-          <td><strong>${st.total_earned}/${st.total_max}</strong> <span style="color:var(--ink-muted);font-size:12.5px;">(${st.accuracy_pct}%)</span></td>
+          <td><strong>${st.total_earned}/${st.total_max}</strong> <span style="color:var(--ink-muted);font-size:0.86rem;">(${st.accuracy_pct}%)</span></td>
           <td style="font-variant-numeric:tabular-nums;">${fmtSec(a.elapsed_sec)}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-xs btn-primary" onclick="openAttemptResult('${esc(a.attempt_id)}')">查看报告</button>
