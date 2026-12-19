@@ -65,6 +65,7 @@ QUIZZES_DIR = os.path.join(DATA_DIR, "quizzes")
 GUIDES_DIR = os.path.join(DATA_DIR, "guides")
 SUBMISSIONS_DIR = os.path.join(DATA_DIR, "submissions")
 UPLOADS_DIR = os.path.join(DATA_DIR, "uploads")
+AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 CONFIG_PATH = os.path.join(DATA_DIR, "config.json")
 RUNTIME_STATE_PATH = os.path.join(DATA_DIR, "runtime_state.json")
 
@@ -111,7 +112,7 @@ def _schedule_auto_exit(delay_sec: float = 3.0) -> None:
 
 
 def ensure_dirs() -> None:
-    for d in (STATIC_DIR, DATA_DIR, QUIZZES_DIR, GUIDES_DIR, SUBMISSIONS_DIR, UPLOADS_DIR):
+    for d in (STATIC_DIR, DATA_DIR, QUIZZES_DIR, GUIDES_DIR, SUBMISSIONS_DIR, UPLOADS_DIR, AUDIO_DIR):
         os.makedirs(d, exist_ok=True)
 
 
@@ -735,6 +736,80 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
             data = f.read()
         self._send_bytes(HTTPStatus.OK, ctype, data)
 
+    def _serve_media_file(self, base_dir: str, rel_path: str, head_only: bool = False) -> None:
+        rel_norm = rel_path.replace("\\", "/").lstrip("/")
+        if not rel_norm or "\x00" in rel_norm or re.match(r"^[a-zA-Z]:", rel_norm):
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "非法音频路径"})
+            return
+        real_base = os.path.realpath(base_dir)
+        real_target = os.path.realpath(os.path.join(real_base, rel_norm.replace("/", os.sep)))
+        if real_target != real_base and not real_target.startswith(real_base + os.sep):
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "禁止越界访问"})
+            return
+        if not os.path.isfile(real_target):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "音频文件不存在"})
+            return
+        ext = os.path.splitext(real_target)[1].lower()
+        mime_map = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg"}
+        ctype = mime_map.get(ext) or mimetypes.guess_type(real_target)[0] or "application/octet-stream"
+        total = os.path.getsize(real_target)
+        range_hdr = (self.headers.get("Range") or "").strip()
+        if range_hdr:
+            m = re.match(r"^bytes=(\d*)-(\d*)$", range_hdr)
+            if not m or (m.group(1) == "" and m.group(2) == ""):
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes */{total}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            s_str, e_str = m.group(1), m.group(2)
+            if s_str == "":
+                suffix = int(e_str)
+                start = max(0, total - suffix)
+                end = total - 1
+            else:
+                start = int(s_str)
+                end = int(e_str) if e_str != "" else total - 1
+                end = min(end, total - 1)
+            if start < 0 or start >= total or start > end:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes */{total}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            chunk_len = end - start + 1
+            self.send_response(HTTPStatus.PARTIAL_CONTENT)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+            self.send_header("Content-Length", str(chunk_len))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            if not head_only:
+                with open(real_target, "rb") as f:
+                    f.seek(start)
+                    self.wfile.write(f.read(chunk_len))
+            return
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(total))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        if not head_only:
+            with open(real_target, "rb") as f:
+                self.wfile.write(f.read())
+
+    def do_HEAD(self) -> None:
+        parsed = urllib.parse.urlsplit(self.path)
+        if parsed.path.startswith("/audio/"):
+            return self._serve_media_file(AUDIO_DIR, urllib.parse.unquote(parsed.path[len("/audio/") :]), head_only=True)
+        self.send_response(HTTPStatus.NOT_FOUND)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
@@ -749,6 +824,8 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 return self._serve_file(STATIC_DIR, path[len("/static/") :])
             if path.startswith("/uploads/"):
                 return self._serve_file(UPLOADS_DIR, path[len("/uploads/") :])
+            if path.startswith("/audio/"):
+                return self._serve_media_file(AUDIO_DIR, urllib.parse.unquote(path[len("/audio/") :]))
 
             if path == "/api/health":
                 return self._send_json(HTTPStatus.OK, {"ok": True, "app": "study-quiz-studio", "port": SERVER_PORT})
@@ -1232,6 +1309,24 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 t = threading.Thread(target=_run_regrade_job, args=(job_id, att, quiz, target_qid), daemon=True)
                 t.start()
                 return self._send_json(HTTPStatus.OK, {"ok": True, "job_id": job_id})
+
+            if path == "/api/grade-question":
+                body = self._read_json()
+                quiz_id = str(body.get("quiz_id") or "")
+                qid = str(body.get("qid") or "")
+                quiz = load_quiz(quiz_id)
+                if not quiz:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到对应题包"})
+                q = next((x for x in quiz.get("questions", []) if x.get("id") == qid), None)
+                if not q:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到对应题目"})
+                if q.get("type") == "subjective":
+                    cfg = load_config()
+                    pfiles = [os.path.basename(x) for x in (body.get("photos") or []) if x]
+                    item = grade_subjective_question(q, str(body.get("answer") or ""), pfiles, UPLOADS_DIR, cfg)
+                else:
+                    item = grade_objective_question(q, body.get("answer"))
+                return self._send_json(HTTPStatus.OK, {"ok": True, "item": item})
 
             if path == "/api/window-closed":
                 self._send_json(HTTPStatus.OK, {"ok": True})

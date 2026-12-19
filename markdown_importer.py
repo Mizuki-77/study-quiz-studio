@@ -161,7 +161,13 @@ def _normalize_question(raw: dict[str, Any], index: int) -> dict[str, Any]:
     hints = str(raw.get("hints") or "").strip()
 
     qid = str(raw.get("id") or f"Q{index}").strip()
-    return {
+    audio = str(raw.get("audio") or "").strip()
+    audio_label = str(raw.get("audio_label") or "").strip()
+    try:
+        audio_max_plays = max(0, int(raw.get("audio_max_plays") or 0))
+    except (TypeError, ValueError):
+        audio_max_plays = 0
+    q_obj: dict[str, Any] = {
         "id": qid,
         "type": qtype,
         "subtype": subtype if qtype == "subjective" else "",
@@ -177,6 +183,13 @@ def _normalize_question(raw: dict[str, Any], index: int) -> dict[str, Any]:
         "reference_answer": ref_ans,
         "explanation": explanation,
     }
+    if audio:
+        q_obj["audio"] = audio
+        if audio_label:
+            q_obj["audio_label"] = audio_label
+        if audio_max_plays > 0:
+            q_obj["audio_max_plays"] = audio_max_plays
+    return q_obj
 
 
 def infer_exam_type(title: str, desc: str = "", filename: str = "") -> str:

@@ -64,7 +64,7 @@
     lineHeight: 1.78,
     containerWidth: 1260,
     studyFirst: true,
-    defaultInstantCheck: false,
+    defaultInstantCheck: true,
     defaultExpandChapters: true,
     reduceMotion: false
   };
@@ -93,6 +93,11 @@
     merged.fontSize = Math.max(12, Math.min(22, Number(merged.fontSize) || 14.5));
     merged.lineHeight = Number(merged.lineHeight) || 1.78;
     merged.containerWidth = Number(merged.containerWidth) || 1260;
+    if (!saved.instantCheckDefaultMigratedV1) {
+      merged.defaultInstantCheck = true;
+      merged.instantCheckDefaultMigratedV1 = true;
+      try { localStorage.setItem("quiz_studio_prefs_v1", JSON.stringify(merged)); } catch (e) {}
+    }
     return merged;
   }
 
@@ -189,7 +194,7 @@
   };
 
   window.resetPrefs = function () {
-    state.prefs = Object.assign({}, DEFAULT_PREFS);
+    state.prefs = Object.assign({}, DEFAULT_PREFS, { instantCheckDefaultMigratedV1: true });
     applyPrefs(state.prefs);
     savePrefs();
     syncPrefsModalUI();
@@ -524,6 +529,7 @@
   }
 
   function switchView(viewName) {
+    if (typeof stopAllAudio === "function") stopAllAudio();
     state.view = viewName;
     document.querySelectorAll(".nav-tab").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === viewName);
@@ -1860,6 +1866,7 @@
     if (!qs.length) { toast("该模式下没有可用题目"); return; }
 
     if (state.runner && state.runner.timerId) clearInterval(state.runner.timerId);
+    stopAllAudio();
     const draftKey = `quiz_draft_${quiz.id}_${mode}`;
     let savedDraft = null;
     try { savedDraft = JSON.parse(localStorage.getItem(draftKey) || "null"); } catch (e) {}
@@ -1870,7 +1877,8 @@
       curIdx: 0, viewMode: "single", instantCheck: Boolean(state.prefs && state.prefs.defaultInstantCheck),
       answers: (savedDraft && !customQids && savedDraft.answers) || {},
       photos: (savedDraft && !customQids && savedDraft.photos) || {},
-      photoUrls: {}, flags: {}, checked: {}, showHint: {}, revealed: {},
+      photoUrls: {}, flags: {}, checked: {}, showHint: {}, revealed: {}, liveGrades: {}, liveGrading: {},
+      audioExamMode: false, audioPlays: {}, audioRate: 1.0, audioCountdownId: null,
       elapsedSec: 0, paused: false, timerId: null
     };
     Object.values(r.photos).flat().forEach((fn) => { r.photoUrls[fn] = `/uploads/${fn}`; });
@@ -1911,12 +1919,230 @@
     return q.subtype || "大题";
   }
 
-  function isAnswerShown(r, q) {
-    if (!r || !q) return false;
-    if (r.revealed && r.revealed[q.id]) return true;
-    const isChoice = q.type === "single" || q.type === "multi" || q.type === "true_false";
-    return Boolean(isChoice && r.instantCheck && r.checked && r.checked[q.id]);
+  function normFill(s) {
+    return String(s || "").trim().toLowerCase().replace(/[\s,，。.;；:：!！?？'"“”‘’()（）\-_]+/g, "");
   }
+
+  function getFillAcceptable(q) {
+    if (q.acceptable_answers && q.acceptable_answers.length) return q.acceptable_answers;
+    return Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : []);
+  }
+
+  function evaluateLocalQuestion(r, q) {
+    if (!r || !q || !r.checked || !r.checked[q.id]) return null;
+    if (q.type === "single" || q.type === "multi" || q.type === "true_false") {
+      const sel = r.answers[q.id] || [];
+      const selSet = new Set(Array.isArray(sel) ? sel : [sel]);
+      if (selSet.size === 0) return null;
+      const ansArr = Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : []);
+      const ansSet = new Set(ansArr);
+      const isOk = selSet.size === ansSet.size && [...selSet].every((x) => ansSet.has(x));
+      return isOk ? "ok" : "bad";
+    }
+    if (q.type === "fill") {
+      const ua = String(r.answers[q.id] || "").trim();
+      if (!ua) return null;
+      const acc = getFillAcceptable(q);
+      const isOk = acc.some((a) => normFill(ua) === normFill(a));
+      return isOk ? "ok" : "bad";
+    }
+    const lg = r.liveGrades && r.liveGrades[q.id];
+    if (!lg) return null;
+    if (Number(lg.max_score) > 0 && Number(lg.earned) >= Number(lg.max_score)) return "ok";
+    return Number(lg.earned) > 0 ? "partial" : "bad";
+  }
+
+  function buildFillFeedbackHtml(r, q) {
+    const val = String((r && r.answers && r.answers[q.id]) || "").trim();
+    const acc = getFillAcceptable(q);
+    const ansText = acc.length ? acc.join(" / ") : (q.reference_answer || "暂无标准答案");
+    if (r && r.checked && r.checked[q.id] && val) {
+      const isOk = acc.some((a) => normFill(val) === normFill(a));
+      if (isOk) {
+        return `<div class="explain-box ok"><strong>✓ 回答正确</strong> · 标准答案：${esc(ansText)}${q.explanation ? `\n${esc(q.explanation)}` : ""}</div>`;
+      }
+      return `<div class="explain-box bad"><strong>✗ 回答有误</strong> · 你的填写：${esc(val)} ｜ 正确答案：${esc(ansText)}${q.explanation ? `\n${esc(q.explanation)}` : ""}</div>`;
+    }
+    if (r && r.revealed && r.revealed[q.id]) {
+      return `<div class="explain-box ok"><strong>参考答案：</strong>${esc(ansText)}${q.explanation ? `\n<strong>解析：</strong>${esc(q.explanation)}` : ""}</div>`;
+    }
+    return "";
+  }
+
+  function isAnswerShown(r, q) {
+    return Boolean(r && q && ((r.revealed && r.revealed[q.id]) || (r.checked && r.checked[q.id])));
+  }
+
+  function stopAllAudio() {
+    if (state.runner && state.runner.audioCountdownId) {
+      clearInterval(state.runner.audioCountdownId);
+      state.runner.audioCountdownId = null;
+    }
+    document.querySelectorAll("audio").forEach((a) => {
+      try { if (!a.paused) a.pause(); } catch (e) {}
+    });
+  }
+
+  function updateAudioUi(qid, elId, inReview) {
+    const r = state.runner;
+    const q = (!inReview && r) ? r.questions.find((x) => x.id === qid) : null;
+    const maxPlays = (q && Number(q.audio_max_plays)) || 1;
+    const played = (!inReview && r && r.audioPlays && r.audioPlays[qid]) || 0;
+    const locked = Boolean(!inReview && r && r.audioExamMode && played >= maxPlays);
+    const meta = document.getElementById(`audio-meta-${elId}`);
+    if (meta) meta.textContent = inReview ? "解析复听" : (r && r.audioExamMode ? `机考限播 ${played}/${maxPlays}` : `已听 ${played} 次`);
+    const playBtn = document.getElementById(`audio-playbtn-${elId}`);
+    const replayBtn = document.getElementById(`audio-replaybtn-${elId}`);
+    const el = document.getElementById(elId);
+    if (playBtn) {
+      playBtn.disabled = locked;
+      playBtn.textContent = (el && !el.paused && !el.ended) ? "⏸ 暂停" : "▶ 播放录音";
+    }
+    if (replayBtn) replayBtn.disabled = locked;
+  }
+
+  function renderAudioBox(q, r, opts = {}) {
+    if (!q || !q.audio) return "";
+    const inReview = Boolean(opts.inReview);
+    const isFirst = Boolean(opts.isFirst);
+    const maxPlays = Number(q.audio_max_plays) || 1;
+    const played = (!inReview && r && r.audioPlays && r.audioPlays[q.id]) || 0;
+    const rate = (!inReview && r && r.audioRate) || 1.0;
+    const locked = Boolean(!inReview && r && r.audioExamMode && played >= maxPlays);
+    const elId = (inReview ? "review-audio-" : "runner-audio-") + q.id;
+    const rates = [0.8, 1.0, 1.15];
+    const rateBtns = rates.map((v) =>
+      `<button type="button" class="btn btn-xs audio-rate-btn ${Math.abs(rate - v) < 0.01 ? "active" : ""}" data-rate="${v}" onclick="setAudioRate(${v})" aria-label="倍速 ${v} 倍">${v}×</button>`
+    ).join("");
+    const metaTxt = inReview ? "解析复听" : (r && r.audioExamMode ? `机考限播 ${played}/${maxPlays}` : `已听 ${played} 次`);
+    return `
+      <div class="audio-box" role="region" aria-label="题目听力音频">
+        <div class="audio-toolbar">
+          <span class="badge audio-src-badge">${esc(q.audio_label || "听力原声")}</span>
+          <button type="button" class="btn btn-xs btn-primary" id="audio-playbtn-${esc(elId)}" onclick="toggleQuestionAudio('${esc(q.id)}', '${esc(elId)}', ${inReview ? "true" : "false"})" ${locked ? "disabled" : ""}>▶ 播放录音</button>
+          <button type="button" class="btn btn-xs" id="audio-replaybtn-${esc(elId)}" onclick="replayQuestionAudio('${esc(q.id)}', '${esc(elId)}', ${inReview ? "true" : "false"})" ${locked ? "disabled" : ""}>↻ 重听</button>
+          <span class="audio-rate-group" role="group" aria-label="播放倍速">${rateBtns}</span>
+          <span class="audio-meta" id="audio-meta-${esc(elId)}">${esc(metaTxt)}</span>
+        </div>
+        <audio id="${esc(elId)}" class="audio-native" controls preload="metadata" ${!isFirst ? 'loading="lazy"' : ''} src="${esc(q.audio)}" aria-label="${esc(q.audio_label || q.id)}"
+          onplay="onQuestionAudioPlay('${esc(q.id)}', '${esc(elId)}', ${inReview ? "true" : "false"})"
+          onpause="onQuestionAudioPause('${esc(q.id)}', '${esc(elId)}', ${inReview ? "true" : "false"})"
+          onended="onQuestionAudioEnded('${esc(q.id)}', '${esc(elId)}', ${inReview ? "true" : "false"})"></audio>
+        ${inReview ? "" : `<div class="audio-countdown" id="audio-cd-${esc(elId)}" aria-live="polite"></div>`}
+      </div>
+    `;
+  }
+
+  window.toggleAudioExamMode = function (checked) {
+    const r = state.runner;
+    if (!r) return;
+    r.audioExamMode = Boolean(checked);
+    if (!r.audioExamMode && r.audioCountdownId) {
+      clearInterval(r.audioCountdownId);
+      r.audioCountdownId = null;
+      document.querySelectorAll(".audio-countdown").forEach((el) => { el.textContent = ""; });
+    }
+    r.questions.forEach((q) => { if (q.audio) updateAudioUi(q.id, "runner-audio-" + q.id, false); });
+  };
+
+  window.setAudioRate = function (rate) {
+    const val = Number(rate) || 1.0;
+    if (state.runner) state.runner.audioRate = val;
+    document.querySelectorAll("audio").forEach((a) => { a.playbackRate = val; });
+    document.querySelectorAll(".audio-rate-btn").forEach((b) => {
+      b.classList.toggle("active", Math.abs(Number(b.dataset.rate) - val) < 0.01);
+    });
+  };
+
+  window.toggleQuestionAudio = function (qid, elId, inReview) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (!el.paused && !el.ended) { el.pause(); return; }
+    if (!inReview && state.runner && state.runner.audioExamMode) {
+      const q = state.runner.questions.find((x) => x.id === qid);
+      const maxPlays = (q && Number(q.audio_max_plays)) || 1;
+      if ((state.runner.audioPlays[qid] || 0) >= maxPlays) {
+        toast("模拟机考模式每题仅限播放 1 遍（取消勾选可无限重听）");
+        return;
+      }
+    }
+    el.playbackRate = (state.runner && state.runner.audioRate) || 1.0;
+    el.play().catch((err) => toast("音频播放失败：" + err.message));
+  };
+
+  window.replayQuestionAudio = function (qid, elId, inReview) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (!inReview && state.runner && state.runner.audioExamMode) {
+      const q = state.runner.questions.find((x) => x.id === qid);
+      const maxPlays = (q && Number(q.audio_max_plays)) || 1;
+      if ((state.runner.audioPlays[qid] || 0) >= maxPlays) {
+        toast("模拟机考模式每题仅限播放 1 遍（取消勾选可无限重听）");
+        return;
+      }
+    }
+    el.currentTime = 0;
+    el.playbackRate = (state.runner && state.runner.audioRate) || 1.0;
+    el.play().catch((err) => toast("音频播放失败：" + err.message));
+  };
+
+  window.onQuestionAudioPlay = function (qid, elId, inReview) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const r = state.runner;
+    if (!inReview && r && r.audioExamMode) {
+      const q = r.questions.find((x) => x.id === qid);
+      const maxPlays = (q && Number(q.audio_max_plays)) || 1;
+      if ((r.audioPlays[qid] || 0) >= maxPlays) {
+        el.pause();
+        el.currentTime = 0;
+        toast("模拟机考模式每题仅限播放 1 遍（取消勾选可无限重听）");
+        updateAudioUi(qid, elId, false);
+        return;
+      }
+    }
+    document.querySelectorAll("audio").forEach((other) => {
+      if (other !== el && !other.paused) {
+        try { other.pause(); } catch (e) {}
+      }
+    });
+    if (r && r.audioRate) el.playbackRate = r.audioRate;
+    updateAudioUi(qid, elId, inReview);
+  };
+
+  window.onQuestionAudioPause = function (qid, elId, inReview) {
+    updateAudioUi(qid, elId, inReview);
+  };
+
+  window.onQuestionAudioEnded = function (qid, elId, inReview) {
+    const r = state.runner;
+    if (!inReview && r) {
+      r.audioPlays[qid] = (r.audioPlays[qid] || 0) + 1;
+      if (r.audioExamMode) {
+        if (r.audioCountdownId) clearInterval(r.audioCountdownId);
+        const cdEl = document.getElementById(`audio-cd-${elId}`);
+        let left = 15;
+        if (cdEl) cdEl.textContent = `停顿作答倒计时：${left}s`;
+        r.audioCountdownId = setInterval(() => {
+          left -= 1;
+          const node = document.getElementById(`audio-cd-${elId}`);
+          if (!node) {
+            clearInterval(r.audioCountdownId);
+            r.audioCountdownId = null;
+            return;
+          }
+          if (left > 0) {
+            node.textContent = `停顿作答倒计时：${left}s`;
+          } else {
+            node.textContent = "停顿结束，可切下一题";
+            clearInterval(r.audioCountdownId);
+            r.audioCountdownId = null;
+          }
+        }, 1000);
+      }
+    }
+    updateAudioUi(qid, elId, inReview);
+  };
 
   function renderRunner() {
     const container = document.getElementById("runner-container");
@@ -1930,37 +2156,45 @@
     const pct = Math.round((doneCount / Math.max(1, r.questions.length)) * 100);
     const modeLabel = r.mode === "objective" ? "只刷选择题" : r.mode === "subjective" ? "只刷大题" : r.mode === "wrong_retry" ? "错题专项重练" : "整卷模式";
     const allRevealed = r.questions.length > 0 && r.questions.every((q) => isAnswerShown(r, q));
+    const hasAudio = r.questions.some((q) => Boolean(q.audio));
 
     const barHtml = `
       <div class="runner-bar">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <strong style="font-size:1.04rem;">${esc(r.quiz.title)}</strong>
           <span class="badge">${modeLabel}</span>
-          <span style="color:var(--ink-muted);font-size:0.9rem;">进度 ${doneCount} / ${r.questions.length}</span>
+          <span id="runner-progress-text" style="color:var(--ink-muted);font-size:0.9rem;">进度 ${doneCount} / ${r.questions.length}</span>
         </div>
         <div class="chip-row">
           <button class="btn btn-xs btn-ghost" onclick="openStudyGuide('${esc(r.quiz.id)}', '${esc(r.mode)}')">${ICONS.book} 知识梳理</button>
           <span class="timer-pill">${ICONS.clock} <span id="runner-timer">${fmtSec(r.elapsedSec)}</span></span>
           <button class="btn btn-xs btn-ghost" onclick="togglePause()">${r.paused ? "继续" : "暂停"}</button>
           <button class="btn btn-xs" onclick="toggleViewMode()">${r.viewMode === "single" ? "整卷浏览" : "逐题模式"}</button>
+          ${hasAudio ? `<label style="display:inline-flex;align-items:center;gap:4px;font-size:0.86rem;color:var(--ink-muted);cursor:pointer;" title="开启后每题录音限放 1 遍，播完自动启动 15 秒停顿作答倒计时"><input type="checkbox" ${r.audioExamMode ? "checked" : ""} onchange="toggleAudioExamMode(this.checked)" />模拟机考（限听1遍）</label>` : ""}
           <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.86rem;color:var(--ink-muted);cursor:pointer;">
             <input type="checkbox" ${r.instantCheck ? "checked" : ""} onchange="toggleInstantCheck(this.checked)" />
-            即刻看解析
+            写完即判对错
           </label>
           <button class="btn btn-xs ${allRevealed ? "btn-mastered" : "btn-ghost"}" onclick="toggleRevealAllAnswers()" title="一键显示或隐藏本卷所有题目的参考答案">${ICONS.eye} ${allRevealed ? "隐藏全部答案" : "全部显答"}</button>
           <button class="btn btn-sm btn-primary" onclick="submitAttempt()">交卷并自动批改</button>
         </div>
-        <div class="runner-progress-track"><div class="runner-progress-fill" style="width:${pct}%"></div></div>
+        <div class="runner-progress-track"><div id="runner-progress-fill" class="runner-progress-fill" style="width:${pct}%"></div></div>
       </div>
     `;
 
+    let okCount = 0;
+    let badCount = 0;
     const dotsHtml = r.questions.map((q, idx) => {
       const cls = ["q-dot"];
       if (q.type === "subjective") cls.push("subj-dot");
       if (isAnswered(r, q)) cls.push("answered");
+      const st = evaluateLocalQuestion(r, q);
+      if (st === "ok") { cls.push("dot-ok"); okCount += 1; }
+      else if (st === "partial") { cls.push("dot-partial"); }
+      else if (st === "bad") { cls.push("dot-bad"); badCount += 1; }
       if (r.viewMode === "single" && idx === r.curIdx) cls.push("current");
       if (r.flags[q.id]) cls.push("flagged");
-      return `<button class="${cls.join(" ")}" title="第 ${idx + 1} 题 · ${typeLabel(q)}" onclick="jumpToQuestion(${idx})">${idx + 1}</button>`;
+      return `<button id="qdot-${esc(q.id)}" class="${cls.join(" ")}" title="第 ${idx + 1} 题 · ${typeLabel(q)}" onclick="jumpToQuestion(${idx})">${idx + 1}</button>`;
     }).join("");
 
     const flagCount = Object.values(r.flags).filter(Boolean).length;
@@ -1968,16 +2202,14 @@
       <div class="card runner-sidebar">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <strong>答题卡</strong>
-          <span class="badge badge-gray">${doneCount}/${r.questions.length}</span>
+          <span id="runner-card-count" class="badge badge-gray">${doneCount}/${r.questions.length}</span>
         </div>
         <div class="nav-grid">${dotsHtml}</div>
-        <div class="legend-row">
-          <span class="legend-dot"><i style="background:var(--primary-soft);border:1px solid var(--primary-border);"></i>已答 ${doneCount}</span>
-          <span class="legend-dot"><i style="background:var(--surface-soft);border:1px dashed var(--border-strong);"></i>大题</span>
-          <span class="legend-dot"><i style="background:#f59e0b;"></i>标记 ${flagCount}</span>
+        <div id="runner-legend-row" class="legend-row">
+          ${buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount)}
         </div>
         <div style="font-size:0.8rem;color:var(--ink-subtle);margin-top:10px;line-height:1.55;">
-          快捷键：A-D / 1-4 选选项 · ← / → 切题 · 大题区支持 Ctrl+V 直接贴图
+          快捷键：A-D / 1-4 选选项 · ← / → 切题${hasAudio ? " · R 重听录音" : ""} · 大题区支持 Ctrl+V 直接贴图
         </div>
       </div>
     `;
@@ -1986,7 +2218,7 @@
       ? [{ q: r.questions[r.curIdx], idx: r.curIdx }]
       : r.questions.map((q, idx) => ({ q, idx }));
 
-    const cardsHtml = qsToRender.map(({ q, idx }) => renderQuestionCard(r, q, idx)).join("");
+    const cardsHtml = qsToRender.map(({ q, idx }, renderIdx) => renderQuestionCard(r, q, idx, renderIdx === 0)).join("");
     const curQid = (r.questions[r.curIdx] && r.questions[r.curIdx].id) || "";
     const navFooter = r.viewMode === "single"
       ? `
@@ -2006,7 +2238,7 @@
     container.innerHTML = `${barHtml}<div class="runner-layout"><div>${cardsHtml}${navFooter}</div>${sidebarHtml}</div>`;
   }
 
-  function renderQuestionCard(r, q, idx) {
+  function renderQuestionCard(r, q, idx, isFirst = false) {
     const tagsHtml = (q.tags || []).slice(0, 4).map((t) => `<span class="badge badge-gray">${esc(t)}</span>`).join(" ");
     const revealed = Boolean(r.revealed && r.revealed[q.id]);
     const answerShown = isAnswerShown(r, q);
@@ -2015,7 +2247,7 @@
     if (q.type === "single" || q.type === "multi" || q.type === "true_false") {
       const sel = r.answers[q.id] || [];
       const selSet = new Set(Array.isArray(sel) ? sel : [sel]);
-      const checked = r.instantCheck && r.checked[q.id];
+      const checked = Boolean(r.checked && r.checked[q.id]);
       const showAns = Boolean(checked || revealed);
       const ansArr = Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : []);
       const ansSet = new Set(ansArr);
@@ -2036,13 +2268,13 @@
         `;
       }).join("") + `</div>`;
 
-      if (q.type === "multi" && r.instantCheck && !showAns) {
-        bodyHtml += `<div style="margin-top:12px;"><button class="btn btn-sm btn-soft" onclick="checkMultiInstant('${esc(q.id)}')">确认本题答案</button></div>`;
+      if (q.type === "multi" && !showAns) {
+        bodyHtml += `<div style="margin-top:12px;"><button class="btn btn-sm btn-primary" onclick="checkMultiInstant('${esc(q.id)}')">${ICONS.check} 核对本题</button></div>`;
       }
       if (showAns) {
         if (checked || (revealed && selSet.size > 0)) {
           const isOk = selSet.size === ansSet.size && [...selSet].every((x) => ansSet.has(x));
-          const title = isOk ? "回答正确" : `${checked ? "回答有误 · " : ""}正确答案：${ansArr.join("") || "暂无"}`;
+          const title = isOk ? "✓ 回答正确" : `✗ ${checked ? "回答有误 · " : ""}正确答案：${ansArr.join("") || "暂无"}`;
           bodyHtml += `<div class="explain-box ${isOk ? "ok" : "bad"}"><strong>${esc(title)}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
         } else {
           bodyHtml += `<div class="explain-box ok"><strong>参考答案：${esc(ansArr.join("") || "暂无")}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
@@ -2050,16 +2282,25 @@
       }
     } else if (q.type === "fill") {
       const val = r.answers[q.id] || "";
-      const acc = (q.acceptable_answers && q.acceptable_answers.length)
-        ? q.acceptable_answers
-        : (Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : []));
-      const ansText = acc.length ? acc.join(" / ") : (q.reference_answer || "暂无标准答案");
+      const fillStatus = evaluateLocalQuestion(r, q);
+      const fillCls = fillStatus === "ok" ? "fill-ok" : fillStatus === "bad" ? "fill-bad" : "";
       bodyHtml = `
-        <div class="answer-sheet">
-          <input type="text" class="subj-textarea" style="min-height:48px;height:auto;padding:10px 14px;" value="${esc(val)}"
-            placeholder="在这里输入填空答案..." oninput="onTextAnswer('${esc(q.id)}', this.value)" />
+        <div id="fill-sheet-${esc(q.id)}" class="answer-sheet ${fillCls}">
+          <input id="fill-input-${esc(q.id)}" type="text" class="subj-textarea" style="min-height:48px;height:auto;padding:10px 14px;" value="${esc(val)}"
+            placeholder="输入答案后按 Enter 或点下方「核对本题」立即看对错..."
+            oninput="onTextAnswer('${esc(q.id)}', this.value)"
+            onchange="onFillChange('${esc(q.id)}', this.value)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();checkFillInstant('${esc(q.id)}');}" />
+          <div class="sheet-dock">
+            <span style="font-size:0.83rem;color:var(--ink-subtle);">写完按 Enter 或离开输入框自动判对错</span>
+            <div class="chip-row">
+              ${q.hints ? `<button type="button" class="btn btn-xs btn-ghost" onclick="toggleHint('${esc(q.id)}')">${ICONS.bulb} ${r.showHint[q.id] ? "隐藏提示" : "审题提示"}</button>` : ""}
+              <button type="button" class="btn btn-xs btn-primary" onclick="checkFillInstant('${esc(q.id)}')">${ICONS.check} 核对本题</button>
+            </div>
+          </div>
         </div>
-        ${revealed ? `<div class="explain-box ok"><strong>参考答案：</strong>${esc(ansText)}${q.explanation ? `\n<strong>解析：</strong>${esc(q.explanation)}` : ""}</div>` : ""}
+        ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong>${esc(q.hints)}</div>` : ""}
+        <div id="fill-feedback-${esc(q.id)}">${buildFillFeedbackHtml(r, q)}</div>
       `;
     } else {
       const val = r.answers[q.id] || "";
@@ -2069,6 +2310,29 @@
       const extraExp = (q.explanation && q.explanation.trim() !== String(refAns).trim() && q.explanation.trim() !== String(q.hints || "").trim())
         ? `\n\n<strong>解析思路：</strong>${esc(q.explanation)}`
         : "";
+      const lg = r.liveGrades && r.liveGrades[q.id];
+      const isGradingNow = Boolean(r.liveGrading && r.liveGrading[q.id]);
+      const showLiveGrade = Boolean(lg && r.checked && r.checked[q.id]);
+      let liveGradeHtml = "";
+      if (showLiveGrade) {
+        const isFull = Number(lg.max_score) > 0 && Number(lg.earned) >= Number(lg.max_score);
+        const clsTone = isFull ? "ok" : Number(lg.earned) > 0 ? "warn" : "bad";
+        const verdictLabel = isFull ? "✓ 回答正确" : Number(lg.earned) > 0 ? "◐ 部分得分" : "✗ 回答有误";
+        const rbList = (lg.rubric_breakdown || []).map((rb) => `<li>${esc(rb.point)}：<strong>${rb.earned}/${rb.max} 分</strong>${rb.comment ? ` · ${esc(rb.comment)}` : ""}</li>`).join("");
+        const strengthsList = (lg.strengths || []).map((s) => `<li>${esc(s)}</li>`).join("");
+        const issuesList = (lg.issues || []).map((s) => `<li>${esc(s)}</li>`).join("");
+        liveGradeHtml = `
+          <div class="explain-box ${clsTone}">
+            <strong>${verdictLabel} · ${lg.earned} / ${lg.max_score} 分</strong> <span class="badge badge-gray" style="margin-left:6px;">${esc(lg.graded_by || "local")}</span>
+            ${lg.detailed_feedback ? `\n${esc(lg.detailed_feedback)}` : ""}
+            ${lg.ocr_text ? `\n\n<strong>手写识别：</strong>${esc(lg.ocr_text)}` : ""}
+            ${strengthsList ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengthsList}</ul></div>` : ""}
+            ${issuesList ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issuesList}</ul></div>` : ""}
+            ${rbList ? `<div class="answer-rubric"><strong>采分点得分：</strong><ul>${rbList}</ul></div>` : ""}
+            <details ${revealed ? "open" : ""} style="margin-top:10px;white-space:normal;"><summary style="cursor:pointer;font-weight:700;">查看完整参考答案</summary><div style="margin-top:6px;white-space:pre-wrap;">${esc(refAns)}</div></details>
+          </div>
+        `;
+      }
       const thumbs = photos.map((fn) => {
         const url = r.photoUrls[fn] || `/uploads/${fn}`;
         return `
@@ -2098,12 +2362,14 @@
               <div class="chip-row">
                 <span id="char-count-${esc(q.id)}" style="font-size:0.83rem;color:var(--ink-subtle);">${val.length} 字 · ${photos.length} 图</span>
                 ${q.hints ? `<button class="btn btn-xs btn-ghost" onclick="toggleHint('${esc(q.id)}')">${ICONS.bulb} ${r.showHint[q.id] ? "隐藏提示" : "审题提示"}</button>` : ""}
+                <button type="button" class="btn btn-xs btn-primary" ${isGradingNow ? "disabled" : ""} onclick="checkSubjectiveInstant('${esc(q.id)}')">${ICONS.check} ${isGradingNow ? "批改中..." : (showLiveGrade ? "重新核对" : "核对本题")}</button>
               </div>
             </div>
           </div>
           ${thumbs ? `<div class="photo-strip">${thumbs}</div>` : ""}
           ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong>${esc(q.hints)}</div>` : ""}
-          ${revealed ? `<div class="explain-box ok"><strong>参考答案：</strong>\n${esc(refAns)}${extraExp}${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>` : ""}
+          ${liveGradeHtml}
+          ${(revealed && !showLiveGrade) ? `<div class="explain-box ok"><strong>参考答案：</strong>\n${esc(refAns)}${extraExp}${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>` : ""}
         </div>
       `;
     }
@@ -2119,7 +2385,7 @@
             ${tagsHtml}
           </div>
           <div class="chip-row" style="gap:6px;">
-            <button class="btn btn-xs ${answerShown ? "btn-mastered" : "btn-soft"}" onclick="toggleRevealAnswer('${esc(q.id)}')" title="直接显示或隐藏本题参考答案与解析">
+            <button id="reveal-btn-${esc(q.id)}" class="btn btn-xs ${answerShown ? "btn-mastered" : "btn-soft"}" onclick="toggleRevealAnswer('${esc(q.id)}')" title="直接显示或隐藏本题参考答案与解析">
               ${ICONS.eye} ${answerShown ? "隐藏答案" : "显示答案"}
             </button>
             <button class="btn btn-xs btn-ghost" style="${r.flags[q.id] ? "color:var(--warn);" : ""}" onclick="toggleFlag('${esc(q.id)}')">
@@ -2127,6 +2393,7 @@
             </button>
           </div>
         </div>
+        ${renderAudioBox(q, r, { isFirst, inReview: false })}
         <div class="q-stem">${esc(q.stem)}</div>
         ${bodyHtml}
       </div>
@@ -2136,6 +2403,7 @@
   window.jumpToQuestion = function (idx) {
     const r = state.runner;
     if (!r || idx < 0 || idx >= r.questions.length) return;
+    stopAllAudio();
     r.curIdx = idx;
     if (r.viewMode === "all") {
       const el = document.getElementById(`qcard-${idx}`);
@@ -2145,7 +2413,7 @@
     }
   };
   window.togglePause = function () { if (state.runner) { state.runner.paused = !state.runner.paused; renderRunner(); } };
-  window.toggleViewMode = function () { if (state.runner) { state.runner.viewMode = state.runner.viewMode === "single" ? "all" : "single"; renderRunner(); } };
+  window.toggleViewMode = function () { if (state.runner) { stopAllAudio(); state.runner.viewMode = state.runner.viewMode === "single" ? "all" : "single"; renderRunner(); } };
   window.toggleInstantCheck = function (checked) { if (state.runner) { state.runner.instantCheck = checked; renderRunner(); } };
   window.toggleFlag = function (qid) { if (state.runner) { state.runner.flags[qid] = !state.runner.flags[qid]; renderRunner(); } };
   window.toggleHint = function (qid) { if (state.runner) { state.runner.showHint[qid] = !state.runner.showHint[qid]; renderRunner(); } };
@@ -2192,7 +2460,153 @@
     renderRunner();
   };
 
-  window.checkMultiInstant = function (qid) { if (state.runner) { state.runner.checked[qid] = true; renderRunner(); } };
+  let lastPointerDownInteractive = false;
+  document.addEventListener("pointerdown", (e) => {
+    lastPointerDownInteractive = Boolean(e.target && e.target.closest && e.target.closest("button, a, label, .q-dot, .opt-item"));
+  }, true);
+
+  function buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount) {
+    return [
+      `<span class="legend-dot"><i style="background:var(--primary-soft);border:1px solid var(--primary-border);"></i>已答 ${doneCount}</span>`,
+      (okCount + badCount > 0) ? `<span class="legend-dot"><i style="background:var(--ok);"></i>对 ${okCount}</span><span class="legend-dot"><i style="background:var(--bad);"></i>错 ${badCount}</span>` : "",
+      `<span class="legend-dot"><i style="background:var(--surface-soft);border:1px dashed var(--border-strong);"></i>大题</span>`,
+      `<span class="legend-dot"><i style="background:#f59e0b;"></i>标记 ${flagCount}</span>`
+    ].join("");
+  }
+
+  function syncRunnerCounters(r) {
+    if (!r) return;
+    const total = r.questions.length;
+    const doneCount = r.questions.filter((x) => isAnswered(r, x)).length;
+    const pct = Math.round((doneCount / Math.max(1, total)) * 100);
+    let okCount = 0;
+    let badCount = 0;
+    r.questions.forEach((x) => {
+      const s = evaluateLocalQuestion(r, x);
+      if (s === "ok") okCount += 1;
+      else if (s === "bad") badCount += 1;
+    });
+    const flagCount = Object.values(r.flags || {}).filter(Boolean).length;
+    const progText = document.getElementById("runner-progress-text");
+    if (progText) progText.textContent = `进度 ${doneCount} / ${total}`;
+    const progFill = document.getElementById("runner-progress-fill");
+    if (progFill) progFill.style.width = `${pct}%`;
+    const cardCnt = document.getElementById("runner-card-count");
+    if (cardCnt) cardCnt.textContent = `${doneCount}/${total}`;
+    const legend = document.getElementById("runner-legend-row");
+    if (legend) legend.innerHTML = buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount);
+  }
+
+  function syncFillDomInPlace(r, q, skipFeedbackShift = false) {
+    if (!r || !q) return;
+    const sheet = document.getElementById(`fill-sheet-${q.id}`);
+    const fb = document.getElementById(`fill-feedback-${q.id}`);
+    const dot = document.getElementById(`qdot-${q.id}`);
+    const revBtn = document.getElementById(`reveal-btn-${q.id}`);
+    const st = evaluateLocalQuestion(r, q);
+    if (sheet) {
+      sheet.classList.toggle("fill-ok", st === "ok");
+      sheet.classList.toggle("fill-bad", st === "bad");
+    }
+    if (fb && !skipFeedbackShift) fb.innerHTML = buildFillFeedbackHtml(r, q);
+    if (dot) {
+      dot.classList.toggle("answered", isAnswered(r, q));
+      dot.classList.toggle("dot-ok", st === "ok");
+      dot.classList.toggle("dot-bad", st === "bad");
+      dot.classList.toggle("dot-partial", st === "partial");
+    }
+    if (revBtn) {
+      const shown = isAnswerShown(r, q);
+      revBtn.classList.toggle("btn-mastered", shown);
+      revBtn.classList.toggle("btn-soft", !shown);
+      revBtn.innerHTML = `${ICONS.eye} ${shown ? "隐藏答案" : "显示答案"}`;
+    }
+    syncRunnerCounters(r);
+  }
+
+  window.checkMultiInstant = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const sel = r.answers[qid] || [];
+    if (!(Array.isArray(sel) ? sel.length : String(sel).trim())) {
+      toast("请先选择选项再核对");
+      return;
+    }
+    r.checked[qid] = true;
+    renderRunner();
+  };
+
+  window.checkFillInstant = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const val = String(r.answers[qid] || "").trim();
+    if (!val) {
+      toast("请先填写答案再核对");
+      const inp = document.getElementById(`fill-input-${qid}`);
+      if (inp) inp.focus();
+      return;
+    }
+    r.checked[qid] = true;
+    renderRunner();
+  };
+
+  window.onFillChange = function (qid, val) {
+    const r = state.runner;
+    if (!r) return;
+    r.answers[qid] = val;
+    saveDraft();
+    const q = r.questions.find((x) => x.id === qid);
+    if (q && r.instantCheck && String(val || "").trim()) {
+      r.checked[qid] = true;
+      const deferShift = lastPointerDownInteractive;
+      syncFillDomInPlace(r, q, deferShift);
+      if (deferShift) {
+        const savedIdx = r.curIdx;
+        setTimeout(() => {
+          if (state.runner === r && r.curIdx === savedIdx && r.checked && r.checked[qid]) {
+            const fb = document.getElementById(`fill-feedback-${qid}`);
+            if (fb) fb.innerHTML = buildFillFeedbackHtml(r, q);
+          }
+        }, 300);
+      }
+    } else {
+      syncRunnerCounters(r);
+    }
+  };
+
+  window.checkSubjectiveInstant = async function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    if (!isAnswered(r, q)) {
+      toast("请先敲字或拍照作答后再核对");
+      return;
+    }
+    if (!r.liveGrading) r.liveGrading = {};
+    if (!r.liveGrades) r.liveGrades = {};
+    r.liveGrading[qid] = true;
+    renderRunner();
+    try {
+      const res = await api("/api/grade-question", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quiz_id: r.quiz.id,
+          qid,
+          answer: String(r.answers[qid] || ""),
+          photos: r.photos[qid] || []
+        })
+      });
+      r.liveGrades[qid] = res.item;
+      r.checked[qid] = true;
+    } catch (err) {
+      toast("核对失败：" + err.message);
+    } finally {
+      r.liveGrading[qid] = false;
+      renderRunner();
+    }
+  };
 
   window.onTextAnswer = function (qid, val) {
     const r = state.runner;
@@ -2201,6 +2615,17 @@
     saveDraft();
     const el = document.getElementById(`char-count-${qid}`);
     if (el) el.textContent = `${val.length} 字 · ${(r.photos[qid] || []).length} 图`;
+    const q = r.questions.find((x) => x.id === qid);
+    if (q) {
+      if (q.type === "fill" && r.checked && r.checked[qid]) {
+        r.checked[qid] = false;
+        syncFillDomInPlace(r, q);
+      } else {
+        const dot = document.getElementById(`qdot-${qid}`);
+        if (dot) dot.classList.toggle("answered", isAnswered(r, q));
+        syncRunnerCounters(r);
+      }
+    }
   };
 
   // ---------------- Photo Upload / Paste / Webcam / Mobile QR ----------------
@@ -2374,6 +2799,7 @@
   window.submitAttempt = async function () {
     const r = state.runner;
     if (!r) return;
+    stopAllAudio();
     const unanswered = r.questions.filter((q) => !isAnswered(r, q)).length;
     if (unanswered > 0 && !confirm(`还有 ${unanswered} 题未作答，确定现在交卷并自动批改吗？`)) return;
 
@@ -2592,7 +3018,9 @@
 
     if (it.kind === "objective") {
       const ua = Array.isArray(it.user_answer) ? (it.user_answer.join("") || "未作答") : (it.user_answer || "未作答");
-      const ca = Array.isArray(it.correct_answer) ? it.correct_answer.join("") : String(it.correct_answer || "");
+      const ca = Array.isArray(it.correct_answer)
+        ? (q.type === "fill" ? it.correct_answer.join(" / ") : it.correct_answer.join(""))
+        : String(it.correct_answer || "");
       const opts = (q.options || []).map((o) => {
         const isC = (it.correct_answer || []).includes(o.key);
         const isU = (it.user_answer || []).includes(o.key);
@@ -2605,6 +3033,7 @@
             <div class="chip-row"><strong>${esc(it.qid)}</strong><span class="badge badge-gray">${typeLabel(q)}</span>${scoreBadge}</div>
             <span style="font-size:0.9rem;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：<strong style="color:var(--ok);">${esc(ca)}</strong></span>
           </div>
+          ${renderAudioBox(q, null, { isFirst: false, inReview: true })}
           <div class="q-stem">${esc(q.stem || "")}</div>
           ${opts ? `<div class="opt-list">${opts}</div>` : ""}
           <div class="explain-box ${isFull ? "ok" : "bad"}"><strong>解析：</strong>${esc(it.explanation || q.explanation || "暂无解析")}</div>
@@ -2903,6 +3332,7 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
         const q = r.questions[r.curIdx];
         if (e.key === "ArrowLeft") { jumpToQuestion(r.curIdx - 1); return; }
         if (e.key === "ArrowRight") { jumpToQuestion(r.curIdx + 1); return; }
+        if (e.key.toLowerCase() === "r" && q && q.audio) { e.preventDefault(); replayQuestionAudio(q.id, "runner-audio-" + q.id, false); return; }
         if (q && (q.type === "single" || q.type === "multi")) {
           const map = { "1": "A", "2": "B", "3": "C", "4": "D", "a": "A", "b": "B", "c": "C", "d": "D" };
           const k = map[e.key.toLowerCase()];

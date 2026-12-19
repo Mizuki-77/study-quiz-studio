@@ -3,6 +3,7 @@ data/config.json
 data/runtime_state.json
 data/submissions/
 data/uploads/
+data/audio/
 data/edge_app_profile/
 
 # Ignore extra/personal quizzes by default; keep only the 4 public sample packs
