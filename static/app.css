@@ -899,6 +899,7 @@ button, input, select, textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
@@ -1088,6 +1089,20 @@ button, input, select, textarea {
 .explain-box.ok { background: var(--ok-soft); border-color: var(--ok-border); }
 .explain-box.bad { background: var(--bad-soft); border-color: var(--bad-border); }
 .explain-box.warn { background: var(--warn-soft); border-color: var(--warn-border); }
+
+.answer-rubric {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--ok-border);
+  white-space: normal;
+}
+.answer-rubric ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+}
+.answer-rubric li + li {
+  margin-top: 3px;
+}
 
 /* Result Dashboard & SVG Score Ring */
 .score-hero {

@@ -1870,7 +1870,7 @@
       curIdx: 0, viewMode: "single", instantCheck: Boolean(state.prefs && state.prefs.defaultInstantCheck),
       answers: (savedDraft && !customQids && savedDraft.answers) || {},
       photos: (savedDraft && !customQids && savedDraft.photos) || {},
-      photoUrls: {}, flags: {}, checked: {}, showHint: {},
+      photoUrls: {}, flags: {}, checked: {}, showHint: {}, revealed: {},
       elapsedSec: 0, paused: false, timerId: null
     };
     Object.values(r.photos).flat().forEach((fn) => { r.photoUrls[fn] = `/uploads/${fn}`; });
@@ -1911,6 +1911,13 @@
     return q.subtype || "大题";
   }
 
+  function isAnswerShown(r, q) {
+    if (!r || !q) return false;
+    if (r.revealed && r.revealed[q.id]) return true;
+    const isChoice = q.type === "single" || q.type === "multi" || q.type === "true_false";
+    return Boolean(isChoice && r.instantCheck && r.checked && r.checked[q.id]);
+  }
+
   function renderRunner() {
     const container = document.getElementById("runner-container");
     const r = state.runner;
@@ -1922,6 +1929,7 @@
     const doneCount = r.questions.filter((q) => isAnswered(r, q)).length;
     const pct = Math.round((doneCount / Math.max(1, r.questions.length)) * 100);
     const modeLabel = r.mode === "objective" ? "只刷选择题" : r.mode === "subjective" ? "只刷大题" : r.mode === "wrong_retry" ? "错题专项重练" : "整卷模式";
+    const allRevealed = r.questions.length > 0 && r.questions.every((q) => isAnswerShown(r, q));
 
     const barHtml = `
       <div class="runner-bar">
@@ -1939,6 +1947,7 @@
             <input type="checkbox" ${r.instantCheck ? "checked" : ""} onchange="toggleInstantCheck(this.checked)" />
             即刻看解析
           </label>
+          <button class="btn btn-xs ${allRevealed ? "btn-mastered" : "btn-ghost"}" onclick="toggleRevealAllAnswers()" title="一键显示或隐藏本卷所有题目的参考答案">${ICONS.eye} ${allRevealed ? "隐藏全部答案" : "全部显答"}</button>
           <button class="btn btn-sm btn-primary" onclick="submitAttempt()">交卷并自动批改</button>
         </div>
         <div class="runner-progress-track"><div class="runner-progress-fill" style="width:${pct}%"></div></div>
@@ -1999,17 +2008,21 @@
 
   function renderQuestionCard(r, q, idx) {
     const tagsHtml = (q.tags || []).slice(0, 4).map((t) => `<span class="badge badge-gray">${esc(t)}</span>`).join(" ");
+    const revealed = Boolean(r.revealed && r.revealed[q.id]);
+    const answerShown = isAnswerShown(r, q);
     let bodyHtml = "";
 
     if (q.type === "single" || q.type === "multi" || q.type === "true_false") {
       const sel = r.answers[q.id] || [];
       const selSet = new Set(Array.isArray(sel) ? sel : [sel]);
       const checked = r.instantCheck && r.checked[q.id];
-      const ansSet = new Set(q.answer || []);
+      const showAns = Boolean(checked || revealed);
+      const ansArr = Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : []);
+      const ansSet = new Set(ansArr);
 
       bodyHtml = `<div class="opt-list">` + (q.options || []).map((opt) => {
         const cls = ["opt-item"];
-        if (checked) {
+        if (showAns) {
           if (ansSet.has(opt.key)) cls.push("correct");
           else if (selSet.has(opt.key)) cls.push("wrong");
         } else if (selSet.has(opt.key)) {
@@ -2023,24 +2036,39 @@
         `;
       }).join("") + `</div>`;
 
-      if (q.type === "multi" && r.instantCheck && !checked) {
+      if (q.type === "multi" && r.instantCheck && !showAns) {
         bodyHtml += `<div style="margin-top:12px;"><button class="btn btn-sm btn-soft" onclick="checkMultiInstant('${esc(q.id)}')">确认本题答案</button></div>`;
       }
-      if (checked) {
-        const isOk = selSet.size === ansSet.size && [...selSet].every((x) => ansSet.has(x));
-        bodyHtml += `<div class="explain-box ${isOk ? "ok" : "bad"}"><strong>${isOk ? "回答正确" : `回答有误 · 正确答案：${(q.answer || []).join("")}`}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
+      if (showAns) {
+        if (checked || (revealed && selSet.size > 0)) {
+          const isOk = selSet.size === ansSet.size && [...selSet].every((x) => ansSet.has(x));
+          const title = isOk ? "回答正确" : `${checked ? "回答有误 · " : ""}正确答案：${ansArr.join("") || "暂无"}`;
+          bodyHtml += `<div class="explain-box ${isOk ? "ok" : "bad"}"><strong>${esc(title)}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
+        } else {
+          bodyHtml += `<div class="explain-box ok"><strong>参考答案：${esc(ansArr.join("") || "暂无")}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
+        }
       }
     } else if (q.type === "fill") {
       const val = r.answers[q.id] || "";
+      const acc = (q.acceptable_answers && q.acceptable_answers.length)
+        ? q.acceptable_answers
+        : (Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : []));
+      const ansText = acc.length ? acc.join(" / ") : (q.reference_answer || "暂无标准答案");
       bodyHtml = `
         <div class="answer-sheet">
           <input type="text" class="subj-textarea" style="min-height:48px;height:auto;padding:10px 14px;" value="${esc(val)}"
             placeholder="在这里输入填空答案..." oninput="onTextAnswer('${esc(q.id)}', this.value)" />
         </div>
+        ${revealed ? `<div class="explain-box ok"><strong>参考答案：</strong>${esc(ansText)}${q.explanation ? `\n<strong>解析：</strong>${esc(q.explanation)}` : ""}</div>` : ""}
       `;
     } else {
       const val = r.answers[q.id] || "";
       const photos = r.photos[q.id] || [];
+      const refAns = q.reference_answer || (Array.isArray(q.answer) ? q.answer.join(" / ") : q.answer) || q.explanation || "暂无参考答案";
+      const rubricItems = (q.rubric || []).map((rb) => `<li>${esc(rb.point)}（${rb.score} 分）</li>`).join("");
+      const extraExp = (q.explanation && q.explanation.trim() !== String(refAns).trim() && q.explanation.trim() !== String(q.hints || "").trim())
+        ? `\n\n<strong>解析思路：</strong>${esc(q.explanation)}`
+        : "";
       const thumbs = photos.map((fn) => {
         const url = r.photoUrls[fn] || `/uploads/${fn}`;
         return `
@@ -2075,6 +2103,7 @@
           </div>
           ${thumbs ? `<div class="photo-strip">${thumbs}</div>` : ""}
           ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong>${esc(q.hints)}</div>` : ""}
+          ${revealed ? `<div class="explain-box ok"><strong>参考答案：</strong>\n${esc(refAns)}${extraExp}${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>` : ""}
         </div>
       `;
     }
@@ -2089,9 +2118,14 @@
             <span class="badge badge-warn">${q.score} 分</span>
             ${tagsHtml}
           </div>
-          <button class="btn btn-xs btn-ghost" style="${r.flags[q.id] ? "color:var(--warn);" : ""}" onclick="toggleFlag('${esc(q.id)}')">
-            ${ICONS.flag} ${r.flags[q.id] ? "已标记" : esc(q.id)}
-          </button>
+          <div class="chip-row" style="gap:6px;">
+            <button class="btn btn-xs ${answerShown ? "btn-mastered" : "btn-soft"}" onclick="toggleRevealAnswer('${esc(q.id)}')" title="直接显示或隐藏本题参考答案与解析">
+              ${ICONS.eye} ${answerShown ? "隐藏答案" : "显示答案"}
+            </button>
+            <button class="btn btn-xs btn-ghost" style="${r.flags[q.id] ? "color:var(--warn);" : ""}" onclick="toggleFlag('${esc(q.id)}')">
+              ${ICONS.flag} ${r.flags[q.id] ? "已标记" : esc(q.id)}
+            </button>
+          </div>
         </div>
         <div class="q-stem">${esc(q.stem)}</div>
         ${bodyHtml}
@@ -2115,6 +2149,32 @@
   window.toggleInstantCheck = function (checked) { if (state.runner) { state.runner.instantCheck = checked; renderRunner(); } };
   window.toggleFlag = function (qid) { if (state.runner) { state.runner.flags[qid] = !state.runner.flags[qid]; renderRunner(); } };
   window.toggleHint = function (qid) { if (state.runner) { state.runner.showHint[qid] = !state.runner.showHint[qid]; renderRunner(); } };
+
+  window.toggleRevealAnswer = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    if (!r.revealed) r.revealed = {};
+    const q = r.questions.find((x) => x.id === qid);
+    if (isAnswerShown(r, q)) {
+      r.revealed[qid] = false;
+      r.checked[qid] = false;
+    } else {
+      r.revealed[qid] = true;
+    }
+    renderRunner();
+  };
+
+  window.toggleRevealAllAnswers = function () {
+    const r = state.runner;
+    if (!r) return;
+    if (!r.revealed) r.revealed = {};
+    const allShown = r.questions.length > 0 && r.questions.every((q) => isAnswerShown(r, q));
+    r.questions.forEach((q) => {
+      r.revealed[q.id] = !allShown;
+      if (allShown) r.checked[q.id] = false;
+    });
+    renderRunner();
+  };
 
   window.selectOption = function (qid, key, qtype) {
     const r = state.runner;

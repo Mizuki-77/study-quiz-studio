@@ -14,7 +14,7 @@ import zipfile
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(APP_DIR, "dist")
 TMP_DIR = os.path.join(APP_DIR, "_tmp")
-VERSION = "v1.3.1"
+VERSION = "v1.3.2"
 
 EMBED_PY_VER = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
 EMBED_ZIP_NAME = f"python-{EMBED_PY_VER}-embed-amd64.zip"
