@@ -274,6 +274,123 @@ def _call_llm(
     return text
 
 
+def _parse_data_url_image(data_url: str) -> tuple[str, str] | None:
+    s = str(data_url or "").strip()
+    if not s.startswith("data:image/"):
+        return None
+    m = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", s, flags=re.S)
+    if not m:
+        return None
+    return m.group(1).lower(), m.group(2).strip()
+
+
+def chat_with_ai(
+    messages: list[dict[str, Any]],
+    context_text: str,
+    config: dict[str, Any],
+    timeout: int = 90,
+) -> dict[str, Any]:
+    api_key = (config.get("api_key") or "").strip()
+    if not api_key:
+        raise RuntimeError("请先点击右上角「AI 设置」配置 API Key")
+    protocol = (config.get("protocol") or "openai_compatible").strip().lower()
+    base_url = (config.get("base_url") or "").strip().rstrip("/")
+    model = (config.get("model") or "").strip()
+    if not base_url or not model:
+        raise RuntimeError("请填写完整的 Base URL 和模型名称")
+
+    system_prompt = (
+        "你是耐心、清晰、直奔重点的高校课程辅导助教，帮助学生理解数学（含法语数学术语）、法语、英语、物理、思政等课程的题目与知识点。\n"
+        "回复规范：\n"
+        "1. 先直接给核心结论或解题思路，再分步骤讲推导，不要客套寒暄。\n"
+        "2. 所有数学公式必须使用标准 LaTeX 语法（行内公式用 $...$，独立公式块用 $$...$$），便于前端 KaTeX 渲染，不要写裸露的 Σ_{...} 伪公式。\n"
+        "3. 如果学生上传了截图或手写草稿，先定位具体哪一步对、哪一步有误。\n"
+        "4. 善用简短列表和加粗突出关键定理/易错点。"
+    )
+    ctx = (context_text or "").strip()
+    if ctx:
+        system_prompt += f"\n\n【当前题目/讲义参考上下文】\n{ctx[:6000]}"
+
+    cleaned: list[dict[str, Any]] = []
+    for raw in (messages or [])[-20:]:
+        if not isinstance(raw, dict):
+            continue
+        role = str(raw.get("role") or "").strip().lower()
+        if role not in ("user", "assistant"):
+            continue
+        text = str(raw.get("content") or "").strip()
+        raw_imgs = raw.get("images") or []
+        imgs: list[tuple[str, str]] = []
+        if isinstance(raw_imgs, list):
+            for u in raw_imgs[:4]:
+                parsed = _parse_data_url_image(u)
+                if parsed:
+                    imgs.append(parsed)
+        if not text and not imgs:
+            continue
+        cleaned.append({"role": role, "text": text, "images": imgs})
+
+    while cleaned and cleaned[0]["role"] != "user":
+        cleaned.pop(0)
+    if not cleaned:
+        raise RuntimeError("请输入有效问题后再发送")
+
+    if protocol == "gemini_native":
+        model_id = model[7:] if model.startswith("models/") else model
+        url = f"{base_url}/v1beta/models/{urllib.parse.quote(model_id, safe='')}:generateContent?key={urllib.parse.quote(api_key, safe='')}"
+        contents: list[dict[str, Any]] = []
+        for m in cleaned:
+            parts: list[dict[str, Any]] = []
+            if m["text"]:
+                parts.append({"text": m["text"]})
+            for mime, b64 in m["images"]:
+                parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+            contents.append({"role": "model" if m["role"] == "assistant" else "user", "parts": parts})
+        payload: dict[str, Any] = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": contents,
+            "generationConfig": {"temperature": 0.4},
+        }
+        resp = _http_post_json(url, payload, {}, config, timeout=timeout)
+        cands = resp.get("candidates") or []
+        if not cands:
+            raise RuntimeError(f"Gemini 未返回有效内容：{json.dumps(resp, ensure_ascii=False)[:240]}")
+        out_parts = (cands[0].get("content") or {}).get("parts") or []
+        reply = "".join(str(p.get("text") or "") for p in out_parts).strip()
+        if not reply:
+            raise RuntimeError("Gemini 返回内容为空")
+        return {"reply": reply, "model": model}
+
+    url = base_url if base_url.endswith("/chat/completions") else f"{base_url}/chat/completions"
+    api_msgs: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+    for m in cleaned:
+        if m["images"]:
+            content_arr: list[dict[str, Any]] = []
+            if m["text"]:
+                content_arr.append({"type": "text", "text": m["text"]})
+            for mime, b64 in m["images"]:
+                content_arr.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+            api_msgs.append({"role": m["role"], "content": content_arr})
+        else:
+            api_msgs.append({"role": m["role"], "content": m["text"]})
+
+    payload = {"model": model, "temperature": 0.4, "messages": api_msgs}
+    headers = {"Authorization": f"Bearer {api_key}"}
+    resp = _http_post_json(url, payload, headers, config, timeout=timeout)
+    choices = resp.get("choices") or []
+    if not choices:
+        raise RuntimeError(f"模型未返回有效 choices：{json.dumps(resp, ensure_ascii=False)[:240]}")
+    msg = choices[0].get("message") or {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        reply = "".join(str(part.get("text") or "") for part in content if isinstance(part, dict)).strip()
+    else:
+        reply = str(content or "").strip()
+    if not reply:
+        raise RuntimeError("模型返回内容为空")
+    return {"reply": reply, "model": model}
+
+
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
     s = raw_text.strip()
     # Strip markdown fences

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>刷题复习工坊</title>
   <link rel="icon" type="image/x-icon" href="/static/app_icon.ico" />
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css" />
   <link rel="stylesheet" href="/static/app.css" />
   <link rel="stylesheet" href="/static/ui-polish.css" />
 </head>
@@ -50,6 +51,10 @@
         </button>
         <button id="btn-open-prefs" class="icon-btn" title="外观、字体与阅读设置">
           <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="btn-open-chat" class="ai-chat-topbtn" title="打开 AI 学习助教对话（随时问当前题目或知识点）">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="chat-topbtn-label">AI 助教</span>
         </button>
         <button id="btn-open-settings" class="ai-pill" title="配置大模型 API Key 与代理 (Ctrl+,)">
           <span id="ai-status-dot" class="dot off"></span>
@@ -419,7 +424,35 @@
     <img id="lightbox-img" class="lightbox-img" src="" alt="手写答题大图" onclick="event.stopPropagation()" />
   </div>
 
+  <div id="ai-chat-backdrop" class="chat-backdrop" onclick="closeAiChat()"></div>
+  <aside id="ai-chat-drawer" class="chat-drawer" aria-label="AI 学习助教">
+    <div class="chat-head">
+      <div class="chip-row" style="gap:8px;min-width:0;">
+        <strong>AI 学习助教</strong>
+        <span id="chat-model-badge" class="badge badge-gray">未配置</span>
+      </div>
+      <div class="chip-row" style="gap:6px;flex-shrink:0;">
+        <button type="button" class="btn btn-xs btn-ghost" onclick="clearAiChat()" title="清空当前对话记录">清空</button>
+        <button type="button" class="btn btn-xs btn-ghost" onclick="closeAiChat()">关闭</button>
+      </div>
+    </div>
+    <div id="chat-context-bar" class="chat-context-bar"></div>
+    <div id="chat-messages" class="chat-messages"></div>
+    <div class="chat-composer">
+      <div id="chat-img-strip" class="chat-img-strip" style="display:none;"></div>
+      <div class="chat-input-row">
+        <input type="file" id="chat-img-file" accept="image/*" multiple style="display:none;" />
+        <button type="button" id="btn-chat-pick-img" class="icon-btn" title="附加题目截图或手写照片（也支持 Ctrl+V 直接粘贴）">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <textarea id="chat-input" rows="2" placeholder="输入问题问 AI（支持公式、Enter 发送、Shift+Enter 换行、Ctrl+V 贴图）..."></textarea>
+        <button type="button" id="btn-chat-send" class="btn btn-sm btn-primary">发送</button>
+      </div>
+    </div>
+  </aside>
+
   <div id="toast" class="toast"></div>
+  <script src="/static/vendor/katex/katex.min.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/ui-fx.js"></script>
 </body>

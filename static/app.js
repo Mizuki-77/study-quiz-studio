@@ -19,7 +19,8 @@
     clock: `<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
     play: `<svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
     sun: `<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
-    moon: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+    moon: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    chat: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
   };
 
   const SUBJECT_META = {
@@ -51,7 +52,15 @@
     qrPollId: null,
     qrTargetQid: null,
     camStream: null,
-    camTargetQid: null
+    camTargetQid: null,
+    chat: {
+      open: false,
+      messages: [],
+      sending: false,
+      attachContext: true,
+      customContext: null,
+      pendingImages: []
+    }
   };
 
   // ---------------- Theme & Reading Preferences ----------------
@@ -266,22 +275,212 @@
     return s;
   }
 
+  function normalizeUnicodeToTeX(expr) {
+    let s = String(expr || "").trim();
+    s = s.replace(/−/g, "-");
+    const supMap = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "ⁿ": "n", "⁺": "+", "⁻": "-" };
+    s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]+/g, (m) => `^{${Array.from(m).map((c) => supMap[c] || c).join("")}}`);
+    const symMap = [
+      [/Σ|∑/g, "\\sum "],
+      [/Π|∏/g, "\\prod "],
+      [/∫/g, "\\int "],
+      [/≤/g, "\\le "],
+      [/≥/g, "\\ge "],
+      [/≠/g, "\\ne "],
+      [/≈/g, "\\approx "],
+      [/±/g, "\\pm "],
+      [/×/g, "\\times "],
+      [/·/g, " \\cdot "],
+      [/∘/g, "\\circ "],
+      [/∞/g, "\\infty "],
+      [/∉/g, "\\notin "],
+      [/∈/g, "\\in "],
+      [/⊆/g, "\\subseteq "],
+      [/⊂/g, "\\subset "],
+      [/∪/g, "\\cup "],
+      [/∩/g, "\\cap "],
+      [/∅/g, "\\emptyset "],
+      [/∀/g, "\\forall "],
+      [/∃/g, "\\exists "],
+      [/ℕ/g, "\\mathbb{N}"],
+      [/ℤ/g, "\\mathbb{Z}"],
+      [/ℚ/g, "\\mathbb{Q}"],
+      [/ℝ/g, "\\mathbb{R}"],
+      [/ℂ/g, "\\mathbb{C}"],
+      [/⟺/g, "\\Longleftrightarrow "],
+      [/⟹/g, "\\Longrightarrow "],
+      [/⇔/g, "\\Leftrightarrow "],
+      [/⇒/g, "\\Rightarrow "],
+      [/⇐/g, "\\Leftarrow "],
+      [/→/g, "\\to "],
+      [/↦/g, "\\mapsto "],
+      [/√\(([^()]+)\)/g, "\\sqrt{$1}"],
+      [/√([a-zA-Z0-9]+)/g, "\\sqrt{$1}"],
+      [/∛([a-zA-Z0-9]+)/g, "\\sqrt[3]{$1}"],
+      [/α/g, "\\alpha "], [/β/g, "\\beta "], [/γ/g, "\\gamma "], [/δ/g, "\\delta "],
+      [/Δ/g, "\\Delta "], [/θ/g, "\\theta "], [/λ/g, "\\lambda "], [/π/g, "\\pi "], [/σ/g, "\\sigma "]
+    ];
+    for (const [re, to] of symMap) s = s.replace(re, to);
+    s = s.replace(/\\(sum|prod|int)\s+_/g, "\\$1_");
+    return s;
+  }
+
+  function upgradeSlashFractionsInTeX(tex) {
+    let s = String(tex || "");
+    if (/\\frac\b/.test(s)) return s;
+    s = s.replace(/\[([^\[\]]+)\]\s*\/\s*([A-Za-z0-9]+(?:\^(?:\{[^{}]+\}|[A-Za-z0-9]))?)/g, "\\frac{$1}{$2}");
+    s = s.replace(/([A-Za-z0-9]+(?:\([^()]+\))+(?:\^(?:\{[^{}]+\}|[A-Za-z0-9]))?)\s*\/\s*([A-Za-z0-9]+(?:\^(?:\{[^{}]+\}|[A-Za-z0-9]))?)/g, "\\frac{$1}{$2}");
+    s = s.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
+    s = s.replace(/\(([^()]+)\)\s*\/\s*([A-Za-z0-9]+(?:\^(?:\{[^{}]+\}|[A-Za-z0-9]))?)/g, "\\frac{$1}{$2}");
+    return s;
+  }
+
+  function renderKaTeX(expr, displayMode = false) {
+    const raw = String(expr || "").trim();
+    if (!raw) return "";
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        let tex = normalizeUnicodeToTeX(raw);
+        if (!/\\frac\b/.test(tex) && (tex.includes("\\sum") || tex.includes("\\prod") || tex.includes("\\int") || /\([^()]+\)\s*\//.test(tex) || /\[[^\[\]]+\]\s*\//.test(tex))) {
+          tex = upgradeSlashFractionsInTeX(tex);
+        }
+        return window.katex.renderToString(tex, {
+          displayMode: Boolean(displayMode),
+          throwOnError: false,
+          strict: "ignore",
+          trust: false
+        });
+      } catch (e) {}
+    }
+    return beautifyMath(esc(raw));
+  }
+
+  function isStandalonePseudoEquationLine(line) {
+    const t = String(line || "").trim();
+    if (!t || /[\u4e00-\u9fff]/.test(t)) return false;
+    if (!/[ΣΠ∫∑∏]\s*(?:_\{[^{}]+\}|_[A-Za-z0-9]+)/.test(t)) return false;
+    if (/^(?:Soit|Étape|Etape|Posons|Par|Or|Donc|Les|D['’]après|Conclusion|Calculons|On|Pour|Montrer|Démontrer|Vérifier|Résoudre|Calculer|Exemple|Note|Remarque|Where|Let|Since|Thus|Step)\b/i.test(t)) {
+      return false;
+    }
+    if (/\b(?:sont|est|en bijection|jouent|valant|vaut|pour tout|allant de|avec|où)\b/i.test(t)) return false;
+    return true;
+  }
+
+  function tokenizePseudoMathRaw(rawLine, tokens) {
+    let s = String(rawLine || "");
+    s = s.replace(/(?:(?:[A-Za-z]\s*=\s*(?:2\s*)?)?[ΣΠ∫∑∏]\s*(?:_\{[^{}]+\}|_[A-Za-z0-9]+)(?:\s*\^(?:\{[^{}]+\}|[A-Za-z0-9]+))?(?:\s*(?:[A-Za-z0-9(){}\[\]+\-−·/\\^⁰¹²³⁴⁵⁶⁷⁸⁹_≤≥=,\s]*[A-Za-z0-9)}\]⁰¹²³⁴⁵⁶⁷⁸⁹]))?)/g, (m) => {
+      let clean = m.trim();
+      if (!clean) return m;
+      const trail = clean.match(/(\s*[.,;:]+)$/);
+      let suffix = "";
+      if (trail) {
+        suffix = trail[1];
+        clean = clean.slice(0, -suffix.length).trim();
+      }
+      if (!clean) return m;
+      tokens.push(`<span class="md-math">${renderKaTeX(clean, false)}</span>`);
+      return `\u0000MATH${tokens.length - 1}\u0000${suffix}`;
+    });
+    s = s.replace(/[A-Za-z0-9)\]]+(?:_\{[^{}]+\}|\^\{[^{}]+\})+/g, (m) => {
+      tokens.push(`<span class="md-math">${renderKaTeX(m, false)}</span>`);
+      return `\u0000MATH${tokens.length - 1}\u0000`;
+    });
+    return s;
+  }
+
+  function renderInlineMathPlain(rawLine) {
+    let s = String(rawLine || "");
+    const tokens = [];
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, inner) => {
+      tokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
+      return `\u0000MATH${tokens.length - 1}\u0000`;
+    });
+    s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, inner) => {
+      tokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
+      return `\u0000MATH${tokens.length - 1}\u0000`;
+    });
+    s = s.replace(/\\\((.+?)\\\)/g, (_, inner) => {
+      tokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
+      return `\u0000MATH${tokens.length - 1}\u0000`;
+    });
+    s = s.replace(/\$([^$\n]+?)\$/g, (_, inner) => {
+      tokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
+      return `\u0000MATH${tokens.length - 1}\u0000`;
+    });
+    if (/[ΣΠ∫∑∏]\s*_|_\{|\^\{/.test(s)) {
+      s = tokenizePseudoMathRaw(s, tokens);
+    }
+    s = esc(s);
+    s = s.replace(/\u0000MATH(\d+)\u0000/g, (_, i) => tokens[Number(i)] || "");
+    return s;
+  }
+
+  function renderRichText(raw) {
+    const text = String(raw == null ? "" : raw).replace(/\r\n/g, "\n");
+    if (!text) return "";
+    if (!/[\n$\\]|[ΣΠ∫∑∏]\s*_|_\{|\^\{/.test(text)) {
+      return esc(text);
+    }
+    const blocks = [];
+    let pre = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, inner) => {
+      blocks.push(`<div class="math-block-line">${renderKaTeX(inner, true)}</div>`);
+      return `\n\u0000BLOCK${blocks.length - 1}\u0000\n`;
+    });
+    pre = pre.replace(/\\\[([\s\S]+?)\\\]/g, (_, inner) => {
+      blocks.push(`<div class="math-block-line">${renderKaTeX(inner, true)}</div>`);
+      return `\n\u0000BLOCK${blocks.length - 1}\u0000\n`;
+    });
+    const lines = pre.split("\n");
+    const out = [];
+    for (const line of lines) {
+      const t = line.trim();
+      if (!t) {
+        out.push(`<div class="rich-line-gap"></div>`);
+        continue;
+      }
+      const bm = t.match(/^\u0000BLOCK(\d+)\u0000$/);
+      if (bm) {
+        out.push(blocks[Number(bm[1])] || "");
+        continue;
+      }
+      if (isStandalonePseudoEquationLine(t)) {
+        out.push(`<div class="math-block-line">${renderKaTeX(t, true)}</div>`);
+        continue;
+      }
+      const indented = /^\s{2,}/.test(line);
+      out.push(`<div class="rich-line${indented ? " rich-indent" : ""}">${renderInlineMathPlain(t)}</div>`);
+    }
+    return `<div class="rich-text">${out.join("")}</div>`;
+  }
+
   function renderInlineMd(raw) {
-    let s = esc(raw);
+    let s = String(raw || "");
     const codeTokens = [];
+    const mathTokens = [];
     s = s.replace(/`([^`]+)`/g, (_, inner) => {
-      codeTokens.push(`<code>${inner}</code>`);
+      if (/[ΣΠ∫∑∏]\s*_|\\(?:frac|sum|prod|int|forall|exists|mathbb|le|ge|to|Rightarrow|Longrightarrow|Longleftrightarrow)\b/.test(inner)) {
+        mathTokens.push(`<code class="md-code-math">${renderKaTeX(inner, false)}</code>`);
+        return `\u0000MATH${mathTokens.length - 1}\u0000`;
+      }
+      codeTokens.push(`<code>${esc(inner)}</code>`);
       return `\u0000CODE${codeTokens.length - 1}\u0000`;
     });
-    const mathTokens = [];
     s = s.replace(/\$\$([^$]+)\$\$/g, (_, inner) => {
-      mathTokens.push(`<span class="md-math">${beautifyMath(inner)}</span>`);
+      mathTokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
+      return `\u0000MATH${mathTokens.length - 1}\u0000`;
+    });
+    s = s.replace(/\\\((.+?)\\\)/g, (_, inner) => {
+      mathTokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
       return `\u0000MATH${mathTokens.length - 1}\u0000`;
     });
     s = s.replace(/\$([^$\n]+?)\$/g, (_, inner) => {
-      mathTokens.push(`<span class="md-math">${beautifyMath(inner)}</span>`);
+      mathTokens.push(`<span class="md-math">${renderKaTeX(inner, false)}</span>`);
       return `\u0000MATH${mathTokens.length - 1}\u0000`;
     });
+    if (/[ΣΠ∫∑∏]\s*_|_\{|\^\{/.test(s)) {
+      s = tokenizePseudoMathRaw(s, mathTokens);
+    }
+    s = esc(s);
     s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/__([^_\n]+?)__/g, "<strong>$1</strong>");
     s = s.replace(/~~([^~\n]+?)~~/g, "<del>$1</del>");
@@ -303,7 +502,29 @@
       let t = line.trim();
       if (t.startsWith("|")) t = t.slice(1);
       if (t.endsWith("|")) t = t.slice(0, -1);
-      return t.split("|").map((c) => c.trim());
+      const cells = [];
+      let cur = "";
+      let inMath = false;
+      let inCode = false;
+      for (let k = 0; k < t.length; k++) {
+        const ch = t[k];
+        const prev = k > 0 ? t[k - 1] : "";
+        if (ch === "\\" && k + 1 < t.length && t[k + 1] === "|") {
+          cur += "|";
+          k++;
+          continue;
+        }
+        if (ch === "`" && !inMath) inCode = !inCode;
+        else if (ch === "$" && !inCode && prev !== "\\") inMath = !inMath;
+        if (ch === "|" && !inMath && !inCode) {
+          cells.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      cells.push(cur.trim());
+      return cells;
     }
 
     while (i < lines.length) {
@@ -313,6 +534,7 @@
 
       // Fenced code block
       if (trimmed.startsWith("```")) {
+        const lang = trimmed.slice(3).trim().toLowerCase();
         const codeLines = [];
         i++;
         while (i < lines.length && !lines[i].trim().startsWith("```")) {
@@ -320,14 +542,19 @@
           i++;
         }
         if (i < lines.length) i++;
-        out.push(`<pre class="md-code"><code>${esc(codeLines.join("\n"))}</code></pre>`);
+        const blockRaw = codeLines.join("\n");
+        if ((!lang || lang === "text" || lang === "math") && /[ΣΠ∫∑∏]\s*_/.test(blockRaw) && !/\b(?:def |function |const |let |var |import |return |class )\b/.test(blockRaw)) {
+          out.push(`<div class="kp-formula has-math">${renderRichText(blockRaw)}</div>`);
+        } else {
+          out.push(`<pre class="md-code"><code>${esc(blockRaw)}</code></pre>`);
+        }
         continue;
       }
 
-      // Block math $$ ... $$
+      // Block math $$ ... $$ or \[ ... \]
       if (trimmed.startsWith("$$")) {
         if (trimmed.endsWith("$$") && trimmed.length > 4) {
-          out.push(`<div class="md-math-block">${beautifyMath(esc(trimmed.slice(2, -2)))}</div>`);
+          out.push(`<div class="md-math-block">${renderKaTeX(trimmed.slice(2, -2), true)}</div>`);
           i++;
           continue;
         }
@@ -341,7 +568,31 @@
           mLines.push(lines[i].trim().slice(0, -2));
           i++;
         }
-        out.push(`<div class="md-math-block">${beautifyMath(esc(mLines.join(" ")))}</div>`);
+        out.push(`<div class="md-math-block">${renderKaTeX(mLines.join(" "), true)}</div>`);
+        continue;
+      }
+      if (trimmed.startsWith("\\[")) {
+        if (trimmed.endsWith("\\]") && trimmed.length > 4) {
+          out.push(`<div class="md-math-block">${renderKaTeX(trimmed.slice(2, -2), true)}</div>`);
+          i++;
+          continue;
+        }
+        const mLines = [trimmed.slice(2)];
+        i++;
+        while (i < lines.length && !lines[i].trim().endsWith("\\]")) {
+          mLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) {
+          mLines.push(lines[i].trim().slice(0, -2));
+          i++;
+        }
+        out.push(`<div class="md-math-block">${renderKaTeX(mLines.join(" "), true)}</div>`);
+        continue;
+      }
+      if (isStandalonePseudoEquationLine(trimmed)) {
+        out.push(`<div class="md-math-block">${renderKaTeX(trimmed, true)}</div>`);
+        i++;
         continue;
       }
 
@@ -567,12 +818,21 @@
   function updateAiStatusPill() {
     const dot = document.getElementById("ai-status-dot");
     const txt = document.getElementById("ai-status-text");
+    const badge = document.getElementById("chat-model-badge");
     if (state.config && state.config.has_api_key) {
       dot.className = "dot on";
       txt.textContent = `AI · ${state.config.model || "已就绪"}`;
+      if (badge) {
+        badge.className = "badge badge-ok";
+        badge.textContent = state.config.model || "已就绪";
+      }
     } else {
       dot.className = "dot off";
       txt.textContent = "配置 AI Key";
+      if (badge) {
+        badge.className = "badge badge-warn";
+        badge.textContent = "未配置 Key";
+      }
     }
   }
 
@@ -1694,7 +1954,9 @@
             ? `<ul class="kp-bullets">${kp.bullets.map((b) => `<li>${renderInlineMd(b)}</li>`).join("")}</ul>`
             : "";
           const formHtml = kp.formula
-            ? `<pre class="kp-formula">${esc(kp.formula)}</pre>`
+            ? (/[\$\\]|[ΣΠ∫∑∏]\s*_|_\{|\^\{/.test(kp.formula)
+                ? `<div class="kp-formula has-math">${renderRichText(kp.formula)}</div>`
+                : `<pre class="kp-formula">${esc(kp.formula)}</pre>`)
             : "";
           return `
             <div class="kp-item">
@@ -1814,6 +2076,7 @@
             </div>
             <div class="chip-row" style="gap:8px;">
               ${guideSwitchHtml}
+              <button class="btn btn-xs btn-soft" onclick="openAiChat()">${ICONS.chat} 问 AI 答疑</button>
               <button class="btn btn-xs btn-soft" onclick="openGuideImportModal()">导入/替换详细梳理 (.md)</button>
               <button class="btn btn-xs btn-ghost" onclick="exportCurrentGuideMd()">${ICONS.download} 导出 .md</button>
               ${(!s.standalone && s.quizId) ? `<button class="btn btn-xs btn-ghost" onclick="triggerAiKnowledgeGuide()" ${s.aiGenerating ? "disabled" : ""}>${ICONS.sparkles} ${s.aiGenerating ? "AI 生成中..." : "AI 深度梳理"}</button>` : ""}
@@ -1959,12 +2222,12 @@
     if (r && r.checked && r.checked[q.id] && val) {
       const isOk = acc.some((a) => normFill(val) === normFill(a));
       if (isOk) {
-        return `<div class="explain-box ok"><strong>✓ 回答正确</strong> · 标准答案：${esc(ansText)}${q.explanation ? `\n${esc(q.explanation)}` : ""}</div>`;
+        return `<div class="explain-box ok"><strong>✓ 回答正确</strong> · 标准答案：${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;">${renderRichText(q.explanation)}</div>` : ""}</div>`;
       }
-      return `<div class="explain-box bad"><strong>✗ 回答有误</strong> · 你的填写：${esc(val)} ｜ 正确答案：${esc(ansText)}${q.explanation ? `\n${esc(q.explanation)}` : ""}</div>`;
+      return `<div class="explain-box bad"><strong>✗ 回答有误</strong> · 你的填写：${esc(val)} ｜ 正确答案：${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;">${renderRichText(q.explanation)}</div>` : ""}</div>`;
     }
     if (r && r.revealed && r.revealed[q.id]) {
-      return `<div class="explain-box ok"><strong>参考答案：</strong>${esc(ansText)}${q.explanation ? `\n<strong>解析：</strong>${esc(q.explanation)}` : ""}</div>`;
+      return `<div class="explain-box ok"><strong>参考答案：</strong>${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;"><strong>解析：</strong>${renderRichText(q.explanation)}</div>` : ""}</div>`;
     }
     return "";
   }
@@ -2263,7 +2526,7 @@
         return `
           <div class="${cls.join(" ")}" onclick="selectOption('${esc(q.id)}', '${esc(opt.key)}', '${q.type}')">
             <span class="opt-key">${esc(opt.key)}</span>
-            <div>${esc(opt.text)}</div>
+            <div class="opt-text-rich">${renderRichText(opt.text)}</div>
           </div>
         `;
       }).join("") + `</div>`;
@@ -2275,9 +2538,9 @@
         if (checked || (revealed && selSet.size > 0)) {
           const isOk = selSet.size === ansSet.size && [...selSet].every((x) => ansSet.has(x));
           const title = isOk ? "✓ 回答正确" : `✗ ${checked ? "回答有误 · " : ""}正确答案：${ansArr.join("") || "暂无"}`;
-          bodyHtml += `<div class="explain-box ${isOk ? "ok" : "bad"}"><strong>${esc(title)}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
+          bodyHtml += `<div class="explain-box ${isOk ? "ok" : "bad"}"><strong>${esc(title)}</strong><div style="margin-top:6px;">${renderRichText(q.explanation || "暂无解析")}</div></div>`;
         } else {
-          bodyHtml += `<div class="explain-box ok"><strong>参考答案：${esc(ansArr.join("") || "暂无")}</strong>\n${esc(q.explanation || "暂无解析")}</div>`;
+          bodyHtml += `<div class="explain-box ok"><strong>参考答案：${esc(ansArr.join("") || "暂无")}</strong><div style="margin-top:6px;">${renderRichText(q.explanation || "暂无解析")}</div></div>`;
         }
       }
     } else if (q.type === "fill") {
@@ -2299,16 +2562,16 @@
             </div>
           </div>
         </div>
-        ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong>${esc(q.hints)}</div>` : ""}
+        ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong><div style="margin-top:4px;">${renderRichText(q.hints)}</div></div>` : ""}
         <div id="fill-feedback-${esc(q.id)}">${buildFillFeedbackHtml(r, q)}</div>
       `;
     } else {
       const val = r.answers[q.id] || "";
       const photos = r.photos[q.id] || [];
       const refAns = q.reference_answer || (Array.isArray(q.answer) ? q.answer.join(" / ") : q.answer) || q.explanation || "暂无参考答案";
-      const rubricItems = (q.rubric || []).map((rb) => `<li>${esc(rb.point)}（${rb.score} 分）</li>`).join("");
+      const rubricItems = (q.rubric || []).map((rb) => `<li>${renderRichText(rb.point)}（${rb.score} 分）</li>`).join("");
       const extraExp = (q.explanation && q.explanation.trim() !== String(refAns).trim() && q.explanation.trim() !== String(q.hints || "").trim())
-        ? `\n\n<strong>解析思路：</strong>${esc(q.explanation)}`
+        ? `<div style="margin-top:10px;"><strong>解析思路：</strong>${renderRichText(q.explanation)}</div>`
         : "";
       const lg = r.liveGrades && r.liveGrades[q.id];
       const isGradingNow = Boolean(r.liveGrading && r.liveGrading[q.id]);
@@ -2318,18 +2581,18 @@
         const isFull = Number(lg.max_score) > 0 && Number(lg.earned) >= Number(lg.max_score);
         const clsTone = isFull ? "ok" : Number(lg.earned) > 0 ? "warn" : "bad";
         const verdictLabel = isFull ? "✓ 回答正确" : Number(lg.earned) > 0 ? "◐ 部分得分" : "✗ 回答有误";
-        const rbList = (lg.rubric_breakdown || []).map((rb) => `<li>${esc(rb.point)}：<strong>${rb.earned}/${rb.max} 分</strong>${rb.comment ? ` · ${esc(rb.comment)}` : ""}</li>`).join("");
-        const strengthsList = (lg.strengths || []).map((s) => `<li>${esc(s)}</li>`).join("");
-        const issuesList = (lg.issues || []).map((s) => `<li>${esc(s)}</li>`).join("");
+        const rbList = (lg.rubric_breakdown || []).map((rb) => `<li>${renderRichText(rb.point)}：<strong>${rb.earned}/${rb.max} 分</strong>${rb.comment ? ` · ${renderRichText(rb.comment)}` : ""}</li>`).join("");
+        const strengthsList = (lg.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        const issuesList = (lg.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
         liveGradeHtml = `
           <div class="explain-box ${clsTone}">
             <strong>${verdictLabel} · ${lg.earned} / ${lg.max_score} 分</strong> <span class="badge badge-gray" style="margin-left:6px;">${esc(lg.graded_by || "local")}</span>
-            ${lg.detailed_feedback ? `\n${esc(lg.detailed_feedback)}` : ""}
-            ${lg.ocr_text ? `\n\n<strong>手写识别：</strong>${esc(lg.ocr_text)}` : ""}
+            ${lg.detailed_feedback ? `<div style="margin-top:6px;">${renderRichText(lg.detailed_feedback)}</div>` : ""}
+            ${lg.ocr_text ? `<div style="margin-top:8px;"><strong>手写识别：</strong>${esc(lg.ocr_text)}</div>` : ""}
             ${strengthsList ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengthsList}</ul></div>` : ""}
             ${issuesList ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issuesList}</ul></div>` : ""}
             ${rbList ? `<div class="answer-rubric"><strong>采分点得分：</strong><ul>${rbList}</ul></div>` : ""}
-            <details ${revealed ? "open" : ""} style="margin-top:10px;white-space:normal;"><summary style="cursor:pointer;font-weight:700;">查看完整参考答案</summary><div style="margin-top:6px;white-space:pre-wrap;">${esc(refAns)}</div></details>
+            <details ${revealed ? "open" : ""} style="margin-top:10px;white-space:normal;"><summary style="cursor:pointer;font-weight:700;">查看完整参考答案</summary><div style="margin-top:6px;">${renderRichText(refAns)}</div></details>
           </div>
         `;
       }
@@ -2367,9 +2630,9 @@
             </div>
           </div>
           ${thumbs ? `<div class="photo-strip">${thumbs}</div>` : ""}
-          ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong>${esc(q.hints)}</div>` : ""}
+          ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong><div style="margin-top:4px;">${renderRichText(q.hints)}</div></div>` : ""}
           ${liveGradeHtml}
-          ${(revealed && !showLiveGrade) ? `<div class="explain-box ok"><strong>参考答案：</strong>\n${esc(refAns)}${extraExp}${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>` : ""}
+          ${(revealed && !showLiveGrade) ? `<div class="explain-box ok"><strong>参考答案：</strong><div style="margin-top:6px;">${renderRichText(refAns)}</div>${extraExp}${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>` : ""}
         </div>
       `;
     }
@@ -2385,6 +2648,9 @@
             ${tagsHtml}
           </div>
           <div class="chip-row" style="gap:6px;">
+            <button type="button" class="btn btn-xs btn-ghost" onclick="askAiAboutQuestion('${esc(q.id)}', 'runner')" title="带着本题上下文问 AI 助教">
+              ${ICONS.chat} 问 AI
+            </button>
             <button id="reveal-btn-${esc(q.id)}" class="btn btn-xs ${answerShown ? "btn-mastered" : "btn-soft"}" onclick="toggleRevealAnswer('${esc(q.id)}')" title="直接显示或隐藏本题参考答案与解析">
               ${ICONS.eye} ${answerShown ? "隐藏答案" : "显示答案"}
             </button>
@@ -2394,7 +2660,7 @@
           </div>
         </div>
         ${renderAudioBox(q, r, { isFirst, inReview: false })}
-        <div class="q-stem">${esc(q.stem)}</div>
+        <div class="q-stem">${renderRichText(q.stem)}</div>
         ${bodyHtml}
       </div>
     `;
@@ -2921,7 +3187,7 @@
 
     const wrongRows = (stats.wrong_four_elements || []).map((w) => `
       <tr>
-        <td><strong>${esc(w.qid)}</strong><div style="font-size:0.83rem;color:var(--ink-muted);margin-top:2px;">${esc(w.stem_short)}</div></td>
+        <td><strong>${esc(w.qid)}</strong><div style="font-size:0.83rem;color:var(--ink-muted);margin-top:2px;">${renderRichText(w.stem_short)}</div></td>
         <td><span class="badge badge-bad">${esc(w.score_text)}</span></td>
         <td>${esc(w.how_wrong)}</td>
         <td>${esc(w.how_to_fix)}</td>
@@ -3025,18 +3291,21 @@
         const isC = (it.correct_answer || []).includes(o.key);
         const isU = (it.user_answer || []).includes(o.key);
         const cls = isC ? "opt-item correct" : isU ? "opt-item wrong" : "opt-item";
-        return `<div class="${cls}" style="cursor:default;"><span class="opt-key">${esc(o.key)}</span><div>${esc(o.text)}</div></div>`;
+        return `<div class="${cls}" style="cursor:default;"><span class="opt-key">${esc(o.key)}</span><div class="opt-text-rich">${renderRichText(o.text)}</div></div>`;
       }).join("");
       return `
         <div class="card q-card ${borderCls}">
           <div class="q-header">
             <div class="chip-row"><strong>${esc(it.qid)}</strong><span class="badge badge-gray">${typeLabel(q)}</span>${scoreBadge}</div>
-            <span style="font-size:0.9rem;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：<strong style="color:var(--ok);">${esc(ca)}</strong></span>
+            <div class="chip-row" style="gap:6px;">
+              <span style="font-size:0.9rem;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：<strong style="color:var(--ok);">${esc(ca)}</strong></span>
+              <button type="button" class="btn btn-xs btn-ghost" onclick="askAiAboutQuestion('${esc(it.qid)}', 'result')">${ICONS.chat} 问 AI</button>
+            </div>
           </div>
           ${renderAudioBox(q, null, { isFirst: false, inReview: true })}
-          <div class="q-stem">${esc(q.stem || "")}</div>
+          <div class="q-stem">${renderRichText(q.stem || "")}</div>
           ${opts ? `<div class="opt-list">${opts}</div>` : ""}
-          <div class="explain-box ${isFull ? "ok" : "bad"}"><strong>解析：</strong>${esc(it.explanation || q.explanation || "暂无解析")}</div>
+          <div class="explain-box ${isFull ? "ok" : "bad"}"><strong>解析：</strong><div style="margin-top:4px;">${renderRichText(it.explanation || q.explanation || "暂无解析")}</div></div>
         </div>
       `;
     }
@@ -3048,14 +3317,14 @@
 
     const rbRows = (it.rubric_breakdown || []).map((r) => `
       <tr>
-        <td>${esc(r.point)}</td>
+        <td>${renderRichText(r.point)}</td>
         <td style="white-space:nowrap;font-weight:700;">${r.earned} / ${r.max}</td>
-        <td>${esc(r.comment || "")}</td>
+        <td>${renderRichText(r.comment || "")}</td>
       </tr>
     `).join("");
 
-    const strengths = (it.strengths || []).map((s) => `<li>${esc(s)}</li>`).join("");
-    const issues = (it.issues || []).map((s) => `<li>${esc(s)}</li>`).join("");
+    const strengths = (it.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+    const issues = (it.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
 
     return `
       <div class="card q-card ${borderCls}">
@@ -3072,17 +3341,18 @@
                 style="width:68px;padding:3px 7px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface-soft);"
                 onchange="manualScore('${esc(attempt.attempt_id)}', '${esc(it.qid)}', this.value)" />
             </label>
+            <button type="button" class="btn btn-xs btn-ghost" onclick="askAiAboutQuestion('${esc(it.qid)}', 'result')">${ICONS.chat} 问 AI</button>
             <button class="btn btn-xs btn-soft" onclick="regradeAttempt('${esc(attempt.attempt_id)}', '${esc(it.qid)}')">${ICONS.sparkles} 重批本题</button>
           </div>
         </div>
-        <div class="q-stem">${esc(q.stem || "")}</div>
+        <div class="q-stem">${renderRichText(q.stem || "")}</div>
         ${it.user_text ? `<div class="hint-box"><strong>你的敲字作答：</strong>\n${esc(it.user_text)}</div>` : ""}
         ${photosHtml ? `<div style="margin-top:10px;"><strong style="font-size:0.9rem;color:var(--ink-muted);">你的手写拍照：</strong><div class="photo-strip">${photosHtml}</div></div>` : ""}
         ${it.ocr_text ? `<div class="hint-box"><strong>AI 识别手写原文：</strong>\n${esc(it.ocr_text)}</div>` : ""}
-        <div class="explain-box ${isFull ? "ok" : it.graded_by === "ai_error" ? "bad" : "warn"}"><strong>批改评语：</strong>${esc(it.detailed_feedback || "")}
-${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style="margin:3px 0 0;padding-left:18px;">${strengths}</ul></div>` : ""}${issues ? `<div style="margin-top:6px;"><strong>错处与漏点：</strong><ul style="margin:3px 0 0;padding-left:18px;">${issues}</ul></div>` : ""}</div>
+        <div class="explain-box ${isFull ? "ok" : it.graded_by === "ai_error" ? "bad" : "warn"}"><strong>批改评语：</strong><div style="margin-top:4px;">${renderRichText(it.detailed_feedback || "")}</div>
+${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issues}</ul></div>` : ""}</div>
         ${rbRows ? `<div style="margin-top:10px;overflow-x:auto;"><table class="clean-table"><thead><tr><th>采分点</th><th>得分</th><th>评语</th></tr></thead><tbody>${rbRows}</tbody></table></div>` : ""}
-        ${it.reference_answer ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--primary);">展开官方参考答案</summary><div class="hint-box">${esc(it.reference_answer)}</div></details>` : ""}
+        ${it.reference_answer ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--primary);">展开官方参考答案</summary><div class="hint-box">${renderRichText(it.reference_answer)}</div></details>` : ""}
       </div>
     `;
   }
@@ -3195,6 +3465,269 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
   };
 
   // ---------------- Events & Shortcuts ----------------
+  // ---------------- AI Tutor Chat Drawer ----------------
+  function loadChatHistory() {
+    try {
+      const arr = JSON.parse(localStorage.getItem("quiz_studio_chat_v1") || "[]");
+      if (Array.isArray(arr)) {
+        state.chat.messages = arr
+          .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+          .slice(-40);
+      }
+    } catch (e) {}
+  }
+
+  function saveChatHistory() {
+    try {
+      const trimmed = (state.chat.messages || [])
+        .filter((m) => !m.error && (m.role === "user" || m.role === "assistant"))
+        .slice(-40)
+        .map((m) => ({ role: m.role, content: m.content, model: m.model || "" }));
+      localStorage.setItem("quiz_studio_chat_v1", JSON.stringify(trimmed));
+    } catch (e) {}
+  }
+
+  function buildQuestionContext(quiz, q, extra = {}) {
+    if (!q) return null;
+    const parts = [
+      `试卷：${(quiz && quiz.title) || ""}（${(quiz && quiz.subject) || ""}）`,
+      `题号：${q.id}（${typeLabel(q)}，${q.score || 0} 分）`,
+      `题干：\n${q.stem || ""}`
+    ];
+    if ((q.options || []).length) {
+      parts.push("选项：\n" + q.options.map((o) => `${o.key}. ${o.text}`).join("\n"));
+    }
+    if (extra.userAnswer != null && String(extra.userAnswer).trim()) {
+      parts.push(`我的作答：${Array.isArray(extra.userAnswer) ? extra.userAnswer.join("") : extra.userAnswer}`);
+    }
+    const refAns = q.reference_answer || (Array.isArray(q.answer) ? q.answer.join(" / ") : q.answer) || "";
+    if (refAns) parts.push(`参考答案：\n${refAns}`);
+    if (q.explanation) parts.push(`解析：\n${q.explanation}`);
+    if ((q.rubric || []).length) {
+      parts.push("采分点：\n" + q.rubric.map((rb) => `- ${rb.point}（${rb.score}分）`).join("\n"));
+    }
+    return {
+      label: `本题：${q.id} · ${typeLabel(q)}`,
+      text: parts.join("\n\n")
+    };
+  }
+
+  function getAutoChatContext() {
+    if (state.chat.customContext) return state.chat.customContext;
+    if (state.view === "runner" && state.runner && state.runner.questions.length) {
+      const r = state.runner;
+      const q = r.questions[r.curIdx] || r.questions[0];
+      return buildQuestionContext(r.quiz, q, { userAnswer: r.answers[q.id] });
+    }
+    if (state.view === "study" && state.study && state.study.guide) {
+      const g = state.study.guide;
+      const meta = state.study.quizMeta || {};
+      const secs = (g.sections || []).slice(0, 12).map((s) => `- ${s.title}`).join("\n");
+      return {
+        label: `梳理：${g.title || meta.title || "复习讲义"}`,
+        text: `学科：${meta.subject || ""}\n标题：${g.title || meta.title || ""}\n简介：${g.summary || ""}\n主要章节：\n${secs}`
+      };
+    }
+    if (state.view === "result" && state.result && state.result.attempt) {
+      const att = state.result.attempt;
+      const st = att.stats || {};
+      const wrongs = (st.wrong_four_elements || []).slice(0, 8).map((w) => `- ${w.qid} (${w.score_text}): ${w.how_wrong || w.reason || ""}`).join("\n");
+      return {
+        label: `报告：${att.quiz_title || "批改报告"}`,
+        text: `试卷：${att.quiz_title || ""}\n得分：${st.total_earned || 0}/${st.total_max || 0}（正确率 ${st.accuracy_pct || 0}%）\n错题概览：\n${wrongs || "暂无错题"}`
+      };
+    }
+    return null;
+  }
+
+  function renderChatContextBar() {
+    const bar = document.getElementById("chat-context-bar");
+    if (!bar) return;
+    const ctx = getAutoChatContext();
+    const quickChips = ctx
+      ? (ctx.label.startsWith("本题")
+          ? ["讲讲这题思路", "用公式详细推导", "我有哪里容易错？", "出 1 道同类练习"]
+          : ["梳理核心考点", "总结易错陷阱", "考前怎么快速背？"])
+      : ["帮我列个复习计划", "解释双重求和对称性", "法语否定与量词规则"];
+    const topHtml = ctx
+      ? `<div class="chat-ctx-top">
+           <label class="chat-ctx-label" title="勾选后提问会自动带上当前题目或讲义内容">
+             <input type="checkbox" ${state.chat.attachContext ? "checked" : ""} onchange="toggleChatContext(this.checked)" />
+             <span>附带上下文：<strong>${esc(ctx.label)}</strong></span>
+           </label>
+           ${state.chat.customContext ? `<button type="button" class="btn btn-xs btn-ghost" onclick="clearCustomChatContext()">切换自动</button>` : ""}
+         </div>`
+      : `<div class="chat-ctx-top"><span>自由问答模式（在做题或看梳理时打开会自动附带当前题目/讲义）</span></div>`;
+    bar.innerHTML = `${topHtml}<div class="chat-quick-row">${quickChips.map((p) => `<button type="button" class="chip" onclick="askAiQuick('${esc(p)}')">${esc(p)}</button>`).join("")}</div>`;
+  }
+
+  function renderChatPendingImgs() {
+    const strip = document.getElementById("chat-img-strip");
+    if (!strip) return;
+    const imgs = state.chat.pendingImages || [];
+    if (!imgs.length) { strip.style.display = "none"; strip.innerHTML = ""; return; }
+    strip.style.display = "flex";
+    strip.innerHTML = imgs.map((u, idx) => `
+      <div class="chat-img-thumb">
+        <img src="${esc(u)}" alt="附图" onclick="openLightbox('${esc(u)}')" />
+        <button type="button" onclick="removeChatPendingImg(${idx})" title="移除">×</button>
+      </div>
+    `).join("");
+  }
+
+  function renderChatMessages() {
+    const box = document.getElementById("chat-messages");
+    if (!box) return;
+    const msgs = state.chat.messages || [];
+    if (!msgs.length && !state.chat.sending) {
+      box.innerHTML = `<div class="chat-empty">直接向 AI 助教提问，公式会用 KaTeX 排版显示～<br/>支持点题卡右上角「问 AI」带着整道题来聊，也可以直接 Ctrl+V 粘贴截图或草稿照片。</div>`;
+      return;
+    }
+    const html = msgs.map((m, i) => {
+      const cls = `chat-msg ${m.role}${m.error ? " error" : ""}`;
+      const body = m.role === "assistant"
+        ? `<div class="md-rich">${renderMarkdownRich(m.content)}</div>`
+        : `<div class="rich-text">${renderRichText(m.content)}</div>`;
+      const imgsHtml = (m.images && m.images.length)
+        ? `<div class="chat-msg-imgs">${m.images.map((u) => `<img src="${esc(u)}" alt="附图" onclick="openLightbox('${esc(u)}')" />`).join("")}</div>`
+        : "";
+      const footHtml = m.role === "assistant" && !m.error
+        ? `<div class="chat-msg-foot">${m.model ? `<span>${esc(m.model)}</span>` : ""}<button type="button" class="btn btn-xs btn-ghost" onclick="copyChatReply(${i})">${ICONS.copy} 复制</button></div>`
+        : "";
+      return `<div class="${cls}"><div class="chat-bubble">${body}${imgsHtml}</div>${footHtml}</div>`;
+    }).join("");
+    const typingHtml = state.chat.sending
+      ? `<div class="chat-msg assistant"><div class="chat-bubble"><div class="chat-typing"><span class="chat-typing-dot"></span><span class="chat-typing-dot"></span><span class="chat-typing-dot"></span><span>AI 思考中...</span></div></div></div>`
+      : "";
+    box.innerHTML = html + typingHtml;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  window.openAiChat = function (customCtx = null) {
+    if (customCtx) {
+      state.chat.customContext = customCtx;
+      state.chat.attachContext = true;
+    }
+    state.chat.open = true;
+    updateAiStatusPill();
+    renderChatContextBar();
+    renderChatPendingImgs();
+    renderChatMessages();
+    const bd = document.getElementById("ai-chat-backdrop");
+    const dr = document.getElementById("ai-chat-drawer");
+    if (bd) bd.classList.add("open");
+    if (dr) dr.classList.add("open");
+    setTimeout(() => {
+      const inp = document.getElementById("chat-input");
+      if (inp) inp.focus();
+    }, 180);
+  };
+
+  window.closeAiChat = function () {
+    state.chat.open = false;
+    const bd = document.getElementById("ai-chat-backdrop");
+    const dr = document.getElementById("ai-chat-drawer");
+    if (bd) bd.classList.remove("open");
+    if (dr) dr.classList.remove("open");
+  };
+
+  window.clearAiChat = function () {
+    state.chat.messages = [];
+    state.chat.pendingImages = [];
+    saveChatHistory();
+    renderChatPendingImgs();
+    renderChatMessages();
+  };
+
+  window.toggleChatContext = function (checked) {
+    state.chat.attachContext = Boolean(checked);
+  };
+
+  window.clearCustomChatContext = function () {
+    state.chat.customContext = null;
+    renderChatContextBar();
+  };
+
+  window.removeChatPendingImg = function (idx) {
+    state.chat.pendingImages.splice(idx, 1);
+    renderChatPendingImgs();
+  };
+
+  window.copyChatReply = async function (idx) {
+    const m = state.chat.messages[idx];
+    if (!m) return;
+    try {
+      await navigator.clipboard.writeText(m.content || "");
+      toast("已复制 AI 回复");
+    } catch (e) {
+      toast("复制失败，请手动选中复制");
+    }
+  };
+
+  window.askAiAboutQuestion = function (qid, source = "runner") {
+    let ctx = null;
+    if (source === "runner" && state.runner) {
+      const q = state.runner.questions.find((x) => x.id === qid);
+      ctx = buildQuestionContext(state.runner.quiz, q, { userAnswer: state.runner.answers[qid] });
+    } else if (source === "result" && state.result) {
+      const quiz = state.result.quiz || {};
+      const q = (quiz.questions || []).find((x) => x.id === qid);
+      const it = ((state.result.attempt && state.result.attempt.graded_items) || []).find((x) => x.qid === qid);
+      ctx = buildQuestionContext(quiz, q, { userAnswer: it ? (it.user_text || it.user_answer) : "" });
+    }
+    openAiChat(ctx);
+  };
+
+  window.askAiQuick = function (promptText) {
+    const inp = document.getElementById("chat-input");
+    if (inp) inp.value = promptText;
+    sendAiChat();
+  };
+
+  window.sendAiChat = async function () {
+    if (state.chat.sending) return;
+    const inp = document.getElementById("chat-input");
+    const text = inp ? inp.value.trim() : "";
+    const imgs = (state.chat.pendingImages || []).slice(0, 4);
+    if (!text && !imgs.length) return;
+    if (!state.config || !state.config.has_api_key) {
+      toast("请先点击右上角配置 AI API Key");
+      openSettingsModal();
+      return;
+    }
+    const userMsg = { role: "user", content: text || "请帮我看看这张图。", images: imgs };
+    state.chat.messages.push(userMsg);
+    state.chat.pendingImages = [];
+    if (inp) { inp.value = ""; inp.style.height = ""; }
+    renderChatPendingImgs();
+    state.chat.sending = true;
+    const sendBtn = document.getElementById("btn-chat-send");
+    if (sendBtn) sendBtn.disabled = true;
+    renderChatMessages();
+
+    const ctxObj = state.chat.attachContext ? getAutoChatContext() : null;
+    const payloadMsgs = state.chat.messages
+      .filter((m) => !m.error && (m.role === "user" || m.role === "assistant"))
+      .slice(-20)
+      .map((m) => ({ role: m.role, content: m.content, images: m.images || [] }));
+
+    try {
+      const res = await api("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: payloadMsgs, context: ctxObj ? ctxObj.text : "" })
+      });
+      state.chat.messages.push({ role: "assistant", content: res.reply || "", model: res.model || "" });
+      saveChatHistory();
+    } catch (err) {
+      state.chat.messages.push({ role: "assistant", content: `回复失败：${err.message || err}`, error: true });
+    } finally {
+      state.chat.sending = false;
+      if (sendBtn) sendBtn.disabled = false;
+      renderChatMessages();
+    }
+  };
+
   function bindEvents() {
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.onclick = () => switchView(btn.dataset.view);
@@ -3316,7 +3849,48 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
 
     document.getElementById("btn-cam-snap").onclick = captureWebcam;
 
+    const btnOpenChat = document.getElementById("btn-open-chat");
+    if (btnOpenChat) btnOpenChat.onclick = () => openAiChat();
+    const btnSendChat = document.getElementById("btn-chat-send");
+    if (btnSendChat) btnSendChat.onclick = () => sendAiChat();
+    const btnPickChatImg = document.getElementById("btn-chat-pick-img");
+    const chatImgFile = document.getElementById("chat-img-file");
+    if (btnPickChatImg && chatImgFile) {
+      btnPickChatImg.onclick = () => chatImgFile.click();
+      chatImgFile.onchange = async (e) => {
+        for (const f of Array.from(e.target.files || [])) {
+          if (f.type.startsWith("image/") && state.chat.pendingImages.length < 4) {
+            state.chat.pendingImages.push(await readFileAsDataUrl(f));
+          }
+        }
+        e.target.value = "";
+        renderChatPendingImgs();
+      };
+    }
+    const chatInp = document.getElementById("chat-input");
+    if (chatInp) {
+      chatInp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendAiChat();
+        }
+      });
+      chatInp.addEventListener("paste", async (e) => {
+        for (const it of Array.from((e.clipboardData && e.clipboardData.items) || [])) {
+          if (it.type && it.type.startsWith("image/") && state.chat.pendingImages.length < 4) {
+            const file = it.getAsFile();
+            if (file) {
+              e.preventDefault();
+              state.chat.pendingImages.push(await readFileAsDataUrl(file));
+              renderChatPendingImgs();
+            }
+          }
+        }
+      });
+    }
+
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.chat.open) { closeAiChat(); return; }
       if (e.ctrlKey && e.key === ",") { e.preventDefault(); openSettingsModal(); return; }
       if (e.ctrlKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
@@ -3344,8 +3918,11 @@ ${strengths ? `<div style="margin-top:6px;"><strong>亮点：</strong><ul style=
 
   async function init() {
     initPrefs();
+    loadChatHistory();
     initDesktopLifecycle();
     bindEvents();
+    const prevMath = document.querySelector("#prefs-live-preview .md-math");
+    if (prevMath) prevMath.innerHTML = renderKaTeX("\\forall x \\in \\mathbb{R},\\ \\sum_{k=1}^{n} k = \\frac{n(n+1)}{2}", false);
     try {
       state.netInfo = await api("/api/network-info");
       await loadConfig();

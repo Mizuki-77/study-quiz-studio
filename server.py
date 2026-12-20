@@ -40,6 +40,7 @@ from ai_grader import (
     DEFAULT_CONFIG,
     PROVIDER_PRESETS,
     build_local_knowledge_guide,
+    chat_with_ai,
     compute_attempt_stats,
     export_review_markdown,
     generate_knowledge_guide,
@@ -736,6 +737,39 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
             data = f.read()
         self._send_bytes(HTTPStatus.OK, ctype, data)
 
+    def _serve_static_file(self, base_dir: str, rel_path: str) -> None:
+        rel_norm = rel_path.replace("\\", "/").lstrip("/")
+        if not rel_norm or "\x00" in rel_norm or re.match(r"^[a-zA-Z]:", rel_norm):
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "非法静态资源路径"})
+            return
+        real_base = os.path.realpath(base_dir)
+        real_target = os.path.realpath(os.path.join(real_base, rel_norm.replace("/", os.sep)))
+        if real_target != real_base and not real_target.startswith(real_base + os.sep):
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "禁止越界访问"})
+            return
+        if not os.path.isfile(real_target):
+            self._send_json(HTTPStatus.NOT_FOUND, {"error": "文件不存在"})
+            return
+        ext = os.path.splitext(real_target)[1].lower()
+        mime_map = {
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".html": "text/html; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+            ".woff2": "font/woff2",
+            ".woff": "font/woff",
+            ".ttf": "font/ttf",
+            ".svg": "image/svg+xml",
+            ".png": "image/png",
+            ".ico": "image/x-icon",
+        }
+        ctype = mime_map.get(ext) or mimetypes.guess_type(real_target)[0] or "application/octet-stream"
+        if ctype.startswith("text/") and "charset=" not in ctype:
+            ctype = f"{ctype}; charset=utf-8"
+        with open(real_target, "rb") as f:
+            data = f.read()
+        self._send_bytes(HTTPStatus.OK, ctype, data)
+
     def _serve_media_file(self, base_dir: str, rel_path: str, head_only: bool = False) -> None:
         rel_norm = rel_path.replace("\\", "/").lstrip("/")
         if not rel_norm or "\x00" in rel_norm or re.match(r"^[a-zA-Z]:", rel_norm):
@@ -821,7 +855,7 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
             if path == "/m" or path == "/mobile.html":
                 return self._serve_file(STATIC_DIR, "mobile.html")
             if path.startswith("/static/"):
-                return self._serve_file(STATIC_DIR, path[len("/static/") :])
+                return self._serve_static_file(STATIC_DIR, urllib.parse.unquote(path[len("/static/") :]))
             if path.startswith("/uploads/"):
                 return self._serve_file(UPLOADS_DIR, path[len("/uploads/") :])
             if path.startswith("/audio/"):
@@ -1327,6 +1361,17 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 else:
                     item = grade_objective_question(q, body.get("answer"))
                 return self._send_json(HTTPStatus.OK, {"ok": True, "item": item})
+
+            if path == "/api/chat":
+                body = self._read_json()
+                messages = body.get("messages")
+                if not isinstance(messages, list) or not messages:
+                    return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "消息列表不能为空"})
+                cfg = load_config()
+                if not (cfg.get("api_key") or "").strip():
+                    return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "请先点击右上角「AI 设置」配置 API Key"})
+                res = chat_with_ai(messages, str(body.get("context") or ""), cfg)
+                return self._send_json(HTTPStatus.OK, {"ok": True, "reply": res["reply"], "model": res["model"]})
 
             if path == "/api/window-closed":
                 self._send_json(HTTPStatus.OK, {"ok": True})
