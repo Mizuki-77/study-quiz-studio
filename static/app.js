@@ -67,6 +67,7 @@
   const DEFAULT_PREFS = {
     theme: "light",
     lastLightTheme: "light",
+    hwAnswerStyle: "grid",
     fontPreset: "system",
     customFont: "",
     fontSize: 14.5,
@@ -99,6 +100,7 @@
     if (!saved.theme && legacyTheme) merged.theme = legacyTheme;
     if (!["light", "pure", "sepia", "dark"].includes(merged.theme)) merged.theme = "light";
     if (!["light", "pure", "sepia"].includes(merged.lastLightTheme)) merged.lastLightTheme = "light";
+    if (!["grid", "lined", "plain"].includes(merged.hwAnswerStyle)) merged.hwAnswerStyle = "grid";
     merged.fontSize = Math.max(12, Math.min(22, Number(merged.fontSize) || 14.5));
     merged.lineHeight = Number(merged.lineHeight) || 1.78;
     merged.containerWidth = Number(merged.containerWidth) || 1260;
@@ -135,6 +137,7 @@
       applyPrefs._fadeTid = setTimeout(() => document.body.classList.remove("theme-fading"), 420);
     }
     root.setAttribute("data-theme", nextTheme);
+    root.setAttribute("data-hw-style", p.hwAnswerStyle || "grid");
     if (document.body) document.body.classList.toggle("fx-reduce", Boolean(p.reduceMotion));
     const baseStack = FONT_PRESETS[p.fontPreset] || FONT_PRESETS.system;
     const custom = sanitizeFontName(p.customFont);
@@ -171,6 +174,12 @@
     document.querySelectorAll("#prefs-theme-chips .chip").forEach((b) => {
       b.classList.toggle("active", b.dataset.prefTheme === p.theme);
     });
+    document.querySelectorAll("#prefs-hw-chips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.prefHw === (p.hwAnswerStyle || "grid"));
+    });
+    document.querySelectorAll("[data-hw-opt]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.hwOpt === (p.hwAnswerStyle || "grid"));
+    });
     const cf = document.getElementById("prefs-custom-font");
     if (cf && cf.value !== (p.customFont || "")) cf.value = p.customFont || "";
     const slider = document.getElementById("prefs-font-size");
@@ -194,12 +203,22 @@
 
   window.setPrefField = function (key, val) {
     if (!state.prefs) state.prefs = loadPrefs();
+    const prevHw = state.prefs.hwAnswerStyle || "grid";
     state.prefs[key] = val;
     if (key === "theme" && val !== "dark") state.prefs.lastLightTheme = val;
     applyPrefs(state.prefs);
     savePrefs();
     syncPrefsModalUI();
     if (key === "studyFirst" && state.view === "library") renderLibrary();
+    if (key === "hwAnswerStyle") {
+      const toggledPlain = (prevHw === "plain") !== (val === "plain");
+      if (toggledPlain && (state.view === "runner" || state.view === "result")) {
+        const sy = window.scrollY;
+        if (state.view === "runner") renderRunner();
+        else renderResult();
+        window.scrollTo(0, sy);
+      }
+    }
   };
 
   window.resetPrefs = function () {
@@ -451,6 +470,438 @@
       out.push(`<div class="rich-line${indented ? " rich-indent" : ""}">${renderInlineMathPlain(t)}</div>`);
     }
     return `<div class="rich-text">${out.join("")}</div>`;
+  }
+
+  /* ---------------- Handwritten Subjective Answer Engine ---------------- */
+  function escapeLiteralBracesForTeX(tex) {
+    let out = "";
+    let i = 0;
+    const len = tex.length;
+    while (i < len) {
+      const ch = tex[i];
+      if (ch === "{") {
+        const prev = i > 0 ? tex[i - 1] : "";
+        const prev2 = i > 1 ? tex[i - 2] : "";
+        const isArg = prev === "_" || prev === "^" || prev === "\\";
+        let isCmdArg = false;
+        if (!isArg && prev !== " " && /[a-zA-Z]/.test(prev)) {
+          const back = tex.slice(Math.max(0, i - 18), i);
+          if (/\\[a-zA-Z]+$/.test(back)) isCmdArg = true;
+        }
+        if (isArg || isCmdArg || (prev2 === "\\" && prev === " ")) {
+          let depth = 1;
+          let j = i + 1;
+          while (j < len && depth > 0) {
+            if (tex[j] === "{") depth++;
+            else if (tex[j] === "}") depth--;
+            j++;
+          }
+          out += tex.slice(i, j);
+          i = j;
+          continue;
+        }
+        let depth = 1;
+        let j = i + 1;
+        while (j < len && depth > 0) {
+          if (tex[j] === "{") depth++;
+          else if (tex[j] === "}") depth--;
+          j++;
+        }
+        const inner = tex.slice(i + 1, j - 1).replace(/;/g, "\\,;\\,");
+        out += `\\{${inner}\\}`;
+        i = j;
+        continue;
+      }
+      out += ch;
+      i++;
+    }
+    return out;
+  }
+
+  function hwExprToTeX(rawExpr) {
+    let s = String(rawExpr || "").trim();
+    s = s.replace(/\^(\((?:[^()]+|\([^()]*\))+\))/g, (_, grp) => `^{${grp.slice(1, -1)}}`);
+    let tex = normalizeUnicodeToTeX(s);
+    tex = tex.replace(/(\\mathbb\{[NZQRC]\})\*/g, "$1^*");
+    tex = tex.replace(/(?<![\\a-zA-Z])\b(ou|et)\b(?![a-zA-Z])/g, "\\text{ $1 }");
+    tex = tex.replace(/\]\s*(?=-|\\infty|[0-9a-zA-Z])/g, "\\mathopen{]}");
+    tex = tex.replace(/([0-9a-zA-Z]|\\infty)\s*\[/g, "$1\\mathclose{[}");
+    tex = tex.replace(/\\(cup|cap)\b/g, "\\,\\$1\\,");
+    tex = escapeLiteralBracesForTeX(tex);
+    if (!/\\frac\b/.test(tex) && (tex.includes("\\sum") || tex.includes("\\prod") || tex.includes("\\int") || /\([^()]+\)\s*\//.test(tex) || /\[[^\[\]]+\]\s*\//.test(tex))) {
+      tex = upgradeSlashFractionsInTeX(tex);
+    }
+    return tex.trim();
+  }
+
+  function renderHwKaTeX(expr, displayMode = false, preConverted = false) {
+    let raw = String(expr || "").trim();
+    if (!raw) return "";
+    let trail = "";
+    if (!preConverted && !displayMode) {
+      const tm = raw.match(/([.,;]+)$/);
+      if (tm && !/\]$/.test(raw)) {
+        trail = tm[1];
+        raw = raw.slice(0, -trail.length).trim();
+      }
+    }
+    const tex = preConverted ? raw : hwExprToTeX(raw);
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        return window.katex.renderToString(tex, {
+          displayMode: Boolean(displayMode),
+          throwOnError: false,
+          strict: "ignore",
+          trust: false
+        }) + esc(trail);
+      } catch (e) {}
+    }
+    return beautifyMath(esc(raw)) + esc(trail);
+  }
+
+  function splitTopLevelEquals(rawExpr) {
+    const s = String(rawExpr || "").trim();
+    const parts = [];
+    let cur = "";
+    let depthBrace = 0;
+    let depthParen = 0;
+    let depthBracket = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "{") depthBrace++;
+      else if (ch === "}" && depthBrace > 0) depthBrace--;
+      else if (ch === "(") depthParen++;
+      else if (ch === ")" && depthParen > 0) depthParen--;
+      else if (ch === "[") depthBracket++;
+      else if (ch === "]" && depthBracket > 0) depthBracket--;
+      const prev = i > 0 ? s[i - 1] : "";
+      const next = i + 1 < s.length ? s[i + 1] : "";
+      const isRelEq = ch === "=" && depthBrace === 0 && depthParen === 0 && depthBracket === 0 &&
+        prev !== "<" && prev !== ">" && prev !== "!" && prev !== "=" && next !== "=" && next !== ">";
+      if (isRelEq) {
+        parts.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    parts.push(cur.trim());
+    return parts;
+  }
+
+  function renderHwStandaloneEquation(rawLine, isBoxed = false) {
+    let clean = String(rawLine || "").trim();
+    let trail = "";
+    const tm = clean.match(/(\s*[.])$/);
+    if (tm) {
+      trail = tm[1].trim();
+      clean = clean.slice(0, -tm[1].length).trim();
+    }
+    const eqParts = splitTopLevelEquals(clean);
+    const shouldAlign = !isBoxed && (eqParts.length >= 4 || (eqParts.length === 3 && clean.length > 52));
+    if (shouldAlign) {
+      const texRows = eqParts.map((p, idx) => {
+        const t = hwExprToTeX(p);
+        return idx === 0 ? `${t} ` : `&= ${t}`;
+      });
+      const aligned = `\\begin{aligned}\n${texRows[0]}${texRows[1]}\\\\\n${texRows.slice(2).join("\\\\\n")}${trail ? "\\text{ " + trail + "}" : ""}\n\\end{aligned}`;
+      return `<div class="hw-eq-block">${renderHwKaTeX(aligned, true, true)}</div>`;
+    }
+    const tex = hwExprToTeX(clean) + (trail ? `\\text{ ${trail}}` : "");
+    return `<div class="hw-eq-block">${renderHwKaTeX(tex, true, true)}</div>`;
+  }
+
+  function renderHwInline(rawLine) {
+    let s = String(rawLine || "");
+    const tokens = [];
+    const stash = (expr) => {
+      const clean = String(expr || "").trim();
+      if (!clean) return expr;
+      tokens.push(renderHwKaTeX(clean, false));
+      return `\u0000M${tokens.length - 1}\u0000`;
+    };
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, inner) => stash(inner));
+    s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, inner) => stash(inner));
+    s = s.replace(/\\\((.+?)\\\)/g, (_, inner) => stash(inner));
+    s = s.replace(/\$([^$\n]+?)\$/g, (_, inner) => stash(inner));
+    s = s.replace(/\bS\s*=\s*(?:\{[^}]+\}|[\]\[]−?∞[^.\n;]*[\]\[]|∅)/g, (m) => stash(m));
+    s = s.replace(/[ΣΠ∫∑∏]\s*(?:_\{[^{}]+\}|_[A-Za-z0-9]+)(?:\s*\^(?:\{[^{}]+\}|[A-Za-z0-9]+))?(?:\s*\([^()]+\))?(?:\s*=\s*(?:\([^()]+\)|\[[^\[\]]+\]|[A-Za-z0-9²³⁴ⁿ+\-−·*/()\[\]^_{}]+))*/g, (m) => {
+      const trail = m.match(/(\s*[.,;:]+)$/);
+      if (trail) return stash(m.slice(0, -trail[1].length)) + trail[1];
+      return stash(m);
+    });
+    s = s.replace(/∀\s*(?:\([^()]+\)|[A-Za-z])\s*∈\s*(?:ℕ\*?|ℤ\*?|ℚ\*?|ℝ\*?|ℂ\*?)[²³]?(?=\s|[.,;:)]|$)/g, (m) => stash(m));
+    s = s.replace(/(?<![A-Za-z0-9\u0000])(?:\([^()]+\)|[A-Za-z])\s*∈\s*(?:ℕ\*?|ℤ\*?|ℚ\*?|ℝ\*?|ℂ\*?)[²³]?(?=\s|[.,;:)]|$)/g, (m) => stash(m));
+    s = s.replace(/\{[ijknxy]\s*[<>≤≥=]\s*[ijknxy0-9]+\}/g, (m) => stash(m));
+    s = s.replace(/n!\s*[≥≤=]\s*2\^\(?[n0-9+\-−()]+\)?/g, (m) => stash(m));
+    s = s.replace(/(?:[0-9A-Za-z²³()]+(?:\s*[+−\-·×]\s*[0-9A-Za-z²³()]+)*)\s*=\s*(?:[0-9A-Za-z²³()]+(?:\s*[+−\-·×]\s*[0-9A-Za-z²³()]+)*)\s*⇔\s*[A-Za-z]\s*=\s*[−\-]?[0-9A-Za-z]+/g, (m) => stash(m));
+    s = s.replace(/[a-zA-Z][²³⁴]\s*[−\-+]\s*[a-zA-Z]\s*=\s*[a-zA-Z](?:\([^()]+\))+/g, (m) => stash(m));
+    s = s.replace(/(^|\s)([0-9]+\s*[−\-+]\s*[a-zA-Z])(?=[,.;:])/g, (_, pre, expr) => pre + stash(expr));
+    s = s.replace(/(?<![A-Za-z0-9\u0000])([A-Za-z]\s*=\s*(?:[−\-]?[0-9]+|[A-Za-z0-9²³()]+\s*[−\-+]\s*[A-Za-z0-9²³()]+))(?=\s|[.,;:)]|$)/g, (m) => stash(m));
+    s = esc(s).replace(/\u0000M(\d+)\u0000/g, (_, i) => tokens[Number(i)] || "");
+    return s;
+  }
+
+  function isHwDerivLine(line) {
+    const t = String(line || "").trim();
+    return /^(?:⇔|⟺|⟹|⇒|⟸|=|≥|≤)\s+/.test(t);
+  }
+
+  function parseHwDerivRow(line) {
+    const t = String(line || "").trim();
+    const opMatch = t.match(/^(⇔|⟺|⟹|⇒|⟸|=|≥|≤)\s+(.*)$/);
+    let op = "";
+    let body = t;
+    if (opMatch) {
+      op = opMatch[1];
+      body = opMatch[2].trim();
+    }
+    let note = "";
+    const noteSplit = body.split(/\s{3,}/);
+    if (noteSplit.length >= 2) {
+      body = noteSplit[0].trim();
+      note = noteSplit.slice(1).join("  ").trim();
+    }
+    return { op, body, note };
+  }
+
+  function renderHwDerivGroup(rows) {
+    const items = rows.map((r) => {
+      const opHtml = r.op ? renderHwKaTeX(r.op, false) : "";
+      const mathHtml = renderHwKaTeX(r.body, false);
+      const noteHtml = r.note
+        ? `<div class="hw-deriv-note">${esc(r.note)}</div>`
+        : `<div class="hw-deriv-note" style="visibility:hidden;"></div>`;
+      return `<div class="hw-deriv-op">${opHtml}</div><div class="hw-deriv-math">${mathHtml}</div>${noteHtml}`;
+    }).join("");
+    return `<div class="hw-deriv">${items}</div>`;
+  }
+
+  function isHwPureEquationLine(line) {
+    const t = String(line || "").trim();
+    if (!t || /[\u4e00-\u9fff]/.test(t)) return false;
+    if (/^(?:Soit|Étape|Etape|Posons|Par|Or|Donc|Les|D['’]après|Conclusion|Calculons|On|Pour|Ainsi|En|Alors|Tableau|Valeur|Numérateur|Dénominateur|Cas|Initialisation|Hérédité|•|-)/i.test(t)) return false;
+    if (/\b(?:sont|est|en bijection|jouent|valant|vaut|de racine|de racines|valeur interdite|l'ensemble|si x|quand|par changement|par linéarité|somme géométrique|télescopage)\b/i.test(t)) return false;
+    return /[ΣΠ∫∑∏]\s*_/.test(t) || (/=/.test(t) && /[+\-−·×/²³^()]/.test(t) && !/^[A-Za-z]\s*=\s*\{/.test(t));
+  }
+
+  function parseAndRenderSignTable(tableLines) {
+    if (tableLines.length < 2) return "";
+    const headerTokens = tableLines[0].trim().split(/\s+/).filter(Boolean);
+    const xVar = headerTokens[0] || "x";
+    const vals = headerTokens.slice(1);
+    const intervalsCount = Math.max(1, vals.length - 1);
+    const expectedCells = intervalsCount + Math.max(0, vals.length - 2);
+    let headHtml = `<th class="hw-st-label">${renderHwKaTeX(xVar, false)}</th>`;
+    for (let i = 0; i < intervalsCount; i++) {
+      if (i === 0) {
+        headHtml += `<th class="hw-st-edge-l">${renderHwKaTeX(vals[0] || "", false)}</th>`;
+      } else if (i === intervalsCount - 1) {
+        headHtml += `<th class="hw-st-edge-r">${renderHwKaTeX(vals[vals.length - 1], false)}</th>`;
+      } else {
+        headHtml += `<th></th>`;
+      }
+      if (i < vals.length - 2) {
+        headHtml += `<th class="hw-st-bound-h">${renderHwKaTeX(vals[i + 1], false)}</th>`;
+      }
+    }
+    const bodyRowsHtml = tableLines.slice(1).map((raw, rIdx) => {
+      const parts = raw.trim().split(/\s{2,}/);
+      const label = parts[0] || "";
+      const restTokens = parts.slice(1).join(" ").trim().split(/\s+/).filter(Boolean);
+      const isFinal = /quotient|f\s*\(/i.test(label) || rIdx === tableLines.length - 2;
+      const labelHtml = /^[a-zA-Z]+$/.test(label)
+        ? `<span style="font-style:italic;">${esc(label)}</span>`
+        : renderHwKaTeX(label, false);
+      let rowHtml = `<td class="hw-st-label">${labelHtml}</td>`;
+      for (let c = 0; c < Math.max(expectedCells, restTokens.length); c++) {
+        const tok = restTokens[c] || "";
+        const isBound = c % 2 === 1;
+        if (!isBound) {
+          const sym = tok === "-" || tok === "−" ? "−" : tok === "+" ? "+" : tok;
+          rowHtml += `<td class="hw-st-sign">${esc(sym)}</td>`;
+        } else if (tok === "0" || tok === "|0") {
+          rowHtml += `<td class="hw-st-bound"><span class="hw-bar-single"><span class="hw-zero-chip">0</span></span></td>`;
+        } else if (tok === "||") {
+          rowHtml += `<td class="hw-st-bound"><span class="hw-bar-double"></span></td>`;
+        } else if (tok === "+" || tok === "-" || tok === "−") {
+          const sym = tok === "-" ? "−" : tok;
+          rowHtml += `<td class="hw-st-bound"><span class="hw-bar-single"><span class="hw-pass-sign">${esc(sym)}</span></span></td>`;
+        } else {
+          rowHtml += `<td class="hw-st-bound"><span class="hw-bar-single"></span></td>`;
+        }
+      }
+      return `<tr class="${isFinal ? "hw-st-row-final" : ""}">${rowHtml}</tr>`;
+    }).join("");
+    return `<div class="hw-sign-wrap"><table class="hw-sign-table" aria-label="Tableau de signes"><thead><tr>${headHtml}</tr></thead><tbody>${bodyRowsHtml}</tbody></table></div>`;
+  }
+
+  function renderHandwrittenAnswer(raw) {
+    const lines = String(raw == null ? "" : raw).replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      const t = line.trim();
+      if (!t) {
+        out.push(`<div class="hw-gap"></div>`);
+        i++;
+        continue;
+      }
+      if (/^Tableau de signes\s*:?\s*$/i.test(t)) {
+        out.push(`<div class="hw-sec-wrap"><span class="hw-sec-head">${esc(t.replace(/:$/, ""))} :</span></div>`);
+        i++;
+        const tblLines = [];
+        while (i < lines.length && lines[i].trim() && /^\s{2,}/.test(lines[i])) {
+          tblLines.push(lines[i]);
+          i++;
+        }
+        if (tblLines.length >= 2) out.push(parseAndRenderSignTable(tblLines));
+        continue;
+      }
+      if (i + 1 < lines.length && isHwDerivLine(lines[i + 1]) && /^\s{2,}/.test(line) && !isHwDerivLine(line)) {
+        const rows = [parseHwDerivRow(line)];
+        i++;
+        while (i < lines.length && isHwDerivLine(lines[i])) {
+          rows.push(parseHwDerivRow(lines[i]));
+          i++;
+        }
+        out.push(renderHwDerivGroup(rows));
+        continue;
+      }
+      if (isHwDerivLine(line)) {
+        const rows = [];
+        while (i < lines.length && isHwDerivLine(lines[i])) {
+          rows.push(parseHwDerivRow(lines[i]));
+          i++;
+        }
+        out.push(renderHwDerivGroup(rows));
+        continue;
+      }
+      if (/^Conclusion\s*:?\s*$/i.test(t)) {
+        const inner = [];
+        i++;
+        while (i < lines.length && lines[i].trim() && /^\s{2,}/.test(lines[i])) {
+          const ct = lines[i].trim();
+          inner.push(isHwPureEquationLine(ct) ? renderHwStandaloneEquation(ct, true) : `<div class="hw-para">${renderHwInline(ct)}</div>`);
+          i++;
+        }
+        out.push(`<div class="hw-conclusion-box"><div class="hw-conclusion-title">Conclusion :</div>${inner.join("")}</div>`);
+        continue;
+      }
+      const concInlineMatch = t.match(/^Conclusion\s*:\s+(.+)$/i);
+      if (concInlineMatch) {
+        out.push(`<div class="hw-conclusion-box"><span class="hw-conclusion-title">Conclusion :</span>${renderHwInline(concInlineMatch[1])}</div>`);
+        i++;
+        continue;
+      }
+      if (/^Ainsi\s+[^:\n]+:\s*$/i.test(t)) {
+        const inner = [];
+        i++;
+        while (i < lines.length && lines[i].trim() && /^\s{2,}/.test(lines[i])) {
+          const ct = lines[i].trim();
+          const bm = ct.match(/^•\s+(.*)$/);
+          inner.push(bm ? `<div class="hw-point"><span class="hw-point-num">•</span><div class="hw-point-body">${renderHwInline(bm[1])}</div></div>` : `<div class="hw-para">${renderHwInline(ct)}</div>`);
+          i++;
+        }
+        out.push(`<div class="hw-conclusion-box"><div class="hw-conclusion-title">${renderHwInline(t)}</div>${inner.join("")}</div>`);
+        continue;
+      }
+      if (/^(?:Donc\s*:|Ainsi\s+|Par disjonction de cas\s*,)/i.test(t)) {
+        out.push(`<div class="hw-conclusion-box">${renderHwInline(t)}</div>`);
+        i++;
+        continue;
+      }
+      const cnSummaryMatch = t.match(/^【(总结|结语升华|结论)】\s*(.*)$/);
+      if (cnSummaryMatch) {
+        out.push(`<div class="hw-conclusion-box"><span class="hw-conclusion-title">【${esc(cnSummaryMatch[1])}】</span>${renderHwInline(cnSummaryMatch[2])}</div>`);
+        i++;
+        continue;
+      }
+      const cnTagMatch = t.match(/^【([^】]+)】\s*(.*)$/);
+      if (cnTagMatch) {
+        const tag = cnTagMatch[1];
+        const rest = cnTagMatch[2].trim();
+        if (!rest) {
+          out.push(`<div class="hw-sec-wrap"><span class="hw-sec-head">【${esc(tag)}】</span></div>`);
+        } else if (tag === "判断") {
+          out.push(`<div class="hw-para"><span class="hw-cn-tag">【${esc(tag)}】</span><span class="hw-cn-verdict">${renderHwInline(rest)}</span></div>`);
+        } else {
+          out.push(`<div class="hw-para"><span class="hw-cn-tag">【${esc(tag)}】</span>${renderHwInline(rest)}</div>`);
+        }
+        i++;
+        continue;
+      }
+      const numberedHeadMatch = t.match(/^(\d+\.\s+[^。；\n]{2,42}:)\s*$/);
+      if (numberedHeadMatch) {
+        out.push(`<div class="hw-sec-wrap"><span class="hw-sec-head">${esc(numberedHeadMatch[1])}</span></div>`);
+        i++;
+        continue;
+      }
+      const secMatch = t.match(/^(Étape\s+\d+\s*:|Valeur interdite\s*:|Numérateur\s*:|Dénominateur\s*:|Initialisation|Hérédité|Cas\s+[^:\n]+:?)\s*(.*)$/i);
+      if (secMatch) {
+        const head = secMatch[1].trim();
+        const rest = secMatch[2].trim();
+        out.push(`<div class="hw-sec-wrap"><span class="hw-sec-head">${esc(head)}</span>${rest ? `<span class="hw-sec-inline-rest">${renderHwInline(rest)}</span>` : ""}</div>`);
+        i++;
+        continue;
+      }
+      const bulletMatch = t.match(/^•\s+(.*)$/);
+      if (bulletMatch) {
+        out.push(`<div class="hw-point"><span class="hw-point-num">•</span><div class="hw-point-body">${renderHwInline(bulletMatch[1])}</div></div>`);
+        i++;
+        continue;
+      }
+      const numMatch = t.match(/^(\d+[.、])\s+(.*)$/);
+      if (numMatch) {
+        out.push(`<div class="hw-point"><span class="hw-point-num">${esc(numMatch[1])}</span><div class="hw-point-body">${renderHwInline(numMatch[2])}</div></div>`);
+        i++;
+        continue;
+      }
+      if (isHwPureEquationLine(t)) {
+        out.push(renderHwStandaloneEquation(t, false));
+        i++;
+        continue;
+      }
+      const indented = /^\s{2,}/.test(line);
+      const isLead = /^(?:Soit|On utilise|On rappelle|On procède|Montrons)\b/i.test(t);
+      out.push(`<div class="hw-para${indented ? " hw-indent" : ""}${isLead ? " hw-lead" : ""}">${renderHwInline(t)}</div>`);
+      i++;
+    }
+    return `<div class="hw-sheet"><span class="hw-hole h1" aria-hidden="true"></span><span class="hw-hole h2" aria-hidden="true"></span><span class="hw-stamp">参考答卷 · 手写示范</span>${out.join("")}</div>`;
+  }
+
+  function renderSubjectiveRefAnswer(raw, opts = {}) {
+    const mode = (state.prefs && state.prefs.hwAnswerStyle) || "grid";
+    const title = opts.title || "";
+    const extraExp = opts.extraExp || "";
+    const rubricItems = opts.rubricItems || "";
+    const toolbar = `
+      <div class="hw-bar-row">
+        <span class="hw-bar-title">${esc(title || (mode === "plain" ? "参考答案 · 标准印刷" : "参考答案 · 手写答卷"))}</span>
+        <div class="hw-style-pills" role="group" aria-label="切换参考答案排版">
+          <button type="button" class="hw-style-btn${mode === "grid" ? " active" : ""}" data-hw-opt="grid" onclick="setPrefField('hwAnswerStyle','grid')">方格</button>
+          <button type="button" class="hw-style-btn${mode === "lined" ? " active" : ""}" data-hw-opt="lined" onclick="setPrefField('hwAnswerStyle','lined')">横线</button>
+          <button type="button" class="hw-style-btn${mode === "plain" ? " active" : ""}" data-hw-opt="plain" onclick="setPrefField('hwAnswerStyle','plain')">印刷</button>
+        </div>
+      </div>
+    `;
+    if (mode === "plain") {
+      return `
+        <div class="subj-ref-wrap">
+          ${toolbar}
+          <div class="explain-box ok" style="margin-top:0;">
+            <div>${renderRichText(raw)}</div>
+            ${extraExp}
+            ${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}
+          </div>
+        </div>
+      `;
+    }
+    const metaHtml = (extraExp || rubricItems)
+      ? `<div class="subj-ref-meta">${extraExp}${rubricItems ? `<div class="answer-rubric" style="margin-top:${extraExp ? "8px" : "0"};"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>`
+      : "";
+    return `<div class="subj-ref-wrap">${toolbar}${renderHandwrittenAnswer(raw)}${metaHtml}</div>`;
   }
 
   function renderInlineMd(raw) {
@@ -2592,7 +3043,7 @@
             ${strengthsList ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengthsList}</ul></div>` : ""}
             ${issuesList ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issuesList}</ul></div>` : ""}
             ${rbList ? `<div class="answer-rubric"><strong>采分点得分：</strong><ul>${rbList}</ul></div>` : ""}
-            <details ${revealed ? "open" : ""} style="margin-top:10px;white-space:normal;"><summary style="cursor:pointer;font-weight:700;">查看完整参考答案</summary><div style="margin-top:6px;">${renderRichText(refAns)}</div></details>
+            <details ${revealed ? "open" : ""} style="margin-top:10px;white-space:normal;"><summary style="cursor:pointer;font-weight:700;">查看完整参考答案</summary>${renderSubjectiveRefAnswer(refAns)}</details>
           </div>
         `;
       }
@@ -2632,7 +3083,7 @@
           ${thumbs ? `<div class="photo-strip">${thumbs}</div>` : ""}
           ${r.showHint[q.id] && q.hints ? `<div class="hint-box"><strong>审题思路：</strong><div style="margin-top:4px;">${renderRichText(q.hints)}</div></div>` : ""}
           ${liveGradeHtml}
-          ${(revealed && !showLiveGrade) ? `<div class="explain-box ok"><strong>参考答案：</strong><div style="margin-top:6px;">${renderRichText(refAns)}</div>${extraExp}${rubricItems ? `<div class="answer-rubric"><strong>采分点：</strong><ul>${rubricItems}</ul></div>` : ""}</div>` : ""}
+          ${(revealed && !showLiveGrade) ? renderSubjectiveRefAnswer(refAns, { title: "参考答案", extraExp, rubricItems }) : ""}
         </div>
       `;
     }
@@ -3352,7 +3803,7 @@
         <div class="explain-box ${isFull ? "ok" : it.graded_by === "ai_error" ? "bad" : "warn"}"><strong>批改评语：</strong><div style="margin-top:4px;">${renderRichText(it.detailed_feedback || "")}</div>
 ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issues}</ul></div>` : ""}</div>
         ${rbRows ? `<div style="margin-top:10px;overflow-x:auto;"><table class="clean-table"><thead><tr><th>采分点</th><th>得分</th><th>评语</th></tr></thead><tbody>${rbRows}</tbody></table></div>` : ""}
-        ${it.reference_answer ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--primary);">展开官方参考答案</summary><div class="hint-box">${renderRichText(it.reference_answer)}</div></details>` : ""}
+        ${it.reference_answer ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--primary);">展开官方参考答案</summary>${renderSubjectiveRefAnswer(it.reference_answer)}</details>` : ""}
       </div>
     `;
   }
@@ -3850,7 +4301,7 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
     document.getElementById("btn-cam-snap").onclick = captureWebcam;
 
     const btnOpenChat = document.getElementById("btn-open-chat");
-    if (btnOpenChat) btnOpenChat.onclick = () => openAiChat();
+    if (btnOpenChat) btnOpenChat.onclick = () => (state.chat.open ? closeAiChat() : openAiChat());
     const btnSendChat = document.getElementById("btn-chat-send");
     if (btnSendChat) btnSendChat.onclick = () => sendAiChat();
     const btnPickChatImg = document.getElementById("btn-chat-pick-img");

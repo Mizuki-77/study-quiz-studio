@@ -248,6 +248,15 @@
         </div>
 
         <div class="field">
+          <label>大题参考答案排版</label>
+          <div id="prefs-hw-chips" class="chip-row">
+            <button type="button" class="chip" data-pref-hw="grid" onclick="setPrefField('hwAnswerStyle','grid')">法式方格 · 蓝黑钢笔</button>
+            <button type="button" class="chip" data-pref-hw="lined" onclick="setPrefField('hwAnswerStyle','lined')">横线答卷 · 碳黑楷体</button>
+            <button type="button" class="chip" data-pref-hw="plain" onclick="setPrefField('hwAnswerStyle','plain')">标准印刷</button>
+          </div>
+        </div>
+
+        <div class="field">
           <label>刷题与梳理偏好</label>
           <div class="prefs-switch-list">
             <label><input type="checkbox" id="pref-study-first" /> 点击试卷时默认先进入「考前知识点梳理」</label>
