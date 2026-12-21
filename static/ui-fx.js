@@ -198,6 +198,42 @@
     }).observe(toastEl, { childList: true, characterData: true, subtree: true });
   }
 
+  // ---------- Live layout metrics (sticky offsets + brand fit, v1.4.2) ----------
+  const rootStyle = document.documentElement.style;
+  const brand = document.querySelector(".brand");
+  const brandSub = document.querySelector(".brand-sub");
+  let lastMetrics = "";
+  function syncLayoutMetrics() {
+    const tb = topbar ? Math.round(topbar.getBoundingClientRect().height) : 58;
+    const rb = document.querySelector(".view-panel.active .runner-bar");
+    const rbh = rb && rb.offsetParent !== null ? Math.round(rb.getBoundingClientRect().height) : 92;
+    const cta = document.querySelector(".view-panel.active .study-cta-bar");
+    const ctah = cta && cta.offsetParent !== null ? Math.round(cta.getBoundingClientRect().height) + 28 : 0;
+    const key = `${tb}|${rbh}|${ctah}`;
+    if (key !== lastMetrics) {
+      lastMetrics = key;
+      rootStyle.setProperty("--topbar-h", `${tb}px`);
+      rootStyle.setProperty("--runner-bar-h", `${rbh}px`);
+      rootStyle.setProperty("--study-cta-h", `${ctah}px`);
+    }
+    if (brand && brandSub) {
+      brand.classList.remove("sub-hidden");
+      if (brandSub.scrollWidth > brandSub.clientWidth + 1) brand.classList.add("sub-hidden");
+    }
+  }
+  let metricsQueued = false;
+  const queueMetrics = () => {
+    if (metricsQueued) return;
+    metricsQueued = true;
+    requestAnimationFrame(() => { metricsQueued = false; syncLayoutMetrics(); });
+  };
+  window.addEventListener("resize", queueMetrics);
+  if (window.ResizeObserver && topbar) new ResizeObserver(queueMetrics).observe(topbar);
+  new MutationObserver(queueMetrics).observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+  new MutationObserver(queueMetrics).observe(document.querySelector("main") || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueMetrics);
+  setTimeout(syncLayoutMetrics, 80);
+
   // initial pass for anything already rendered
   enhance(document.body);
 })();

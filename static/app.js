@@ -72,7 +72,7 @@
     customFont: "",
     fontSize: 14.5,
     lineHeight: 1.78,
-    containerWidth: 1260,
+    containerWidth: 0, // 0 = 自适应全屏宽度
     studyFirst: true,
     defaultInstantCheck: true,
     defaultExpandChapters: true,
@@ -103,10 +103,21 @@
     if (!["grid", "lined", "plain"].includes(merged.hwAnswerStyle)) merged.hwAnswerStyle = "grid";
     merged.fontSize = Math.max(12, Math.min(22, Number(merged.fontSize) || 14.5));
     merged.lineHeight = Number(merged.lineHeight) || 1.78;
-    merged.containerWidth = Number(merged.containerWidth) || 1260;
+    const cw = Number(merged.containerWidth);
+    merged.containerWidth = Number.isFinite(cw) && cw >= 0 ? cw : 0;
+    let migrated = false;
     if (!saved.instantCheckDefaultMigratedV1) {
       merged.defaultInstantCheck = true;
       merged.instantCheckDefaultMigratedV1 = true;
+      migrated = true;
+    }
+    if (!saved.widthAutoMigratedV1) {
+      // 旧默认「标准 1260」升级为「自适应」，用户主动选过的窄栏 / 宽屏保持不变
+      if (saved.containerWidth === undefined || Number(saved.containerWidth) === 1260) merged.containerWidth = 0;
+      merged.widthAutoMigratedV1 = true;
+      migrated = true;
+    }
+    if (migrated) {
       try { localStorage.setItem("quiz_studio_prefs_v1", JSON.stringify(merged)); } catch (e) {}
     }
     return merged;
@@ -146,7 +157,7 @@
     root.style.setProperty("--app-font-size", `${p.fontSize}px`);
     root.style.setProperty("--reading-line-height", String(p.lineHeight));
     root.style.setProperty("--app-line-height", String(Math.max(1.45, Number((p.lineHeight - 0.12).toFixed(2)))));
-    root.style.setProperty("--container-max", `${p.containerWidth}px`);
+    root.style.setProperty("--container-max", Number(p.containerWidth) > 0 ? `${p.containerWidth}px` : "clamp(1260px, 88vw, 1720px)");
 
     const btn = document.getElementById("btn-toggle-theme");
     if (btn) {
@@ -222,7 +233,7 @@
   };
 
   window.resetPrefs = function () {
-    state.prefs = Object.assign({}, DEFAULT_PREFS, { instantCheckDefaultMigratedV1: true });
+    state.prefs = Object.assign({}, DEFAULT_PREFS, { instantCheckDefaultMigratedV1: true, widthAutoMigratedV1: true });
     applyPrefs(state.prefs);
     savePrefs();
     syncPrefsModalUI();
@@ -4068,6 +4079,7 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
     const dr = document.getElementById("ai-chat-drawer");
     if (bd) bd.classList.add("open");
     if (dr) dr.classList.add("open");
+    document.body.classList.add("chat-open");
     setTimeout(() => {
       const inp = document.getElementById("chat-input");
       if (inp) inp.focus();
@@ -4080,6 +4092,7 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
     const dr = document.getElementById("ai-chat-drawer");
     if (bd) bd.classList.remove("open");
     if (dr) dr.classList.remove("open");
+    document.body.classList.remove("chat-open");
   };
 
   window.clearAiChat = function () {

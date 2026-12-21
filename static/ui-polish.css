@@ -559,6 +559,53 @@ table.clean-table tbody tr { transition: background-color 0.15s ease; }
   #ai-status-text { display: none; }
 }
 
+/* ---------- 10d. Fullscreen / wide-screen layout (v1.4.2) ---------- */
+:root {
+  --topbar-h: 58px;      /* live-measured by ui-fx.js */
+  --runner-bar-h: 92px;  /* live-measured by ui-fx.js */
+  --study-cta-h: 0px;    /* live-measured by ui-fx.js */
+  --chat-w: 500px;
+}
+/* Brand shrinks gracefully instead of sliding under the nav tabs */
+.brand { flex: 0 1 auto; }
+.brand > div { min-width: 0; }
+.brand-title, .brand-sub { overflow: hidden; text-overflow: ellipsis; }
+.brand.sub-hidden .brand-sub { display: none; }
+.nav-tabs, .topbar-actions { flex-shrink: 0; }
+
+/* Sticky offsets follow the real topbar / runner-bar height (font-size slider safe) */
+.runner-bar { top: calc(var(--topbar-h) + 1px); }
+@media (min-width: 921px) {
+  .runner-sidebar {
+    top: calc(var(--topbar-h) + var(--runner-bar-h) + 20px);
+    max-height: calc(100vh - var(--topbar-h) - var(--runner-bar-h) - 36px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 981px) {
+  .study-toc {
+    top: calc(var(--topbar-h) + 18px);
+    max-height: calc(100vh - var(--topbar-h) - 36px - var(--study-cta-h));
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+/* AI tutor drawer docks beside the page on wide screens instead of covering it */
+@media (min-width: 1440px) {
+  :root { --chat-w: clamp(400px, 28vw, 500px); }
+  .chat-drawer { width: min(var(--chat-w), 95vw); }
+  body.chat-open { padding-right: var(--chat-w); }
+  body.chat-open .fx-backtop,
+  body.chat-open .toast { right: calc(var(--chat-w) + 24px); }
+  body.chat-open #ai-status-text { display: none; }
+  body.chat-open .ai-pill { padding: 6px 10px; }
+  body.chat-open .nav-tab { padding: 6px 10px; }
+  body.chat-open .topbar-inner { gap: 10px; }
+}
+
 /* ---------- 11. Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
