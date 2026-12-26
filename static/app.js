@@ -20,8 +20,11 @@
     play: `<svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
     sun: `<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
     moon: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
-    chat: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`
+    chat: `<svg class="ic" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+    edit: `<svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
   };
+
+  const CORRECTION_REASONS = ["审题漏看", "概念混淆", "计算/拼写失误", "记忆/公式遗忘", "步骤漏采分点"];
 
   const SUBJECT_META = {
     "思政课": { accent: "#dc4c3e", sub: "史论 MARX1225", mono: "思" },
@@ -50,9 +53,9 @@
     result: null,
     attempts: [],
     qrPollId: null,
-    qrTargetQid: null,
+    qrContext: null,
     camStream: null,
-    camTargetQid: null,
+    camContext: null,
     chat: {
       open: false,
       messages: [],
@@ -3429,16 +3432,26 @@
     }
   };
 
-  window.openQrModal = async function (qid) {
-    const r = state.runner;
-    if (!r) return;
-    state.qrTargetQid = qid;
-    const q = r.questions.find((x) => x.id === qid) || { id: qid, stem: "" };
-    document.getElementById("qr-modal-title").textContent = `手机扫码拍照 · ${q.id}`;
+  window.openQrModal = async function (qid, ctxOverride = null) {
+    let ctx = ctxOverride;
+    if (!ctx) {
+      const r = state.runner;
+      if (!r) return;
+      const q = r.questions.find((x) => x.id === qid) || { id: qid, stem: "" };
+      ctx = {
+        mode: "runner",
+        sessionId: r.sessionId,
+        qid,
+        title: `${r.quiz.subject} · ${q.id} (${typeLabel(q)})`,
+        stem: q.stem || ""
+      };
+    }
+    state.qrContext = ctx;
+    document.getElementById("qr-modal-title").textContent = `手机扫码拍照 · ${ctx.qid}${ctx.mode === "correction" ? "（订正）" : ""}`;
     await api("/api/mobile-register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: r.sessionId, qid, title: `${r.quiz.subject} · ${q.id} (${typeLabel(q)})`, stem: q.stem })
+      body: JSON.stringify({ session_id: ctx.sessionId, qid: ctx.qid, title: ctx.title, stem: ctx.stem })
     });
     state.netInfo = await api("/api/network-info");
     const sel = document.getElementById("qr-ip-select");
@@ -3455,32 +3468,56 @@
   };
 
   async function refreshQrCode() {
-    const r = state.runner;
-    if (!r || !state.qrTargetQid) return;
+    const ctx = state.qrContext;
+    if (!ctx) return;
     const ip = document.getElementById("qr-ip-select").value || state.netInfo.primary_ip;
-    const url = `http://${ip}:${state.netInfo.port}/m?t=${encodeURIComponent(state.netInfo.upload_token)}&sid=${encodeURIComponent(r.sessionId)}&qid=${encodeURIComponent(state.qrTargetQid)}`;
+    const url = `http://${ip}:${state.netInfo.port}/m?t=${encodeURIComponent(state.netInfo.upload_token)}&sid=${encodeURIComponent(ctx.sessionId)}&qid=${encodeURIComponent(ctx.qid)}`;
     document.getElementById("qr-url-text").textContent = url;
     document.getElementById("qr-svg-box").innerHTML = await api(`/api/qr?text=${encodeURIComponent(url)}`);
   }
 
   async function pollSessionPhotos() {
-    const r = state.runner;
-    const qid = state.qrTargetQid;
-    if (!r || !qid) return;
+    const ctx = state.qrContext;
+    if (!ctx) return;
     try {
-      const res = await api(`/api/session-photos?session=${encodeURIComponent(r.sessionId)}&qid=${encodeURIComponent(qid)}`);
-      const cur = r.photos[qid] || [];
+      const res = await api(`/api/session-photos?session=${encodeURIComponent(ctx.sessionId)}&qid=${encodeURIComponent(ctx.qid)}`);
+      if (ctx.mode === "correction") {
+        if (!state.result) return;
+        const draft = getCorrectionDraft(ctx.qid);
+        if (!draft) return;
+        let changed = false;
+        (res.photos || []).forEach((p) => {
+          if (!draft.photos.includes(p.filename)) {
+            draft.photos.push(p.filename);
+            state.result.corrPhotoUrls[p.filename] = p.url;
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveCorrectionDraft(ctx.qid, true);
+          renderResultKeepScroll();
+          toast("收到手机刚拍的订正照片！");
+        }
+        document.getElementById("qr-live-photos").innerHTML = draft.photos.map((fn) => {
+          const u = state.result.corrPhotoUrls[fn] || `/uploads/${fn}`;
+          return `<div class="photo-thumb" style="width:88px;height:88px;"><img src="${esc(u)}" onclick="openLightbox('${esc(u)}')" /></div>`;
+        }).join("");
+        return;
+      }
+      const r = state.runner;
+      if (!r) return;
+      const cur = r.photos[ctx.qid] || [];
       let changed = false;
       (res.photos || []).forEach((p) => {
         if (!cur.includes(p.filename)) { cur.push(p.filename); r.photoUrls[p.filename] = p.url; changed = true; }
       });
       if (changed) {
-        r.photos[qid] = cur;
+        r.photos[ctx.qid] = cur;
         saveDraft();
         renderRunner();
         toast("收到手机刚拍的照片！");
       }
-      document.getElementById("qr-live-photos").innerHTML = (r.photos[qid] || []).map((fn) => {
+      document.getElementById("qr-live-photos").innerHTML = (r.photos[ctx.qid] || []).map((fn) => {
         const u = r.photoUrls[fn] || `/uploads/${fn}`;
         return `<div class="photo-thumb" style="width:88px;height:88px;"><img src="${esc(u)}" onclick="openLightbox('${esc(u)}')" /></div>`;
       }).join("");
@@ -3490,37 +3527,44 @@
   window.closeQrModal = function () {
     clearInterval(state.qrPollId);
     state.qrPollId = null;
-    state.qrTargetQid = null;
+    state.qrContext = null;
     closeModal("modal-qr");
   };
 
-  window.openCamModal = async function (qid) {
-    state.camTargetQid = qid;
+  window.openCamModal = async function (qid, ctxOverride = null) {
+    state.camContext = ctxOverride || { mode: "runner", qid };
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1600 } } });
       state.camStream = stream;
       document.getElementById("cam-video").srcObject = stream;
       openModal("modal-cam");
-    } catch (err) { toast("无法打开电脑摄像头：" + err.message); }
+    } catch (err) {
+      state.camContext = null;
+      toast("无法打开电脑摄像头：" + err.message);
+    }
   };
 
   window.closeCamModal = function () {
     if (state.camStream) { state.camStream.getTracks().forEach((t) => t.stop()); state.camStream = null; }
-    state.camTargetQid = null;
+    state.camContext = null;
     closeModal("modal-cam");
   };
 
   async function captureWebcam() {
     const vid = document.getElementById("cam-video");
     const canvas = document.getElementById("cam-canvas");
-    if (!vid.videoWidth || !state.camTargetQid) return;
+    const ctx = state.camContext;
+    if (!vid.videoWidth || !ctx) return;
     canvas.width = vid.videoWidth;
     canvas.height = vid.videoHeight;
     canvas.getContext("2d").drawImage(vid, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
-    const qid = state.camTargetQid;
     closeCamModal();
-    await uploadDataUrlForQid(qid, dataUrl, "webcam.jpg");
+    if (ctx.mode === "correction") {
+      await uploadCorrectionPhoto(ctx.qid, dataUrl, "webcam.jpg");
+    } else {
+      await uploadDataUrlForQid(ctx.qid, dataUrl, "webcam.jpg");
+    }
   }
 
   // ---------------- Submit & Async Grading ----------------
@@ -3584,9 +3628,89 @@
   }
 
   // ---------------- Result & Summary View ----------------
+  function getCorrectionSummary(attempt) {
+    if (attempt && attempt.correction_summary && typeof attempt.correction_summary.need_count === "number") {
+      return attempt.correction_summary;
+    }
+    const items = (attempt && attempt.graded_items) || [];
+    let need = 0;
+    let done = 0;
+    let retrying = 0;
+    items.forEach((it) => {
+      if (Number(it.earned) < Number(it.max_score)) {
+        need += 1;
+        const st = (it.correction && it.correction.status) || "";
+        if (st === "corrected") done += 1;
+        else if (st === "retrying") retrying += 1;
+      }
+    });
+    const pending = Math.max(0, need - done);
+    return {
+      need_count: need,
+      done_count: done,
+      retrying_count: retrying,
+      pending_count: pending,
+      pct: need > 0 ? Math.round((done / need) * 1000) / 10 : 100,
+      all_done: need > 0 && done === need
+    };
+  }
+
+  function seedCorrectionDraftFromItem(q, it) {
+    const c = (it && it.correction) || {};
+    const isFill = q && q.type === "fill";
+    let ans = isFill ? "" : [];
+    if (c.answer !== undefined && c.answer !== null) {
+      ans = isFill
+        ? (Array.isArray(c.answer) ? c.answer.join(" / ") : String(c.answer))
+        : (Array.isArray(c.answer) ? c.answer.slice() : (c.answer ? [String(c.answer)] : []));
+    }
+    return {
+      answer: ans,
+      text: String(c.text || ""),
+      photos: Array.isArray(c.photos) ? c.photos.slice() : [],
+      note: String(c.note || ""),
+      reason_tags: Array.isArray(c.reason_tags) ? c.reason_tags.slice() : []
+    };
+  }
+
+  function getCorrectionDraft(qid) {
+    if (!state.result) return null;
+    if (!state.result.corrDrafts[qid]) {
+      const items = (state.result.attempt && state.result.attempt.graded_items) || [];
+      const it = items.find((x) => x.qid === qid) || {};
+      const qs = (state.result.quiz && state.result.quiz.questions) || [];
+      const q = qs.find((x) => x.id === qid) || {};
+      state.result.corrDrafts[qid] = seedCorrectionDraftFromItem(q, it);
+    }
+    return state.result.corrDrafts[qid];
+  }
+
+  function renderResultKeepScroll() {
+    const y = window.scrollY;
+    renderResult();
+    window.scrollTo({ top: y, behavior: "instant" });
+  }
+
+  function formatCorrAnswer(q, ans) {
+    if (Array.isArray(ans)) {
+      return (q && q.type === "fill") ? ans.join(" / ") : ans.join("");
+    }
+    return String(ans || "");
+  }
+
   window.openAttemptResult = async function (attemptId) {
     const data = await api(`/api/attempts/${encodeURIComponent(attemptId)}`);
-    state.result = { attempt: data.attempt, quiz: data.quiz, filter: "all" };
+    state.result = {
+      attempt: data.attempt,
+      quiz: data.quiz,
+      filter: "all",
+      blindCorrect: false,
+      blindRevealed: {},
+      corrOpen: {},
+      corrDrafts: {},
+      corrPhotoUrls: {},
+      corrGrading: {}
+    };
     switchView("result");
   };
 
@@ -3622,6 +3746,8 @@
     const summary = attempt.summary || {};
     const qMap = Object.fromEntries(((quiz && quiz.questions) || []).map((q) => [q.id, q]));
     const items = attempt.graded_items || [];
+    const itemMap = Object.fromEntries(items.map((x) => [x.qid, x]));
+    const cs = getCorrectionSummary(attempt);
     const hasSubj = items.some((x) => x.kind === "subjective");
     const needAiHint = hasSubj && items.some((x) => x.graded_by === "local_fallback" || x.graded_by === "ai_error");
 
@@ -3647,23 +3773,67 @@
       ? stats.weak_tags.map((w) => `<span class="badge badge-bad">${esc(w.tag)}（失 ${w.missed} 分）</span>`).join(" ")
       : `<span class="badge badge-ok">暂无明显薄弱标签</span>`;
 
-    const wrongRows = (stats.wrong_four_elements || []).map((w) => `
-      <tr>
-        <td><strong>${esc(w.qid)}</strong><div style="font-size:0.83rem;color:var(--ink-muted);margin-top:2px;">${renderRichText(w.stem_short)}</div></td>
-        <td><span class="badge badge-bad">${esc(w.score_text)}</span></td>
-        <td>${esc(w.how_wrong)}</td>
-        <td>${esc(w.how_to_fix)}</td>
-        <td>${esc(w.reason)}</td>
-      </tr>
-    `).join("");
+    const wrongItems = items.filter((x) => Number(x.earned) < Number(x.max_score));
+    const wrongQids = wrongItems.map((x) => x.qid);
+
+    const corrNavPills = wrongItems.map((it) => {
+      const st = (it.correction && it.correction.status) || "";
+      const cls = st === "corrected" ? "done" : st === "retrying" ? "retrying" : "pending";
+      const tag = st === "corrected" ? "✓" : st === "retrying" ? "订正中" : "待订正";
+      return `<button type="button" class="corr-nav-pill ${cls}" onclick="jumpToCorrection('${esc(it.qid)}')">${esc(it.qid)} ${tag}</button>`;
+    }).join("");
+
+    const corrDashHtml = cs.need_count > 0
+      ? `<div class="correction-dashboard">
+           <div class="correction-dash-head">
+             <div class="correction-dash-meta">
+               <strong>错题订正进度</strong>
+               <span class="badge ${cs.all_done ? "badge-ok" : cs.done_count > 0 ? "badge-warn" : "badge-bad"}">已订正 ${cs.done_count} / ${cs.need_count} 题（${cs.pct}%）</span>
+               ${cs.retrying_count > 0 ? `<span class="badge badge-gray">订正中 ${cs.retrying_count}</span>` : ""}
+             </div>
+             <div class="chip-row">
+               <button type="button" class="btn btn-xs ${state.result.blindCorrect ? "btn-primary" : "btn-soft"}" onclick="toggleBlindCorrect()">${ICONS.eye} ${state.result.blindCorrect ? "已开启遮住标答自测" : "遮住标答自测"}</button>
+             </div>
+           </div>
+           <div class="bar-track"><div class="bar-fill corr-fill" style="width:${cs.pct}%"></div></div>
+           <div class="correction-pill-nav">${corrNavPills}</div>
+         </div>`
+      : "";
+
+    const wrongRows = (stats.wrong_four_elements || []).map((w) => {
+      const it = itemMap[w.qid] || {};
+      const st = (it.correction && it.correction.status) || "";
+      const statusBadge = st === "corrected"
+        ? `<span class="badge badge-ok">已订正</span>`
+        : st === "retrying"
+        ? `<span class="badge badge-warn">订正中</span>`
+        : `<span class="badge badge-bad">待订正</span>`;
+      const actionLabel = st === "corrected" ? "查看" : "去订正";
+      return `
+        <tr>
+          <td><strong>${esc(w.qid)}</strong><div style="font-size:0.83rem;color:var(--ink-muted);margin-top:2px;">${renderRichText(w.stem_short)}</div></td>
+          <td><span class="badge badge-bad">${esc(w.score_text)}</span></td>
+          <td>${esc(w.how_wrong)}</td>
+          <td>${esc(w.how_to_fix)}</td>
+          <td>${esc(w.reason)}</td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${statusBadge}
+              <button type="button" class="btn btn-xs btn-ghost" onclick="jumpToCorrection('${esc(w.qid)}')">${actionLabel}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
 
     const actionsHtml = (summary.action_items || []).map((a, i) => `
       <div class="action-row"><span class="action-num">${i + 1}</span><div>${esc(a)}</div></div>
     `).join("");
     const pitfallsHtml = (summary.pitfalls || []).map((p) => `<span class="badge badge-warn">${esc(p)}</span>`).join(" ");
 
-    const wrongQids = items.filter((x) => Number(x.earned) < Number(x.max_score)).map((x) => x.qid);
     const filteredItems = items.filter((it) => {
+      if (filter === "pending") return Number(it.earned) < Number(it.max_score) && !(it.correction && it.correction.status === "corrected");
+      if (filter === "corrected") return Boolean(it.correction && it.correction.status === "corrected");
       if (filter === "wrong") return Number(it.earned) < Number(it.max_score);
       if (filter === "subjective") return it.kind === "subjective";
       return true;
@@ -3680,7 +3850,9 @@
             <div style="font-size:0.86rem;color:var(--ink-subtle);margin-top:3px;">${esc(attempt.created_at)}</div>
           </div>
           <div class="chip-row">
-            ${wrongQids.length ? `<button class="btn btn-sm btn-primary" onclick='retryWrongQuestions("${esc(attempt.quiz_id)}", ${JSON.stringify(wrongQids)})'>${ICONS.redo} 重做错题 (${wrongQids.length})</button>` : ""}
+            ${cs.pending_count > 0 ? `<button class="btn btn-sm btn-primary" onclick="startCorrectionFlow()">${ICONS.edit} 开始订正 (${cs.pending_count})</button>` : ""}
+            ${cs.all_done ? `<span class="badge badge-ok" style="padding:5px 10px;">${ICONS.check} 全部错题已订正</span>` : ""}
+            ${wrongQids.length ? `<button class="btn btn-sm btn-soft" onclick='retryWrongQuestions("${esc(attempt.quiz_id)}", ${JSON.stringify(wrongQids)})'>${ICONS.redo} 重做错题 (${wrongQids.length})</button>` : ""}
             <button class="btn btn-sm" onclick="downloadReviewMd('${esc(attempt.attempt_id)}')">${ICONS.download} 导出 Obsidian MD</button>
             <button class="btn btn-sm" onclick="copyReviewMd('${esc(attempt.attempt_id)}')">${ICONS.copy} 复制 MD</button>
             ${hasSubj ? `<button class="btn btn-sm btn-soft" onclick="regradeAttempt('${esc(attempt.attempt_id)}')">${ICONS.sparkles} 重批全部大题</button>` : ""}
@@ -3702,6 +3874,7 @@
             </div>
           </div>
         </div>
+        ${corrDashHtml}
       </div>
 
       <div class="card briefing-card" style="margin-bottom:16px;">
@@ -3718,7 +3891,7 @@
       <div class="card" style="margin-bottom:18px;">
         <h2 style="margin:0 0 12px;font-size:1.17rem;">错题复盘四要素表</h2>
         ${wrongRows
-          ? `<div style="overflow-x:auto;"><table class="clean-table"><thead><tr><th>哪一题</th><th>得分</th><th>怎么错的</th><th>怎么改</th><th>原因 / 考点</th></tr></thead><tbody>${wrongRows}</tbody></table></div>`
+          ? `<div style="overflow-x:auto;"><table class="clean-table"><thead><tr><th>哪一题</th><th>得分</th><th>怎么错的</th><th>怎么改</th><th>原因 / 考点</th><th>订正</th></tr></thead><tbody>${wrongRows}</tbody></table></div>`
           : `<div class="explain-box ok" style="margin-top:0;">本场全卷满分，暂无错题！</div>`
         }
       </div>
@@ -3727,6 +3900,8 @@
         <h2>逐题解析与明细</h2>
         <div class="chip-row">
           <button class="chip ${filter === "all" ? "active" : ""}" onclick="setResultFilter('all')">全部 (${items.length})</button>
+          ${cs.need_count > 0 ? `<button class="chip ${filter === "pending" ? "active" : ""}" onclick="setResultFilter('pending')">待订正 (${cs.pending_count})</button>` : ""}
+          ${cs.need_count > 0 ? `<button class="chip ${filter === "corrected" ? "active" : ""}" onclick="setResultFilter('corrected')">已订正 (${cs.done_count})</button>` : ""}
           <button class="chip ${filter === "wrong" ? "active" : ""}" onclick="setResultFilter('wrong')">错题与失分 (${wrongQids.length})</button>
           <button class="chip ${filter === "subjective" ? "active" : ""}" onclick="setResultFilter('subjective')">只看大题</button>
         </div>
@@ -3735,14 +3910,216 @@
     `;
   }
 
+  function renderCorrectionSummary(attempt, q, it) {
+    const c = it.correction;
+    if (!c) return "";
+    const isDone = c.status === "corrected";
+    const statusBadge = isDone
+      ? `<span class="badge badge-ok">${ICONS.check} 已订正</span>`
+      : `<span class="badge badge-warn">${ICONS.edit} 订正中</span>`;
+    const rTags = (c.reason_tags || []).map((t) => `<span class="badge badge-gray">${esc(t)}</span>`).join(" ");
+    let bodyHtml = "";
+    if (it.kind === "objective") {
+      const ansStr = formatCorrAnswer(q, c.answer);
+      if (ansStr) {
+        bodyHtml += `<div class="corr-summary-body"><strong>订正答案：</strong>${esc(ansStr)} ${c.correct ? `<span class="badge badge-ok">订正正确</span>` : `<span class="badge badge-bad">仍需订正</span>`}${!c.correct && c.wrong_reason ? `<div style="margin-top:4px;font-size:0.88rem;color:var(--bad);">${esc(c.wrong_reason)}</div>` : ""}</div>`;
+      } else if (c.graded_by === "self") {
+        bodyHtml += `<div class="corr-summary-body"><strong>订正状态：</strong>自查已掌握</div>`;
+      }
+    } else {
+      if (c.text) {
+        bodyHtml += `<div class="corr-summary-body"><strong>订正作答：</strong>\n${esc(c.text)}</div>`;
+      }
+      const pHtml = (c.photos || []).map((fn) => {
+        const url = (state.result && state.result.corrPhotoUrls[fn]) || `/uploads/${fn}`;
+        return `<div class="photo-thumb"><img src="${esc(url)}" onclick="openLightbox('${esc(url)}')" /></div>`;
+      }).join("");
+      if (pHtml) {
+        bodyHtml += `<div style="margin-top:8px;"><strong style="font-size:0.86rem;color:var(--ink-muted);">订正手写照片：</strong><div class="photo-strip">${pHtml}</div></div>`;
+      }
+      if (c.graded_by && c.graded_by !== "self") {
+        const fbTone = c.correct ? "ok" : c.graded_by === "ai_error" ? "bad" : "warn";
+        const strengths = (c.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        const issues = (c.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        const rbRows = (c.rubric_breakdown || []).map((r) => `<tr><td>${renderRichText(r.point)}</td><td style="white-space:nowrap;font-weight:700;">${r.earned} / ${r.max}</td><td>${renderRichText(r.comment || "")}</td></tr>`).join("");
+        bodyHtml += `
+          ${c.ocr_text ? `<div class="hint-box"><strong>订正手写识别：</strong>\n${esc(c.ocr_text)}</div>` : ""}
+          <div class="explain-box ${fbTone}"><strong>订正批改（${esc(c.earned)} / ${esc(c.max_score)} 分 · ${esc(c.graded_by)}）：</strong><div style="margin-top:4px;">${renderRichText(c.detailed_feedback || "")}</div>${strengths ? `<div class="answer-rubric"><strong>已改对/亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>仍待补齐：</strong><ul>${issues}</ul></div>` : ""}</div>
+          ${rbRows ? `<div style="margin-top:8px;overflow-x:auto;"><table class="clean-table"><thead><tr><th>采分点</th><th>得分</th><th>评语</th></tr></thead><tbody>${rbRows}</tbody></table></div>` : ""}
+        `;
+      } else if (isDone && !c.text && !pHtml) {
+        bodyHtml += `<div class="corr-summary-body"><strong>订正状态：</strong>自查已掌握</div>`;
+      }
+    }
+
+    return `
+      <div class="correction-panel">
+        <div class="correction-summary ${isDone ? "is-done" : "is-retrying"}">
+          <div class="corr-summary-meta">
+            <div class="chip-row">${statusBadge}${c.updated_at ? `<span style="font-size:0.8rem;color:var(--ink-subtle);">${esc(c.updated_at)}</span>` : ""}${rTags}</div>
+            <div class="chip-row">
+              <button type="button" class="btn btn-xs btn-soft" onclick="toggleCorrectionEditor('${esc(it.qid)}')">${ICONS.edit} 编辑订正</button>
+              <button type="button" class="btn btn-xs btn-ghost" style="color:var(--bad);" onclick="resetCorrection('${esc(it.qid)}')">重置</button>
+            </div>
+          </div>
+          ${bodyHtml}
+          ${c.note ? `<div class="corr-note-display"><strong>订正笔记：</strong>\n${renderRichText(c.note)}</div>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCorrectionEditor(attempt, q, it) {
+    const qid = it.qid;
+    const draft = getCorrectionDraft(qid);
+    const c = it.correction || null;
+    const isGrading = Boolean(state.result && state.result.corrGrading[qid]);
+    let inputHtml = "";
+    let extraFeedbackHtml = "";
+    let primaryBtns = "";
+
+    if (it.kind === "objective") {
+      if (q.type === "fill") {
+        const fillVal = Array.isArray(draft.answer) ? draft.answer.join(" / ") : String(draft.answer || "");
+        inputHtml = `
+          <div class="answer-sheet">
+            <input id="corr-fill-${esc(qid)}" type="text" class="corr-fill-input" aria-label="输入订正答案"
+              value="${esc(fillVal)}"
+              placeholder="输入订正后的答案，按 Enter 或点「验证并完成订正」..."
+              oninput="onCorrectionFillInput('${esc(qid)}', this.value)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();if(event.isComposing||event.keyCode===229)return;submitObjectiveCorrection('${esc(qid)}');}" />
+          </div>
+        `;
+      } else {
+        const selSet = new Set(Array.isArray(draft.answer) ? draft.answer : (draft.answer ? [String(draft.answer)] : []));
+        const optHtml = (q.options || []).map((o) => {
+          const isSel = selSet.has(o.key);
+          return `<div class="opt-item ${isSel ? "selected" : ""}" onclick="selectCorrectionOption('${esc(qid)}', '${esc(o.key)}', '${esc(q.type || "single")}')"><span class="opt-key">${esc(o.key)}</span><div class="opt-text-rich">${renderRichText(o.text)}</div></div>`;
+        }).join("");
+        inputHtml = optHtml ? `<div class="opt-list corr-opt-list">${optHtml}</div>` : "";
+      }
+      if (c && c.graded_by === "auto") {
+        extraFeedbackHtml = c.correct
+          ? `<div class="explain-box ok"><strong>✓ 上次验证已答对！</strong>${c.answer ? `（订正为：${esc(formatCorrAnswer(q, c.answer))}）` : ""}</div>`
+          : `<div class="explain-box bad"><strong>✗ 仍需订正：</strong>${esc(c.wrong_reason || "答案与标准答案不符")}</div>`;
+      }
+      primaryBtns = `
+        <button type="button" class="btn btn-sm btn-primary" onclick="submitObjectiveCorrection('${esc(qid)}')">${ICONS.check} 验证并完成订正</button>
+        <button type="button" class="btn btn-sm btn-soft" onclick="markCorrectionDone('${esc(qid)}')">标记已订正</button>
+        <button type="button" class="btn btn-sm" onclick="saveCorrectionDraft('${esc(qid)}')">保存笔记</button>
+      `;
+    } else {
+      const photos = draft.photos || [];
+      const thumbs = photos.map((fn) => {
+        const url = (state.result && state.result.corrPhotoUrls[fn]) || `/uploads/${fn}`;
+        return `
+          <div class="photo-thumb">
+            <img src="${esc(url)}" alt="订正手写照片" onclick="openLightbox('${esc(url)}')" />
+            <div class="photo-thumb-actions">
+              <button type="button" class="photo-mini-btn" title="顺时针旋转 90°" onclick="rotateCorrectionPhoto('${esc(qid)}', '${esc(fn)}')">↻ 旋转</button>
+              <button type="button" class="photo-mini-btn del" onclick="removeCorrectionPhoto('${esc(qid)}', '${esc(fn)}')">删</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      const canCopyOrig = Boolean((it.user_text || "").trim() && !(draft.text || "").trim());
+      inputHtml = `
+        <div ondragover="event.preventDefault()" ondrop="onDropCorrectionPhoto(event, '${esc(qid)}')">
+          <div class="answer-sheet">
+            <textarea id="corr-text-${esc(qid)}" class="subj-textarea" aria-label="输入订正作答"
+              placeholder="在这里重写订正步骤；写纸上的话可以手机扫码拍照、电脑拍照、选图或 Ctrl+V 贴图..."
+              oninput="onCorrectionTextInput('${esc(qid)}', this.value)"
+              onpaste="onPasteCorrectionPhoto(event, '${esc(qid)}')">${esc(draft.text || "")}</textarea>
+            <div class="sheet-dock">
+              <div class="chip-row">
+                <button type="button" class="btn btn-xs btn-soft" onclick="openCorrectionQrModal('${esc(qid)}')">${ICONS.phone} 手机扫码拍照</button>
+                <button type="button" class="btn btn-xs" onclick="openCorrectionCamModal('${esc(qid)}')">${ICONS.camera} 电脑拍照</button>
+                <input type="file" id="corr-file-${esc(qid)}" accept="image/*" multiple style="display:none;" onchange="onPickCorrectionPhoto(event, '${esc(qid)}')" />
+                <button type="button" class="btn btn-xs" onclick="document.getElementById('corr-file-${esc(qid)}').click()">${ICONS.image} 选图 / 贴图</button>
+              </div>
+              <div class="chip-row">
+                ${canCopyOrig ? `<button type="button" class="btn btn-xs btn-ghost" onclick="copyOriginalTextToCorrection('${esc(qid)}')">带入原文字</button>` : ""}
+                <span id="corr-char-${esc(qid)}" style="font-size:0.8rem;color:var(--ink-subtle);">${(draft.text || "").length} 字 · ${photos.length} 图</span>
+              </div>
+            </div>
+          </div>
+          ${thumbs ? `<div class="photo-strip">${thumbs}</div>` : ""}
+        </div>
+      `;
+      if (c && c.graded_by && c.graded_by !== "self") {
+        const fbTone = c.correct ? "ok" : c.graded_by === "ai_error" ? "bad" : "warn";
+        const strengths = (c.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        const issues = (c.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        extraFeedbackHtml = `
+          ${c.ocr_text ? `<div class="hint-box"><strong>订正手写识别：</strong>\n${esc(c.ocr_text)}</div>` : ""}
+          <div class="explain-box ${fbTone}"><strong>上次订正批改（${esc(c.earned)} / ${esc(c.max_score)} 分 · ${esc(c.graded_by)}）：</strong><div style="margin-top:4px;">${renderRichText(c.detailed_feedback || "")}</div>${strengths ? `<div class="answer-rubric"><strong>已改对/亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>仍待补齐：</strong><ul>${issues}</ul></div>` : ""}</div>
+        `;
+      }
+      primaryBtns = `
+        <button type="button" class="btn btn-sm btn-primary" ${isGrading ? "disabled" : ""} onclick="submitSubjectiveCorrectionAi('${esc(qid)}')">${ICONS.sparkles} ${isGrading ? "AI 批改中..." : "AI 批改订正"}</button>
+        <button type="button" class="btn btn-sm btn-soft" ${isGrading ? "disabled" : ""} onclick="markCorrectionDone('${esc(qid)}')">${ICONS.check} 标记已订正（自查掌握）</button>
+        <button type="button" class="btn btn-sm" ${isGrading ? "disabled" : ""} onclick="saveCorrectionDraft('${esc(qid)}')">保存草稿</button>
+      `;
+    }
+
+    const reasonSet = new Set(draft.reason_tags || []);
+    const reasonChips = CORRECTION_REASONS.map((tag) => `
+      <button type="button" class="reason-chip ${reasonSet.has(tag) ? "active" : ""}" onclick="toggleCorrectionReason('${esc(qid)}', '${esc(tag)}')">${esc(tag)}</button>
+    `).join("");
+
+    return `
+      <div class="correction-panel">
+        <div class="correction-editor">
+          <div class="corr-editor-head">
+            <div class="chip-row">
+              <strong>${ICONS.edit} 订正本题</strong>
+              <span style="font-size:0.82rem;color:var(--ink-subtle);">原卷得分保留不变，订正记录独立保存</span>
+            </div>
+            <button type="button" class="btn btn-xs btn-ghost" onclick="toggleCorrectionEditor('${esc(qid)}')">收起</button>
+          </div>
+          ${inputHtml}
+          ${extraFeedbackHtml}
+          <div class="corr-meta-block">
+            <div style="font-size:0.86rem;font-weight:700;color:var(--ink-muted);">错因归类（可多选）</div>
+            <div class="reason-chip-row">${reasonChips}</div>
+            <label for="corr-note-${esc(qid)}" style="display:block;font-size:0.86rem;font-weight:700;color:var(--ink-muted);margin-bottom:5px;">订正笔记 / 错因反思</label>
+            <textarea id="corr-note-${esc(qid)}" class="corr-note-input" rows="2"
+              placeholder="记一下这次为什么错、下次怎么避坑..."
+              oninput="onCorrectionNoteInput('${esc(qid)}', this.value)">${esc(draft.note || "")}</textarea>
+          </div>
+          <div class="corr-actions">
+            ${primaryBtns}
+            ${c ? `<button type="button" class="btn btn-sm btn-ghost corr-reset-btn" style="color:var(--bad);" onclick="resetCorrection('${esc(qid)}')">重置</button>` : ""}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderGradedCard(attempt, q, it) {
     const isFull = Number(it.earned) >= Number(it.max_score) && Number(it.max_score) > 0;
-    const borderCls = isFull ? "review-card-ok" : Number(it.earned) > 0 ? "review-card-warn" : "review-card-bad";
+    const isCorrected = Boolean(it.correction && it.correction.status === "corrected");
+    const isRetrying = Boolean(it.correction && it.correction.status === "retrying");
+    const isOpen = Boolean(state.result && state.result.corrOpen[it.qid]);
+    const masked = Boolean(state.result && state.result.blindCorrect && !isFull && !isCorrected && !state.result.blindRevealed[it.qid]);
+
+    const borderCls = isFull ? "review-card-ok" : isCorrected ? "review-card-corrected" : Number(it.earned) > 0 ? "review-card-warn" : "review-card-bad";
     const scoreBadge = isFull
       ? `<span class="badge badge-ok">${it.earned} / ${it.max_score} 分</span>`
       : Number(it.earned) > 0
       ? `<span class="badge badge-warn">${it.earned} / ${it.max_score} 分</span>`
       : `<span class="badge badge-bad">${it.earned} / ${it.max_score} 分</span>`;
+    const corrBadge = isCorrected
+      ? `<span class="badge badge-ok">${ICONS.check} 已订正</span>`
+      : isRetrying
+      ? `<span class="badge badge-warn">${ICONS.edit} 订正中</span>`
+      : "";
+    const corrBtn = (!isFull || it.correction)
+      ? `<button type="button" class="btn btn-xs ${isOpen ? "btn-primary" : "btn-soft"}" onclick="toggleCorrectionEditor('${esc(it.qid)}')">${ICONS.edit} ${isOpen ? "收起订正" : (it.correction ? "编辑订正" : "订正本题")}</button>`
+      : "";
+    const corrSectionHtml = isOpen
+      ? renderCorrectionEditor(attempt, q, it)
+      : (it.correction ? renderCorrectionSummary(attempt, q, it) : "");
 
     if (it.kind === "objective") {
       const ua = Array.isArray(it.user_answer) ? (it.user_answer.join("") || "未作答") : (it.user_answer || "未作答");
@@ -3752,22 +4129,27 @@
       const opts = (q.options || []).map((o) => {
         const isC = (it.correct_answer || []).includes(o.key);
         const isU = (it.user_answer || []).includes(o.key);
-        const cls = isC ? "opt-item correct" : isU ? "opt-item wrong" : "opt-item";
+        const cls = (!masked && isC) ? "opt-item correct" : isU ? "opt-item wrong" : "opt-item";
         return `<div class="${cls}" style="cursor:default;"><span class="opt-key">${esc(o.key)}</span><div class="opt-text-rich">${renderRichText(o.text)}</div></div>`;
       }).join("");
+      const expBlock = masked
+        ? `<div class="blind-mask-box"><span>已开启遮罩自测模式，先在下方订正再核对标答与解析。</span><button type="button" class="btn btn-xs btn-soft" onclick="revealBlindCard('${esc(it.qid)}')">${ICONS.eye} 偷看答案与解析</button></div>`
+        : `<div class="explain-box ${isFull ? "ok" : "bad"}"><strong>解析：</strong><div style="margin-top:4px;">${renderRichText(it.explanation || q.explanation || "暂无解析")}</div></div>`;
       return `
-        <div class="card q-card ${borderCls}">
+        <div class="card q-card ${borderCls}" id="graded-card-${esc(it.qid)}">
           <div class="q-header">
-            <div class="chip-row"><strong>${esc(it.qid)}</strong><span class="badge badge-gray">${typeLabel(q)}</span>${scoreBadge}</div>
+            <div class="chip-row"><strong>${esc(it.qid)}</strong><span class="badge badge-gray">${typeLabel(q)}</span>${scoreBadge}${corrBadge}</div>
             <div class="chip-row" style="gap:6px;">
-              <span style="font-size:0.9rem;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：<strong style="color:var(--ok);">${esc(ca)}</strong></span>
+              <span style="font-size:0.9rem;">你的答案：<strong>${esc(ua)}</strong> ｜ 标准答案：${masked ? `<strong style="color:var(--ink-subtle);">已遮罩</strong>` : `<strong style="color:var(--ok);">${esc(ca)}</strong>`}</span>
+              ${corrBtn}
               <button type="button" class="btn btn-xs btn-ghost" onclick="askAiAboutQuestion('${esc(it.qid)}', 'result')">${ICONS.chat} 问 AI</button>
             </div>
           </div>
           ${renderAudioBox(q, null, { isFirst: false, inReview: true })}
           <div class="q-stem">${renderRichText(q.stem || "")}</div>
           ${opts ? `<div class="opt-list">${opts}</div>` : ""}
-          <div class="explain-box ${isFull ? "ok" : "bad"}"><strong>解析：</strong><div style="margin-top:4px;">${renderRichText(it.explanation || q.explanation || "暂无解析")}</div></div>
+          ${expBlock}
+          ${corrSectionHtml}
         </div>
       `;
     }
@@ -3788,13 +4170,24 @@
     const strengths = (it.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
     const issues = (it.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
 
+    const subjFeedbackHtml = masked
+      ? `<div class="blind-mask-box"><span>已开启遮罩自测模式，先在下方重写订正后再查看评语与参考答案。</span><button type="button" class="btn btn-xs btn-soft" onclick="revealBlindCard('${esc(it.qid)}')">${ICONS.eye} 偷看评语与标答</button></div>`
+      : `
+        ${it.ocr_text ? `<div class="hint-box"><strong>AI 识别手写原文：</strong>\n${esc(it.ocr_text)}</div>` : ""}
+        <div class="explain-box ${isFull ? "ok" : it.graded_by === "ai_error" ? "bad" : "warn"}"><strong>批改评语：</strong><div style="margin-top:4px;">${renderRichText(it.detailed_feedback || "")}</div>
+${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issues}</ul></div>` : ""}</div>
+        ${rbRows ? `<div style="margin-top:10px;overflow-x:auto;"><table class="clean-table"><thead><tr><th>采分点</th><th>得分</th><th>评语</th></tr></thead><tbody>${rbRows}</tbody></table></div>` : ""}
+        ${it.reference_answer ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--primary);">展开官方参考答案</summary>${renderSubjectiveRefAnswer(it.reference_answer)}</details>` : ""}
+      `;
+
     return `
-      <div class="card q-card ${borderCls}">
+      <div class="card q-card ${borderCls}" id="graded-card-${esc(it.qid)}">
         <div class="q-header">
           <div class="chip-row">
             <strong>${esc(it.qid)}</strong>
             <span class="badge">${esc(it.subtype || "大题")}</span>
             ${scoreBadge}
+            ${corrBadge}
             <span class="badge badge-gray">${esc(it.graded_by || "")}</span>
           </div>
           <div class="chip-row">
@@ -3803,6 +4196,7 @@
                 style="width:68px;padding:3px 7px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface-soft);"
                 onchange="manualScore('${esc(attempt.attempt_id)}', '${esc(it.qid)}', this.value)" />
             </label>
+            ${corrBtn}
             <button type="button" class="btn btn-xs btn-ghost" onclick="askAiAboutQuestion('${esc(it.qid)}', 'result')">${ICONS.chat} 问 AI</button>
             <button class="btn btn-xs btn-soft" onclick="regradeAttempt('${esc(attempt.attempt_id)}', '${esc(it.qid)}')">${ICONS.sparkles} 重批本题</button>
           </div>
@@ -3810,16 +4204,350 @@
         <div class="q-stem">${renderRichText(q.stem || "")}</div>
         ${it.user_text ? `<div class="hint-box"><strong>你的敲字作答：</strong>\n${esc(it.user_text)}</div>` : ""}
         ${photosHtml ? `<div style="margin-top:10px;"><strong style="font-size:0.9rem;color:var(--ink-muted);">你的手写拍照：</strong><div class="photo-strip">${photosHtml}</div></div>` : ""}
-        ${it.ocr_text ? `<div class="hint-box"><strong>AI 识别手写原文：</strong>\n${esc(it.ocr_text)}</div>` : ""}
-        <div class="explain-box ${isFull ? "ok" : it.graded_by === "ai_error" ? "bad" : "warn"}"><strong>批改评语：</strong><div style="margin-top:4px;">${renderRichText(it.detailed_feedback || "")}</div>
-${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>错处与漏点：</strong><ul>${issues}</ul></div>` : ""}</div>
-        ${rbRows ? `<div style="margin-top:10px;overflow-x:auto;"><table class="clean-table"><thead><tr><th>采分点</th><th>得分</th><th>评语</th></tr></thead><tbody>${rbRows}</tbody></table></div>` : ""}
-        ${it.reference_answer ? `<details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--primary);">展开官方参考答案</summary>${renderSubjectiveRefAnswer(it.reference_answer)}</details>` : ""}
+        ${subjFeedbackHtml}
+        ${corrSectionHtml}
       </div>
     `;
   }
 
   window.setResultFilter = function (f) { if (state.result) { state.result.filter = f; renderResult(); } };
+
+  window.toggleBlindCorrect = function () {
+    if (!state.result) return;
+    state.result.blindCorrect = !state.result.blindCorrect;
+    if (state.result.blindCorrect) state.result.blindRevealed = {};
+    renderResultKeepScroll();
+  };
+
+  window.revealBlindCard = function (qid) {
+    if (!state.result) return;
+    state.result.blindRevealed[qid] = true;
+    renderResultKeepScroll();
+  };
+
+  window.toggleCorrectionEditor = function (qid) {
+    if (!state.result) return;
+    const next = !state.result.corrOpen[qid];
+    state.result.corrOpen[qid] = next;
+    if (next) getCorrectionDraft(qid);
+    renderResultKeepScroll();
+  };
+
+  window.jumpToCorrection = function (qid) {
+    if (!state.result) return;
+    const items = (state.result.attempt && state.result.attempt.graded_items) || [];
+    const it = items.find((x) => x.qid === qid);
+    if (!it) return;
+    if (state.result.filter === "subjective" && it.kind !== "subjective") state.result.filter = "all";
+    if (state.result.filter === "pending" && it.correction && it.correction.status === "corrected") state.result.filter = "all";
+    if (state.result.filter === "corrected" && !(it.correction && it.correction.status === "corrected")) state.result.filter = "all";
+    state.result.corrOpen[qid] = true;
+    getCorrectionDraft(qid);
+    renderResult();
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`graded-card-${qid}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  window.startCorrectionFlow = function () {
+    if (!state.result) return;
+    const items = (state.result.attempt && state.result.attempt.graded_items) || [];
+    const firstPending = items.find((it) => Number(it.earned) < Number(it.max_score) && !(it.correction && it.correction.status === "corrected"));
+    if (!firstPending) { toast("所有错题都已订正完成啦！"); return; }
+    jumpToCorrection(firstPending.qid);
+  };
+
+  window.selectCorrectionOption = function (qid, key, qtype) {
+    const draft = getCorrectionDraft(qid);
+    if (!draft) return;
+    if (qtype === "multi") {
+      const set = new Set(Array.isArray(draft.answer) ? draft.answer : []);
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+      draft.answer = Array.from(set).sort();
+    } else {
+      draft.answer = [key];
+    }
+    renderResultKeepScroll();
+  };
+
+  window.onCorrectionFillInput = function (qid, val) {
+    const draft = getCorrectionDraft(qid);
+    if (draft) draft.answer = val;
+  };
+
+  window.onCorrectionTextInput = function (qid, val) {
+    const draft = getCorrectionDraft(qid);
+    if (!draft) return;
+    draft.text = val;
+    const el = document.getElementById(`corr-char-${qid}`);
+    if (el) el.textContent = `${val.length} 字 · ${(draft.photos || []).length} 图`;
+  };
+
+  window.onCorrectionNoteInput = function (qid, val) {
+    const draft = getCorrectionDraft(qid);
+    if (draft) draft.note = val;
+  };
+
+  window.copyOriginalTextToCorrection = function (qid) {
+    if (!state.result) return;
+    const it = ((state.result.attempt && state.result.attempt.graded_items) || []).find((x) => x.qid === qid);
+    const draft = getCorrectionDraft(qid);
+    if (!it || !draft) return;
+    draft.text = String(it.user_text || "");
+    renderResultKeepScroll();
+  };
+
+  window.toggleCorrectionReason = function (qid, tag) {
+    const draft = getCorrectionDraft(qid);
+    if (!draft) return;
+    const noteEl = document.getElementById(`corr-note-${qid}`);
+    if (noteEl) draft.note = noteEl.value;
+    const idx = draft.reason_tags.indexOf(tag);
+    if (idx >= 0) draft.reason_tags.splice(idx, 1);
+    else draft.reason_tags.push(tag);
+    renderResultKeepScroll();
+  };
+
+  function syncDraftInputsFromDom(qid) {
+    const draft = getCorrectionDraft(qid);
+    if (!draft) return null;
+    const fillEl = document.getElementById(`corr-fill-${qid}`);
+    if (fillEl) draft.answer = fillEl.value;
+    const txtEl = document.getElementById(`corr-text-${qid}`);
+    if (txtEl) draft.text = txtEl.value;
+    const noteEl = document.getElementById(`corr-note-${qid}`);
+    if (noteEl) draft.note = noteEl.value;
+    return draft;
+  }
+
+  async function postCorrection(qid, payload) {
+    const attemptId = state.result && state.result.attempt && state.result.attempt.attempt_id;
+    if (!attemptId) throw new Error("未找到当前作答记录");
+    const draft = syncDraftInputsFromDom(qid);
+    const body = Object.assign({ qid }, payload);
+    if (payload.action !== "reset" && draft) {
+      if (!("note" in body)) body.note = draft.note;
+      if (!("reason_tags" in body)) body.reason_tags = draft.reason_tags;
+    }
+    return api(`/api/attempts/${encodeURIComponent(attemptId)}/correct`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  function syncAttemptAfterCorrection(res, qid, options = {}) {
+    if (!state.result || !res || !res.attempt) return;
+    state.result.attempt = res.attempt;
+    if (options.reset) {
+      delete state.result.corrDrafts[qid];
+      state.result.corrOpen[qid] = false;
+    } else if (res.item) {
+      const q = ((state.result.quiz && state.result.quiz.questions) || []).find((x) => x.id === qid) || {};
+      state.result.corrDrafts[qid] = seedCorrectionDraftFromItem(q, res.item);
+      if (options.closeOnDone && res.item.correction && res.item.correction.status === "corrected") {
+        state.result.corrOpen[qid] = false;
+      }
+    }
+    if (!options.silent) renderResultKeepScroll();
+  }
+
+  window.submitObjectiveCorrection = async function (qid) {
+    const draft = syncDraftInputsFromDom(qid);
+    if (!draft) return;
+    const ans = draft.answer;
+    const hasAns = Array.isArray(ans) ? ans.length > 0 : Boolean(String(ans || "").trim());
+    if (!hasAns) { toast("请先选择或填写订正答案"); return; }
+    try {
+      const res = await postCorrection(qid, { action: "check", answer: ans });
+      syncAttemptAfterCorrection(res, qid, { closeOnDone: true });
+      const ok = Boolean(res.item && res.item.correction && res.item.correction.correct);
+      toast(ok ? "订正正确！已标记为已订正" : "还有点偏差，再检查一下哦");
+    } catch (err) {
+      toast("订正校验失败：" + err.message);
+    }
+  };
+
+  window.submitSubjectiveCorrectionAi = async function (qid) {
+    const draft = syncDraftInputsFromDom(qid);
+    if (!draft) return;
+    if (!String(draft.text || "").trim() && !(draft.photos || []).length) {
+      toast("请先敲字或上传订正照片后再提交 AI 批改");
+      return;
+    }
+    state.result.corrGrading[qid] = true;
+    renderResultKeepScroll();
+    try {
+      const res = await postCorrection(qid, {
+        action: "ai_grade",
+        text: draft.text,
+        photos: draft.photos
+      });
+      syncAttemptAfterCorrection(res, qid, { closeOnDone: true });
+      const ok = Boolean(res.item && res.item.correction && res.item.correction.status === "corrected");
+      toast(ok ? "AI 判定订正达标，已标记为已订正！" : "AI 已返回订正评语，可对照继续完善");
+    } catch (err) {
+      toast("AI 批改订正失败：" + err.message);
+    } finally {
+      if (state.result) state.result.corrGrading[qid] = false;
+      renderResultKeepScroll();
+    }
+  };
+
+  window.markCorrectionDone = async function (qid) {
+    const draft = syncDraftInputsFromDom(qid);
+    if (!draft || !state.result) return;
+    const it = ((state.result.attempt && state.result.attempt.graded_items) || []).find((x) => x.qid === qid) || {};
+    const payload = { action: "mark_done" };
+    if (it.kind === "subjective") {
+      payload.text = draft.text;
+      payload.photos = draft.photos;
+    } else {
+      payload.answer = draft.answer;
+    }
+    try {
+      const res = await postCorrection(qid, payload);
+      syncAttemptAfterCorrection(res, qid, { closeOnDone: true });
+      toast("已标记本题订正完成");
+    } catch (err) {
+      toast("保存失败：" + err.message);
+    }
+  };
+
+  window.saveCorrectionDraft = async function (qid, silent = false) {
+    const draft = syncDraftInputsFromDom(qid);
+    if (!draft || !state.result) return;
+    const it = ((state.result.attempt && state.result.attempt.graded_items) || []).find((x) => x.qid === qid) || {};
+    const payload = { action: "save" };
+    if (it.kind === "subjective") {
+      payload.text = draft.text;
+      payload.photos = draft.photos;
+    } else {
+      payload.answer = draft.answer;
+    }
+    try {
+      const res = await postCorrection(qid, payload);
+      if (silent) {
+        state.result.attempt = res.attempt;
+      } else {
+        syncAttemptAfterCorrection(res, qid);
+        toast("订正草稿与笔记已保存");
+      }
+    } catch (err) {
+      if (!silent) toast("保存失败：" + err.message);
+    }
+  };
+
+  window.resetCorrection = async function (qid) {
+    if (!confirm("确定清空本题的订正记录吗？（原卷得分不会受影响）")) return;
+    try {
+      const res = await postCorrection(qid, { action: "reset" });
+      syncAttemptAfterCorrection(res, qid, { reset: true });
+      toast("已重置本题订正记录");
+    } catch (err) {
+      toast("重置失败：" + err.message);
+    }
+  };
+
+  async function uploadCorrectionPhoto(qid, dataUrl, filename = "photo.jpg") {
+    if (!state.result || !state.result.attempt) return;
+    const draft = syncDraftInputsFromDom(qid);
+    if (!draft) return;
+    const sid = `corr_${state.result.attempt.attempt_id}`;
+    try {
+      const res = await api("/api/upload-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: state.netInfo.upload_token, session_id: sid, qid, data_url: dataUrl, filename
+        })
+      });
+      if (!draft.photos.includes(res.filename)) draft.photos.push(res.filename);
+      state.result.corrPhotoUrls[res.filename] = res.url;
+      await saveCorrectionDraft(qid, true);
+      renderResultKeepScroll();
+      toast("订正照片已附加到本题");
+    } catch (err) {
+      toast("上传订正照片失败：" + err.message);
+    }
+  }
+
+  window.onPickCorrectionPhoto = async function (evt, qid) {
+    for (const f of Array.from(evt.target.files || [])) {
+      if (f.type.startsWith("image/")) await uploadCorrectionPhoto(qid, await readFileAsDataUrl(f), f.name);
+    }
+    evt.target.value = "";
+  };
+
+  window.onDropCorrectionPhoto = async function (evt, qid) {
+    evt.preventDefault();
+    for (const f of Array.from((evt.dataTransfer && evt.dataTransfer.files) || [])) {
+      if (f.type.startsWith("image/")) await uploadCorrectionPhoto(qid, await readFileAsDataUrl(f), f.name);
+    }
+  };
+
+  window.onPasteCorrectionPhoto = async function (evt, qid) {
+    for (const it of Array.from((evt.clipboardData && evt.clipboardData.items) || [])) {
+      if (it.type && it.type.startsWith("image/")) {
+        const file = it.getAsFile();
+        if (file) {
+          evt.preventDefault();
+          await uploadCorrectionPhoto(qid, await readFileAsDataUrl(file), "paste.png");
+        }
+      }
+    }
+  };
+
+  window.rotateCorrectionPhoto = async function (qid, filename) {
+    try {
+      const res = await api("/api/rotate-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename })
+      });
+      if (state.result) {
+        state.result.corrPhotoUrls[filename] = res.url;
+        renderResultKeepScroll();
+      }
+      toast("已顺时针旋转 90°");
+    } catch (err) {
+      toast("旋转失败：" + err.message);
+    }
+  };
+
+  window.removeCorrectionPhoto = async function (qid, filename) {
+    try {
+      await api(`/api/photo/${encodeURIComponent(filename)}?t=${encodeURIComponent(state.netInfo.upload_token)}`, { method: "DELETE" });
+      const draft = getCorrectionDraft(qid);
+      if (draft) {
+        draft.photos = draft.photos.filter((f) => f !== filename);
+        await saveCorrectionDraft(qid, true);
+        renderResultKeepScroll();
+      }
+    } catch (err) {
+      toast("删除照片失败：" + err.message);
+    }
+  };
+
+  window.openCorrectionQrModal = async function (qid) {
+    if (!state.result || !state.result.attempt) return;
+    const quiz = state.result.quiz || {};
+    const q = (quiz.questions || []).find((x) => x.id === qid) || { id: qid, stem: "" };
+    const sid = `corr_${state.result.attempt.attempt_id}`;
+    await openQrModal(qid, {
+      mode: "correction",
+      sessionId: sid,
+      qid,
+      title: `${quiz.subject || state.result.attempt.subject || ""} · ${qid} 订正`,
+      stem: q.stem || ""
+    });
+  };
+
+  window.openCorrectionCamModal = async function (qid) {
+    await openCamModal(qid, { mode: "correction", qid });
+  };
 
   window.regradeAttempt = async function (attemptId, qid = null) {
     openModal("modal-grading");
@@ -3876,13 +4604,22 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
 
     const rows = state.attempts.map((a) => {
       const st = a.stats || {};
+      const cs = getCorrectionSummary(a);
       const accent = subjectAccent(a.subject);
+      const corrCell = cs.need_count === 0
+        ? `<span class="badge badge-ok">全满分</span>`
+        : cs.all_done
+        ? `<span class="badge badge-ok">${ICONS.check} ${cs.done_count}/${cs.need_count}</span>`
+        : cs.done_count > 0
+        ? `<span class="badge badge-warn">已订正 ${cs.done_count}/${cs.need_count}</span>`
+        : `<span class="badge badge-bad">待订正 ${cs.pending_count}</span>`;
       return `
         <tr>
           <td style="color:var(--ink-muted);white-space:nowrap;">${esc(a.created_at)}</td>
           <td><span class="badge" style="background:${accent}18;color:${accent};">${esc(a.subject)}</span></td>
           <td><strong>${esc(a.quiz_title)}</strong></td>
           <td><strong>${st.total_earned}/${st.total_max}</strong> <span style="color:var(--ink-muted);font-size:0.86rem;">(${st.accuracy_pct}%)</span></td>
+          <td style="white-space:nowrap;">${corrCell}</td>
           <td style="font-variant-numeric:tabular-nums;">${fmtSec(a.elapsed_sec)}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-xs btn-primary" onclick="openAttemptResult('${esc(a.attempt_id)}')">查看报告</button>
@@ -3901,7 +4638,7 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
         </div>
         <div style="overflow-x:auto;">
           <table class="clean-table">
-            <thead><tr><th>时间</th><th>学科</th><th>试卷</th><th>得分</th><th>用时</th><th>操作</th></tr></thead>
+            <thead><tr><th>时间</th><th>学科</th><th>试卷</th><th>得分</th><th>订正</th><th>用时</th><th>操作</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -3967,6 +4704,16 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
     if (q.explanation) parts.push(`解析：\n${q.explanation}`);
     if ((q.rubric || []).length) {
       parts.push("采分点：\n" + q.rubric.map((rb) => `- ${rb.point}（${rb.score}分）`).join("\n"));
+    }
+    if (extra.correction) {
+      const c = extra.correction;
+      const clines = [`状态：${c.status === "corrected" ? "已订正" : "订正中"}`];
+      if (c.answer != null && formatCorrAnswer(q, c.answer)) clines.push(`订正答案：${formatCorrAnswer(q, c.answer)}`);
+      if (c.text) clines.push(`订正作答：\n${c.text}`);
+      if (Array.isArray(c.reason_tags) && c.reason_tags.length) clines.push(`错因标签：${c.reason_tags.join("、")}`);
+      if (c.note) clines.push(`订正笔记：${c.note}`);
+      if (c.detailed_feedback) clines.push(`订正评语：${c.detailed_feedback}`);
+      parts.push("我的订正记录：\n" + clines.join("\n"));
     }
     return {
       label: `本题：${q.id} · ${typeLabel(q)}`,
@@ -4137,7 +4884,10 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
       const quiz = state.result.quiz || {};
       const q = (quiz.questions || []).find((x) => x.id === qid);
       const it = ((state.result.attempt && state.result.attempt.graded_items) || []).find((x) => x.qid === qid);
-      ctx = buildQuestionContext(quiz, q, { userAnswer: it ? (it.user_text || it.user_answer) : "" });
+      ctx = buildQuestionContext(quiz, q, {
+        userAnswer: it ? (it.user_text || it.user_answer) : "",
+        correction: it ? it.correction : null
+      });
     }
     openAiChat(ctx);
   };

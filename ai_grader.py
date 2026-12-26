@@ -671,20 +671,51 @@ def grade_subjective_question(
         f"- [{r.get('score', 0)}分] {r.get('point', '')}" for r in rubric
     ) or f"（无细分采分点，按满分 {max_score} 分结合参考答案综合给分）"
 
-    system_prompt = (
-        "你是严谨、直爽、不啰嗦的高校课程阅卷老师。请严格依据题目、采分点与参考答案批改学生作答（含敲字和/或手写照片）。\n"
-        "硬性规则：\n"
-        "1. 若学生上传了手写照片，先逐字忠实转写到 ocr_text 字段；遇到确实模糊或潦草辨认不出的字词，必须标为 [看不清] 并如实提示，绝不因为看不清就直接乱扣分或胡乱脑补。\n"
-        "2. 逐条对照采分点打分，每条 earned 不得超过 max，总分 score 必须在 [0, max_score] 之间，保留 0.5 分粒度。\n"
-        "3. 指出错处必须定位到具体表述或漏掉的硬史实/公式/论点，不要说空话套话。\n"
-        "4. 只输出严格合法的 JSON 对象，不要输出任何额外解释文字。"
+    grading_mode = str(q.get("grading_mode") or "").strip().lower()
+    meta_text = " ".join(
+        [
+            str(q.get("subtype") or ""),
+            str(q.get("section") or ""),
+            " ".join(str(t) for t in (q.get("tags") or [])),
+        ]
+    ).lower()
+    is_open_translation = grading_mode == "open_translation" or any(
+        kw in meta_text
+        for kw in ("汉译法", "中译法", "法译汉", "汉译英", "英译汉", "翻译", "thème", "theme")
     )
+
+    if is_open_translation:
+        system_prompt = (
+            "你是严谨、灵活、直爽的高校外语翻译阅卷老师。\n"
+            "最高优先级规则：\n"
+            "1. 本题为开放式翻译题，绝没有唯一标准答案！参考译文仅作教材原句示例，不是唯一得分模板。\n"
+            "2. 只要学生译文完整准确传达中文原意，且目标语言的语法、时态、动词变位、助动词、冠词、阴阳性与单复数配合、介词搭配、省音缩合及重音拼写正确自然，无论是否使用教材原词或同义句式，一律给满分，绝不因与参考译文措辞不同而扣分。\n"
+            "3. 仅对真实语言错误或漏译按轻重扣分，并在 issues / detailed_feedback 中标明具体错误类型（拼写 / 变位 / 性数配合 / 冠词 / 介词 / 时态 / 语序 / 漏译）。\n"
+            "4. 若学生上传了手写照片，先逐字忠实转写到 ocr_text 字段；遇到确实模糊或潦草辨认不出的字词，必须标为 [看不清] 并如实提示，绝不因看不清乱扣分或胡乱脑补。\n"
+            "5. 逐条对照采分点打分，每条 earned 不得超过 max，总分 score 必须在 [0, max_score] 之间，保留 0.5 分粒度。\n"
+            "6. 只输出严格合法的 JSON 对象，不要输出任何额外解释文字。"
+        )
+        ref_label = "【参考译文示例（非唯一答案，等价正确即满分）】"
+    else:
+        system_prompt = (
+            "你是严谨、直爽、不啰嗦的高校课程阅卷老师。请严格依据题目、采分点与参考答案批改学生作答（含敲字和/或手写照片）。\n"
+            "硬性规则：\n"
+            "1. 若学生上传了手写照片，先逐字忠实转写到 ocr_text 字段；遇到确实模糊或潦草辨认不出的字词，必须标为 [看不清] 并如实提示，绝不因为看不清就直接乱扣分或胡乱脑补。\n"
+            "2. 逐条对照采分点打分，每条 earned 不得超过 max，总分 score 必须在 [0, max_score] 之间，保留 0.5 分粒度。\n"
+            "3. 指出错处必须定位到具体表述或漏掉的硬史实/公式/论点，不要说空话套话。\n"
+            "4. 只输出严格合法的 JSON 对象，不要输出任何额外解释文字。"
+        )
+        ref_label = "【参考答案】"
+
+    extra_grading = str(q.get("grading_instruction") or "").strip()
+    extra_block = f"【特别批改要求】\n{extra_grading}\n\n" if extra_grading else ""
 
     user_prompt = (
         f"【题型】{q.get('subtype') or '大题'}（满分 {max_score} 分）\n"
         f"【题干】\n{q.get('stem', '')}\n\n"
+        f"{extra_block}"
         f"【采分点】\n{rubric_lines}\n\n"
-        f"【参考答案】\n{q.get('reference_answer', '（无）')}\n\n"
+        f"{ref_label}\n{q.get('reference_answer', '（无）')}\n\n"
         f"【学生敲字作答】\n{(text_answer or '').strip() or '（无文字输入，请查看附图）'}\n"
         f"【学生附带手写照片数】{len(image_paths)} 张\n\n"
         "请返回严格 JSON：\n"
@@ -764,6 +795,41 @@ def grade_subjective_question(
         fb = local_fallback_grade_subjective(q, text_answer, photo_files, reason_note=f"AI 批改失败：{exc}")
         fb["graded_by"] = "ai_error"
         return fb
+
+
+def grade_subjective_correction(
+    q: dict[str, Any],
+    prev_item: dict[str, Any],
+    revised_text: str,
+    revised_photos: list[str],
+    uploads_dir: str,
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    """Re-grade a student's post-grading correction submission against original mistakes."""
+    q_aug = dict(q)
+    prev_earned = prev_item.get("earned", 0)
+    prev_max = prev_item.get("max_score", q.get("score", 0))
+    prev_notes: list[str] = [f"上次得分：{prev_earned}/{prev_max} 分"]
+    wr = str(prev_item.get("wrong_reason") or "").strip()
+    if wr:
+        prev_notes.append(f"原失分原因：{wr}")
+    issues = [str(x).strip() for x in (prev_item.get("issues") or []) if str(x).strip()]
+    if issues:
+        prev_notes.append("原错处与漏点：" + "；".join(issues[:6]))
+    df = str(prev_item.get("detailed_feedback") or "").strip()
+    if df:
+        prev_notes.append(f"原评语：{df[:240]}")
+
+    corr_inst = (
+        "本次提交为学生在批改后的【订正作答】。\n"
+        + "\n".join(prev_notes)
+        + "\n请重点核查学生是否已修正上述原错处、补齐遗漏的采分点："
+        "在 strengths 中明确指出已经改对/补齐的地方，在 issues 中明确列出仍未补齐或新出现的错误，"
+        "在 detailed_feedback 中先肯定已修正项，再简明说明剩余差距（若已达标请直接肯定订正完成）。"
+    )
+    base_inst = str(q.get("grading_instruction") or "").strip()
+    q_aug["grading_instruction"] = f"{base_inst}\n\n{corr_inst}".strip() if base_inst else corr_inst
+    return grade_subjective_question(q_aug, revised_text, revised_photos, uploads_dir, config)
 
 
 # ------------------------- Summary & Obsidian Export -------------------------
@@ -866,6 +932,33 @@ def compute_attempt_stats(quiz: dict[str, Any], graded_items: list[dict[str, Any
     }
 
 
+def compute_correction_summary(graded_items: list[dict[str, Any]]) -> dict[str, Any]:
+    need_count = 0
+    done_count = 0
+    retrying_count = 0
+    for it in graded_items or []:
+        e = float(it.get("earned", 0))
+        m = float(it.get("max_score", 0))
+        if e < m:
+            need_count += 1
+            corr = it.get("correction") or {}
+            st = str(corr.get("status") or "").strip().lower()
+            if st == "corrected":
+                done_count += 1
+            elif st == "retrying":
+                retrying_count += 1
+    pending_count = max(0, need_count - done_count)
+    pct = round(done_count / need_count * 100, 1) if need_count > 0 else 100.0
+    return {
+        "need_count": need_count,
+        "done_count": done_count,
+        "retrying_count": retrying_count,
+        "pending_count": pending_count,
+        "pct": pct,
+        "all_done": need_count > 0 and done_count == need_count,
+    }
+
+
 def _fmt_num(v: float) -> int | float:
     r = round(float(v), 1)
     return int(r) if r.is_integer() else r
@@ -964,9 +1057,19 @@ def generate_overall_summary(
 def export_review_markdown(quiz: dict[str, Any], attempt: dict[str, Any]) -> str:
     stats = attempt.get("stats") or {}
     summary = attempt.get("summary") or {}
+    graded_items = attempt.get("graded_items") or []
+    corr_summary = attempt.get("correction_summary") or compute_correction_summary(graded_items)
     created = attempt.get("created_at") or _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     subject = quiz.get("subject") or "通用"
     title = quiz.get("title") or "做题复盘"
+
+    meta_line = (
+        f"> **作答时间**：{created}｜**总分**：{stats.get('total_earned', 0)} / {stats.get('total_max', 0)}"
+        f"（{stats.get('accuracy_pct', 0)}%）｜**客观题**：{stats.get('obj_earned', 0)}/{stats.get('obj_max', 0)}"
+        f"｜**大题**：{stats.get('subj_earned', 0)}/{stats.get('subj_max', 0)}"
+    )
+    if corr_summary["need_count"] > 0:
+        meta_line += f"｜**订正进度**：已订正 {corr_summary['done_count']}/{corr_summary['need_count']} 题"
 
     lines = [
         "---",
@@ -980,7 +1083,7 @@ def export_review_markdown(quiz: dict[str, Any], attempt: dict[str, Any]) -> str
         "",
         f"# 刷题复盘：{title}",
         "",
-        f"> **作答时间**：{created}｜**总分**：{stats.get('total_earned', 0)} / {stats.get('total_max', 0)}（{stats.get('accuracy_pct', 0)}%）｜**客观题**：{stats.get('obj_earned', 0)}/{stats.get('obj_max', 0)}｜**大题**：{stats.get('subj_earned', 0)}/{stats.get('subj_max', 0)}",
+        meta_line,
         "",
         "## 一、总体诊断与行动项",
         "",
@@ -995,22 +1098,33 @@ def export_review_markdown(quiz: dict[str, Any], attempt: dict[str, Any]) -> str
         for p in summary["pitfalls"]:
             lines.append(f"- {p}")
 
+    corr_status_map: dict[str, str] = {}
+    for it in graded_items:
+        corr = it.get("correction") or {}
+        st = str(corr.get("status") or "").strip().lower()
+        if st == "corrected":
+            corr_status_map[it["qid"]] = "已订正"
+        elif st == "retrying":
+            corr_status_map[it["qid"]] = "订正中"
+        else:
+            corr_status_map[it["qid"]] = "待订正"
+
     lines.extend(["", "## 二、错题复盘四要素表", ""])
     wrong_list = stats.get("wrong_four_elements") or []
     if wrong_list:
-        lines.append("| 哪一题 | 得分 | 怎么错的 | 怎么改 | 原因/考点 |")
-        lines.append("|---|---|---|---|---|")
+        lines.append("| 哪一题 | 得分 | 怎么错的 | 怎么改 | 原因/考点 | 订正状态 |")
+        lines.append("|---|---|---|---|---|---|")
         for w in wrong_list:
             def _esc_cell(v: str) -> str:
                 return str(v or "").replace("|", "\\|").replace("\n", " ")
 
             lines.append(
-                f"| {_esc_cell(w['qid'])} {_esc_cell(w['stem_short'])} | {_esc_cell(w['score_text'])} | {_esc_cell(w['how_wrong'])} | {_esc_cell(w['how_to_fix'])} | {_esc_cell(w['reason'])} |"
+                f"| {_esc_cell(w['qid'])} {_esc_cell(w['stem_short'])} | {_esc_cell(w['score_text'])} | {_esc_cell(w['how_wrong'])} | {_esc_cell(w['how_to_fix'])} | {_esc_cell(w['reason'])} | {_esc_cell(corr_status_map.get(w['qid'], '待订正'))} |"
             )
     else:
         lines.append("本次全卷满分，暂无错题。")
 
-    subj_items = [x for x in (attempt.get("graded_items") or []) if x.get("kind") == "subjective"]
+    subj_items = [x for x in graded_items if x.get("kind") == "subjective"]
     if subj_items:
         lines.extend(["", "## 三、大题批改明细", ""])
         q_map = {q["id"]: q for q in quiz.get("questions", [])}
@@ -1025,6 +1139,55 @@ def export_review_markdown(quiz: dict[str, Any], attempt: dict[str, Any]) -> str
                 lines.append(f"- **批改反馈**：{it['detailed_feedback']}")
             for rb in it.get("rubric_breakdown") or []:
                 lines.append(f"  - [{rb.get('earned', 0)}/{rb.get('max', 0)}] {rb.get('point', '')}（{rb.get('comment', '')}）")
+            lines.append("")
+
+    corr_items = [x for x in graded_items if isinstance(x.get("correction"), dict) and x.get("correction")]
+    if corr_items:
+        sec_num = "四" if subj_items else "三"
+        lines.extend(["", f"## {sec_num}、错题订正与反思记录", ""])
+        for it in corr_items:
+            corr = it["correction"]
+            st_raw = str(corr.get("status") or "").strip().lower()
+            st_label = "已订正" if st_raw == "corrected" else "订正中"
+            updated_at = str(corr.get("updated_at") or "").strip()
+            meta_head = f"{st_label} · {updated_at}" if updated_at else st_label
+            lines.append(f"### {it['qid']}（{meta_head}）")
+            lines.append("")
+            r_tags = [str(t).strip() for t in (corr.get("reason_tags") or []) if str(t).strip()]
+            if r_tags:
+                lines.append(f"- **错因标签**：{'、'.join(r_tags)}")
+            if it.get("kind") == "objective":
+                ans = corr.get("answer")
+                if isinstance(ans, list):
+                    ans_text = "".join(str(x) for x in ans) if it.get("type") != "fill" else " / ".join(str(x) for x in ans)
+                else:
+                    ans_text = str(ans or "")
+                if ans_text:
+                    res_tag = "（正确）" if corr.get("correct") else "（仍需订正）"
+                    lines.append(f"- **订正答案**：{ans_text} {res_tag}")
+            else:
+                parts: list[str] = []
+                txt = str(corr.get("text") or "").strip()
+                if txt:
+                    parts.append(txt)
+                p_list = corr.get("photos") or []
+                if p_list:
+                    parts.append(f"附订正照片 {len(p_list)} 张")
+                if parts:
+                    lines.append(f"- **订正答案**：{'；'.join(parts)}")
+                if corr.get("graded_by"):
+                    fb_parts: list[str] = []
+                    if corr.get("graded_by") != "self" and corr.get("earned") is not None:
+                        fb_parts.append(f"{corr.get('earned', 0)}/{corr.get('max_score', it.get('max_score', 0))} 分（{corr.get('graded_by')}）")
+                    if corr.get("ocr_text"):
+                        fb_parts.append(f"手写识别：{corr['ocr_text']}")
+                    if corr.get("detailed_feedback"):
+                        fb_parts.append(str(corr["detailed_feedback"]))
+                    if fb_parts:
+                        lines.append(f"- **订正评分与反馈**：{'｜'.join(fb_parts)}")
+            note = str(corr.get("note") or "").strip()
+            if note:
+                lines.append(f"- **订正笔记**：{note}")
             lines.append("")
 
     return "\n".join(lines).strip() + "\n"

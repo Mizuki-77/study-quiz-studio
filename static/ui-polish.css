@@ -606,6 +606,279 @@ table.clean-table tbody tr { transition: background-color 0.15s ease; }
   body.chat-open .topbar-inner { gap: 10px; }
 }
 
+/* ---------- 10e. Post-grading Correction UI (v1.4.3) ---------- */
+.review-card-corrected { border-left: 4px solid var(--ok); }
+
+.correction-dashboard {
+  margin-top: 16px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.correction-dash-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.correction-dash-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.bar-fill.corr-fill {
+  background: var(--grad-ok);
+}
+
+.correction-pill-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.corr-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease), border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.corr-nav-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary-border);
+  color: var(--ink);
+}
+
+.corr-nav-pill.done {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+  color: var(--ok);
+}
+
+.corr-nav-pill.retrying {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+.corr-nav-pill.pending {
+  background: var(--bad-soft);
+  border-color: var(--bad-border);
+  color: var(--bad);
+}
+
+.blind-mask-box {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--primary-border);
+  background: var(--primary-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.correction-panel {
+  margin-top: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.correction-summary {
+  padding: 13px 15px;
+  background: var(--surface-soft);
+}
+
+.correction-summary.is-done {
+  background: color-mix(in srgb, var(--ok-soft) 65%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--ok-border);
+  border-radius: 11px;
+}
+
+.correction-summary.is-retrying {
+  background: color-mix(in srgb, var(--warn-soft) 60%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--warn-border);
+  border-radius: 11px;
+}
+
+.correction-editor {
+  padding: 14px 15px;
+  background: var(--surface);
+}
+
+.correction-editor .sheet-dock {
+  border-top-color: var(--border-strong);
+}
+
+.corr-actions .corr-reset-btn {
+  margin-left: auto;
+}
+
+.corr-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.corr-opt-list .opt-item {
+  cursor: pointer;
+}
+
+.corr-opt-list .opt-item:hover {
+  border-color: var(--primary-border);
+  background: var(--surface-hover);
+}
+
+.corr-opt-list .opt-item.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.corr-opt-list .opt-item.selected .opt-key {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.corr-meta-block {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.reason-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0 10px;
+}
+
+.reason-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.reason-chip:hover {
+  border-color: var(--primary-border);
+  color: var(--ink);
+}
+
+.reason-chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.corr-note-input {
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.92rem;
+  line-height: var(--reading-line-height);
+  resize: vertical;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, background-color 0.18s ease;
+}
+
+.corr-note-input:hover {
+  border-color: var(--primary-border);
+}
+
+.corr-note-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--ring-focus);
+  background: var(--surface);
+}
+
+.corr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.corr-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.corr-summary-body {
+  font-size: 0.93rem;
+  line-height: var(--reading-line-height);
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.corr-note-display {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+  line-height: var(--reading-line-height);
+  white-space: pre-wrap;
+}
+
+.corr-fill-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 13px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.corr-fill-input:focus {
+  outline: none;
+}
+
 /* ---------- 11. Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

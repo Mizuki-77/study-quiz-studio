@@ -42,10 +42,12 @@ from ai_grader import (
     build_local_knowledge_guide,
     chat_with_ai,
     compute_attempt_stats,
+    compute_correction_summary,
     export_review_markdown,
     generate_knowledge_guide,
     generate_overall_summary,
     grade_objective_question,
+    grade_subjective_correction,
     grade_subjective_question,
     mask_api_key,
     test_ai_connection,
@@ -614,6 +616,7 @@ def _run_grade_job(
         "model": cfg.get("model", "") if (cfg.get("api_key") or "").strip() else "local",
         "stats": stats,
         "summary": summary,
+        "correction_summary": compute_correction_summary(graded_items),
         "graded_items": graded_items,
     }
     save_attempt(attempt)
@@ -654,7 +657,10 @@ def _run_regrade_job(job_id: str, attempt: dict[str, Any], quiz: dict[str, Any],
             updated = dict(pool.map(_regrade_one, targets))
         for idx, it in enumerate(items):
             if it["qid"] in updated:
-                items[idx] = updated[it["qid"]]
+                new_item = updated[it["qid"]]
+                if it.get("correction"):
+                    new_item["correction"] = it["correction"]
+                items[idx] = new_item
 
     with _LOCK:
         JOBS[job_id]["phase"] = "summarizing"
@@ -664,6 +670,7 @@ def _run_regrade_job(job_id: str, attempt: dict[str, Any], quiz: dict[str, Any],
     sub_quiz["questions"] = subset
     attempt["stats"] = compute_attempt_stats(sub_quiz, items)
     attempt["summary"] = generate_overall_summary(sub_quiz, items, attempt["stats"], cfg)
+    attempt["correction_summary"] = compute_correction_summary(items)
     attempt["used_ai"] = bool((cfg.get("api_key") or "").strip())
     attempt["model"] = cfg.get("model", "") if attempt["used_ai"] else "local"
     save_attempt(attempt)
@@ -1031,6 +1038,8 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                         "used_ai": a.get("used_ai", False),
                         "model": a.get("model", ""),
                         "stats": a.get("stats", {}),
+                        "correction_summary": a.get("correction_summary")
+                        or compute_correction_summary(a.get("graded_items") or []),
                     }
                     for a in atts
                 ]
@@ -1055,6 +1064,10 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 att = load_attempt(aid)
                 if not att:
                     return self._send_json(HTTPStatus.NOT_FOUND, {"error": "记录不存在"})
+                att.setdefault(
+                    "correction_summary",
+                    compute_correction_summary(att.get("graded_items") or []),
+                )
                 quiz = load_quiz(att["quiz_id"])
                 return self._send_json(HTTPStatus.OK, {"attempt": att, "quiz": quiz})
 
@@ -1344,6 +1357,137 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 t.start()
                 return self._send_json(HTTPStatus.OK, {"ok": True, "job_id": job_id})
 
+            if path.startswith("/api/attempts/") and path.endswith("/correct"):
+                aid = path[len("/api/attempts/") : -len("/correct")]
+                att = load_attempt(aid)
+                if not att:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "作答记录不存在"})
+                quiz = load_quiz(att["quiz_id"])
+                if not quiz:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "对应题包已被删除"})
+                body = self._read_json()
+                qid = str(body.get("qid") or "")
+                it = next((x for x in (att.get("graded_items") or []) if x.get("qid") == qid), None)
+                if it is None:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到该题作答记录"})
+                q = next((x for x in (quiz.get("questions") or []) if x.get("id") == qid), None)
+                if q is None:
+                    return self._send_json(HTTPStatus.NOT_FOUND, {"error": "未找到对应题目"})
+
+                action = str(body.get("action") or "save").strip().lower()
+                prev_corr = dict(it.get("correction") or {})
+                now_str = _dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+                if "note" in body:
+                    note = str(body.get("note") or "").strip()
+                else:
+                    note = str(prev_corr.get("note") or "")
+
+                if "reason_tags" in body and isinstance(body.get("reason_tags"), list):
+                    reason_tags: list[str] = []
+                    seen_tags: set[str] = set()
+                    for raw_tag in body["reason_tags"]:
+                        tag = str(raw_tag or "").strip()
+                        if tag and tag not in seen_tags:
+                            seen_tags.add(tag)
+                            reason_tags.append(tag)
+                        if len(reason_tags) >= 8:
+                            break
+                else:
+                    reason_tags = list(prev_corr.get("reason_tags") or [])
+
+                if action == "reset":
+                    it.pop("correction", None)
+                elif action == "check":
+                    if it.get("kind") != "objective":
+                        return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "仅客观题支持本地核对订正"})
+                    graded = grade_objective_question(q, body.get("answer"))
+                    it["correction"] = {
+                        "status": "corrected" if graded["correct"] else "retrying",
+                        "answer": graded["user_answer"],
+                        "correct": bool(graded["correct"]),
+                        "earned": graded["earned"],
+                        "max_score": graded["max_score"],
+                        "wrong_reason": graded.get("wrong_reason", ""),
+                        "how_to_fix": graded.get("how_to_fix", ""),
+                        "graded_by": "auto",
+                        "note": note,
+                        "reason_tags": reason_tags,
+                        "attempts_count": int(prev_corr.get("attempts_count") or 0) + 1,
+                        "updated_at": now_str,
+                    }
+                elif action == "ai_grade":
+                    if it.get("kind") != "subjective":
+                        return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "仅主观大题支持 AI 批改订正"})
+                    revised_text = str(body.get("text") if "text" in body else (prev_corr.get("text") or ""))
+                    raw_photos = body.get("photos") if "photos" in body else (prev_corr.get("photos") or [])
+                    revised_photos = [os.path.basename(x) for x in raw_photos if x]
+                    if not revised_text.strip() and not revised_photos:
+                        return self._send_json(HTTPStatus.BAD_REQUEST, {"error": "请先敲字或上传订正照片后再提交 AI 批改"})
+                    cfg = load_config()
+                    res = grade_subjective_correction(q, it, revised_text, revised_photos, UPLOADS_DIR, cfg)
+                    is_ok = bool(res.get("correct"))
+                    it["correction"] = {
+                        "status": "corrected" if is_ok else "retrying",
+                        "text": revised_text,
+                        "photos": revised_photos,
+                        "earned": res["earned"],
+                        "max_score": res["max_score"],
+                        "correct": is_ok,
+                        "graded_by": res.get("graded_by", ""),
+                        "ai_error": res.get("ai_error", ""),
+                        "ocr_text": res.get("ocr_text", ""),
+                        "detailed_feedback": res.get("detailed_feedback", ""),
+                        "rubric_breakdown": res.get("rubric_breakdown", []),
+                        "strengths": res.get("strengths", []),
+                        "issues": res.get("issues", []),
+                        "note": note,
+                        "reason_tags": reason_tags,
+                        "attempts_count": int(prev_corr.get("attempts_count") or 0) + 1,
+                        "updated_at": now_str,
+                    }
+                elif action == "mark_done":
+                    corr = dict(prev_corr)
+                    corr["note"] = note
+                    corr["reason_tags"] = reason_tags
+                    corr["updated_at"] = now_str
+                    corr["status"] = "corrected"
+                    corr["correct"] = True
+                    corr["graded_by"] = corr.get("graded_by") or "self"
+                    if it.get("kind") == "subjective":
+                        if "text" in body:
+                            corr["text"] = str(body.get("text") or "")
+                        if "photos" in body and isinstance(body.get("photos"), list):
+                            corr["photos"] = [os.path.basename(x) for x in body["photos"] if x]
+                    else:
+                        if "answer" in body:
+                            corr["answer"] = body.get("answer")
+                    it["correction"] = corr
+                elif action == "save":
+                    corr = dict(prev_corr)
+                    if corr.get("status") == "corrected" and body.get("status") != "retrying":
+                        corr["status"] = "corrected"
+                    else:
+                        corr["status"] = "retrying"
+                    corr["note"] = note
+                    corr["reason_tags"] = reason_tags
+                    corr["updated_at"] = now_str
+                    if it.get("kind") == "subjective":
+                        if "text" in body:
+                            corr["text"] = str(body.get("text") or "")
+                        if "photos" in body and isinstance(body.get("photos"), list):
+                            corr["photos"] = [os.path.basename(x) for x in body["photos"] if x]
+                    else:
+                        if "answer" in body:
+                            corr["answer"] = body.get("answer")
+                    it["correction"] = corr
+                else:
+                    return self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"不支持的订正操作：{action}"})
+
+                att["correction_summary"] = compute_correction_summary(att.get("graded_items") or [])
+                save_attempt(att)
+                return self._send_json(HTTPStatus.OK, {"ok": True, "attempt": att, "item": it})
+
             if path == "/api/grade-question":
                 body = self._read_json()
                 quiz_id = str(body.get("quiz_id") or "")
@@ -1441,6 +1585,7 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 sub_quiz = dict(quiz)
                 sub_quiz["questions"] = [q_map[it["qid"]] for it in att["graded_items"] if it["qid"] in q_map]
                 att["stats"] = compute_attempt_stats(sub_quiz, att["graded_items"])
+                att["correction_summary"] = compute_correction_summary(att["graded_items"])
                 save_attempt(att)
                 return self._send_json(HTTPStatus.OK, {"ok": True, "attempt": att})
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"未知接口：{path}"})
