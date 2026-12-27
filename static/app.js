@@ -2605,11 +2605,20 @@
       curIdx: 0, viewMode: "single", instantCheck: Boolean(state.prefs && state.prefs.defaultInstantCheck),
       answers: (savedDraft && !customQids && savedDraft.answers) || {},
       photos: (savedDraft && !customQids && savedDraft.photos) || {},
-      photoUrls: {}, flags: {}, checked: {}, showHint: {}, revealed: {}, liveGrades: {}, liveGrading: {},
+      photoUrls: {}, flags: {},
+      checked: (savedDraft && !customQids && savedDraft.checked) || {},
+      showHint: {}, revealed: {},
+      liveGrades: (savedDraft && !customQids && savedDraft.liveGrades) || {},
+      liveGrading: {},
+      corrections: (savedDraft && !customQids && savedDraft.corrections) || {},
+      corrOpen: {}, corrDrafts: {}, corrGrading: {}, corrPhotoUrls: {},
       audioExamMode: false, audioPlays: {}, audioRate: 1.0, audioCountdownId: null,
       elapsedSec: 0, paused: false, timerId: null
     };
     Object.values(r.photos).flat().forEach((fn) => { r.photoUrls[fn] = `/uploads/${fn}`; });
+    Object.values(r.corrections).forEach((c) => {
+      if (c && Array.isArray(c.photos)) c.photos.forEach((fn) => { r.corrPhotoUrls[fn] = `/uploads/${fn}`; });
+    });
 
     r.timerId = setInterval(() => {
       if (!r.paused && state.view === "runner") {
@@ -2627,7 +2636,15 @@
   function saveDraft() {
     const r = state.runner;
     if (!r) return;
-    try { localStorage.setItem(r.draftKey, JSON.stringify({ answers: r.answers, photos: r.photos })); } catch (e) {}
+    try {
+      localStorage.setItem(r.draftKey, JSON.stringify({
+        answers: r.answers,
+        photos: r.photos,
+        checked: r.checked || {},
+        liveGrades: r.liveGrades || {},
+        corrections: r.corrections || {}
+      }));
+    } catch (e) {}
     updateRunnerNavBadge();
   }
 
@@ -2687,14 +2704,267 @@
     if (r && r.checked && r.checked[q.id] && val) {
       const isOk = acc.some((a) => normFill(val) === normFill(a));
       if (isOk) {
-        return `<div class="explain-box ok"><strong>✓ 回答正确</strong> · 标准答案：${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;">${renderRichText(q.explanation)}</div>` : ""}</div>`;
+        const extraCorr = (r.corrections && r.corrections[q.id]) ? renderRunnerCorrectionPanel(r, q) : "";
+        return `<div class="explain-box ok"><strong>✓ 回答正确</strong> · 标准答案：${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;">${renderRichText(q.explanation)}</div>` : ""}</div>${extraCorr}`;
       }
-      return `<div class="explain-box bad"><strong>✗ 回答有误</strong> · 你的填写：${esc(val)} ｜ 正确答案：${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;">${renderRichText(q.explanation)}</div>` : ""}</div>`;
+      return `<div class="explain-box bad"><strong>✗ 回答有误</strong> · 你的填写：${esc(val)} ｜ 正确答案：${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;">${renderRichText(q.explanation)}</div>` : ""}</div>${renderRunnerCorrectionPanel(r, q)}`;
     }
     if (r && r.revealed && r.revealed[q.id]) {
       return `<div class="explain-box ok"><strong>参考答案：</strong>${renderRichText(ansText)}${q.explanation ? `<div style="margin-top:6px;"><strong>解析：</strong>${renderRichText(q.explanation)}</div>` : ""}</div>`;
     }
     return "";
+  }
+
+  function fmtNowStr() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+
+  function getRunnerCorrDraft(r, q) {
+    if (!r || !q) return null;
+    if (!r.corrDrafts) r.corrDrafts = {};
+    if (!r.corrDrafts[q.id]) {
+      const c = (r.corrections && r.corrections[q.id]) || {};
+      const isFill = q.type === "fill";
+      let ans = isFill ? "" : [];
+      if (c.answer !== undefined && c.answer !== null) {
+        ans = isFill
+          ? (Array.isArray(c.answer) ? c.answer.join(" / ") : String(c.answer))
+          : (Array.isArray(c.answer) ? c.answer.slice() : (c.answer ? [String(c.answer)] : []));
+      }
+      r.corrDrafts[q.id] = {
+        answer: ans,
+        text: String(c.text || ""),
+        photos: Array.isArray(c.photos) ? c.photos.slice() : [],
+        note: String(c.note || ""),
+        reason_tags: Array.isArray(c.reason_tags) ? c.reason_tags.slice() : []
+      };
+    }
+    return r.corrDrafts[q.id];
+  }
+
+  function renderRunnerKeepScroll() {
+    const y = window.scrollY;
+    renderRunner();
+    window.scrollTo({ top: y, behavior: "instant" });
+  }
+
+  function isRunnerCorrOpen(r, q) {
+    if (!r || !q) return false;
+    if (r.corrOpen && typeof r.corrOpen[q.id] === "boolean") return r.corrOpen[q.id];
+    const c = r.corrections && r.corrections[q.id];
+    if (c && c.status === "corrected") return false;
+    return r.viewMode === "single";
+  }
+
+  function syncRunnerCorrInputsFromDom(qid) {
+    const r = state.runner;
+    if (!r) return null;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return null;
+    const draft = getRunnerCorrDraft(r, q);
+    const fillEl = document.getElementById(`rcorr-fill-${qid}`);
+    if (fillEl) draft.answer = fillEl.value;
+    const txtEl = document.getElementById(`rcorr-text-${qid}`);
+    if (txtEl) draft.text = txtEl.value;
+    const noteEl = document.getElementById(`rcorr-note-${qid}`);
+    if (noteEl) draft.note = noteEl.value;
+    return draft;
+  }
+
+  function renderRunnerCorrectionPanel(r, q) {
+    const qid = q.id;
+    const c = (r.corrections && r.corrections[qid]) || null;
+    const open = isRunnerCorrOpen(r, q);
+    const isSubj = q.type === "subjective";
+
+    if (!open && c) {
+      const isDone = c.status === "corrected";
+      const statusBadge = isDone
+        ? `<span class="badge badge-ok">${ICONS.check} 已订正</span>`
+        : `<span class="badge badge-warn">${ICONS.edit} 订正中</span>`;
+      const rTags = (c.reason_tags || []).map((t) => `<span class="badge badge-gray">${esc(t)}</span>`).join(" ");
+      let bodyHtml = "";
+      if (!isSubj) {
+        const ansStr = formatCorrAnswer(q, c.answer);
+        if (ansStr) {
+          bodyHtml += `<div class="corr-summary-body"><strong>订正答案：</strong>${esc(ansStr)} ${c.correct ? `<span class="badge badge-ok">订正正确</span>` : `<span class="badge badge-bad">仍需订正</span>`}${!c.correct && c.wrong_reason ? `<div style="margin-top:4px;font-size:0.88rem;color:var(--bad);">${esc(c.wrong_reason)}</div>` : ""}</div>`;
+        } else if (c.graded_by === "self") {
+          bodyHtml += `<div class="corr-summary-body"><strong>订正状态：</strong>自查已掌握</div>`;
+        }
+      } else {
+        if (c.text) {
+          bodyHtml += `<div class="corr-summary-body"><strong>订正作答：</strong>\n${esc(c.text)}</div>`;
+        }
+        const pHtml = (c.photos || []).map((fn) => {
+          const url = (r.corrPhotoUrls && r.corrPhotoUrls[fn]) || `/uploads/${fn}`;
+          return `<div class="photo-thumb"><img src="${esc(url)}" onclick="openLightbox('${esc(url)}')" /></div>`;
+        }).join("");
+        if (pHtml) {
+          bodyHtml += `<div style="margin-top:8px;"><strong style="font-size:0.86rem;color:var(--ink-muted);">订正手写照片：</strong><div class="photo-strip">${pHtml}</div></div>`;
+        }
+        if (c.graded_by && c.graded_by !== "self") {
+          const fbTone = c.correct ? "ok" : c.graded_by === "ai_error" ? "bad" : "warn";
+          const strengths = (c.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+          const issues = (c.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+          const rbRows = (c.rubric_breakdown || []).map((rb) => `<tr><td>${renderRichText(rb.point)}</td><td style="white-space:nowrap;font-weight:700;">${rb.earned} / ${rb.max}</td><td>${renderRichText(rb.comment || "")}</td></tr>`).join("");
+          bodyHtml += `
+            ${c.ocr_text ? `<div class="hint-box"><strong>订正手写识别：</strong>\n${esc(c.ocr_text)}</div>` : ""}
+            <div class="explain-box ${fbTone}"><strong>订正批改（${esc(c.earned)} / ${esc(c.max_score)} 分 · ${esc(c.graded_by)}）：</strong><div style="margin-top:4px;">${renderRichText(c.detailed_feedback || "")}</div>${strengths ? `<div class="answer-rubric"><strong>已改对/亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>仍待补齐：</strong><ul>${issues}</ul></div>` : ""}</div>
+            ${rbRows ? `<div style="margin-top:8px;overflow-x:auto;"><table class="clean-table"><thead><tr><th>采分点</th><th>得分</th><th>评语</th></tr></thead><tbody>${rbRows}</tbody></table></div>` : ""}
+          `;
+        } else if (isDone && !c.text && !pHtml) {
+          bodyHtml += `<div class="corr-summary-body"><strong>订正状态：</strong>自查已掌握</div>`;
+        }
+      }
+      return `
+        <div class="correction-panel runner-corr-panel" id="runner-corr-${esc(qid)}">
+          <div class="correction-summary ${isDone ? "is-done" : "is-retrying"}">
+            <div class="corr-summary-meta">
+              <div class="chip-row">${statusBadge}${c.updated_at ? `<span style="font-size:0.8rem;color:var(--ink-subtle);">${esc(c.updated_at)}</span>` : ""}${rTags}</div>
+              <div class="chip-row">
+                <button type="button" class="btn btn-xs btn-soft" onclick="runnerToggleCorr('${esc(qid)}')">${ICONS.edit} 编辑订正</button>
+                <button type="button" class="btn btn-xs btn-ghost" style="color:var(--bad);" onclick="runnerResetCorr('${esc(qid)}')">重置</button>
+              </div>
+            </div>
+            ${bodyHtml}
+            ${c.note ? `<div class="corr-note-display"><strong>订正笔记：</strong>\n${renderRichText(c.note)}</div>` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    if (!open) {
+      return `
+        <div class="runner-corr-bar" id="runner-corr-${esc(qid)}">
+          <span style="font-size:0.86rem;color:var(--ink-muted);">写错了？可原地订正并记录错因（交卷后自动带入批改报告）</span>
+          <button type="button" class="btn btn-xs btn-primary" onclick="runnerToggleCorr('${esc(qid)}')">${ICONS.edit} 订正本题</button>
+        </div>
+      `;
+    }
+
+    const draft = getRunnerCorrDraft(r, q);
+    const isGrading = Boolean(r.corrGrading && r.corrGrading[qid]);
+    let inputHtml = "";
+    let extraFeedbackHtml = "";
+    let primaryBtns = "";
+
+    if (!isSubj) {
+      if (q.type === "fill") {
+        const fillVal = Array.isArray(draft.answer) ? draft.answer.join(" / ") : String(draft.answer || "");
+        inputHtml = `
+          <div class="answer-sheet">
+            <input id="rcorr-fill-${esc(qid)}" type="text" class="corr-fill-input" aria-label="输入订正答案"
+              value="${esc(fillVal)}"
+              placeholder="输入订正后的答案，按 Enter 或点「验证订正」..."
+              oninput="onRunnerCorrFillInput('${esc(qid)}', this.value)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();if(event.isComposing||event.keyCode===229)return;runnerSubmitObjCorr('${esc(qid)}');}" />
+          </div>
+        `;
+      } else {
+        const selSet = new Set(Array.isArray(draft.answer) ? draft.answer : (draft.answer ? [String(draft.answer)] : []));
+        const optHtml = (q.options || []).map((o) => {
+          const isSel = selSet.has(o.key);
+          return `<div class="opt-item ${isSel ? "selected" : ""}" onclick="runnerSelectCorrOpt('${esc(qid)}', '${esc(o.key)}', '${esc(q.type || "single")}')"><span class="opt-key">${esc(o.key)}</span><div class="opt-text-rich">${renderRichText(o.text)}</div></div>`;
+        }).join("");
+        inputHtml = optHtml ? `<div class="opt-list corr-opt-list">${optHtml}</div>` : "";
+      }
+      if (c && c.graded_by === "auto") {
+        extraFeedbackHtml = c.correct
+          ? `<div class="explain-box ok"><strong>✓ 订正正确！</strong>${c.answer ? `（订正为：${esc(formatCorrAnswer(q, c.answer))}）` : ""}</div>`
+          : `<div class="explain-box bad"><strong>✗ 仍需订正：</strong>${esc(c.wrong_reason || "答案与标准答案不符")}</div>`;
+      }
+      primaryBtns = `
+        <button type="button" class="btn btn-sm btn-primary" onclick="runnerSubmitObjCorr('${esc(qid)}')">${ICONS.check} 验证订正</button>
+        <button type="button" class="btn btn-sm btn-soft" onclick="runnerMarkCorrDone('${esc(qid)}')">标记已订正</button>
+      `;
+    } else {
+      const photos = draft.photos || [];
+      const thumbs = photos.map((fn) => {
+        const url = (r.corrPhotoUrls && r.corrPhotoUrls[fn]) || `/uploads/${fn}`;
+        return `
+          <div class="photo-thumb">
+            <img src="${esc(url)}" alt="订正手写照片" onclick="openLightbox('${esc(url)}')" />
+            <div class="photo-thumb-actions">
+              <button type="button" class="photo-mini-btn" title="顺时针旋转 90°" onclick="rotateRunnerCorrPhoto('${esc(qid)}', '${esc(fn)}')">↻ 旋转</button>
+              <button type="button" class="photo-mini-btn del" onclick="removeRunnerCorrPhoto('${esc(qid)}', '${esc(fn)}')">删</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      const canCopyOrig = Boolean(String(r.answers[qid] || "").trim() && !String(draft.text || "").trim());
+      inputHtml = `
+        <div ondragover="event.preventDefault()" ondrop="onDropRunnerCorrPhoto(event, '${esc(qid)}')">
+          <div class="answer-sheet">
+            <textarea id="rcorr-text-${esc(qid)}" class="subj-textarea runner-corr-textarea" aria-label="输入订正作答"
+              placeholder="在这里重写订正后的答案；写纸上的话支持扫码拍照、电脑拍照、选图或 Ctrl+V 贴图..."
+              oninput="onRunnerCorrTextInput('${esc(qid)}', this.value)"
+              onpaste="onPasteRunnerCorrPhoto(event, '${esc(qid)}')">${esc(draft.text || "")}</textarea>
+            <div class="sheet-dock">
+              <div class="chip-row">
+                <button type="button" class="btn btn-xs btn-soft" onclick="openRunnerCorrQrModal('${esc(qid)}')">${ICONS.phone} 手机扫码拍照</button>
+                <button type="button" class="btn btn-xs" onclick="openRunnerCorrCamModal('${esc(qid)}')">${ICONS.camera} 电脑拍照</button>
+                <input type="file" id="rcorr-file-${esc(qid)}" accept="image/*" multiple style="display:none;" onchange="onPickRunnerCorrPhoto(event, '${esc(qid)}')" />
+                <button type="button" class="btn btn-xs" onclick="document.getElementById('rcorr-file-${esc(qid)}').click()">${ICONS.image} 选图 / 贴图</button>
+              </div>
+              <div class="chip-row">
+                ${canCopyOrig ? `<button type="button" class="btn btn-xs btn-ghost" onclick="runnerCopyOrigText('${esc(qid)}')">带入原答案修改</button>` : ""}
+                <span id="rcorr-char-${esc(qid)}" style="font-size:0.8rem;color:var(--ink-subtle);">${(draft.text || "").length} 字 · ${photos.length} 图</span>
+              </div>
+            </div>
+          </div>
+          ${thumbs ? `<div class="photo-strip">${thumbs}</div>` : ""}
+        </div>
+      `;
+      if (c && c.graded_by && c.graded_by !== "self") {
+        const fbTone = c.correct ? "ok" : c.graded_by === "ai_error" ? "bad" : "warn";
+        const strengths = (c.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        const issues = (c.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
+        extraFeedbackHtml = `
+          ${c.ocr_text ? `<div class="hint-box"><strong>订正手写识别：</strong>\n${esc(c.ocr_text)}</div>` : ""}
+          <div class="explain-box ${fbTone}"><strong>上次订正批改（${esc(c.earned)} / ${esc(c.max_score)} 分 · ${esc(c.graded_by)}）：</strong><div style="margin-top:4px;">${renderRichText(c.detailed_feedback || "")}</div>${strengths ? `<div class="answer-rubric"><strong>已改对/亮点：</strong><ul>${strengths}</ul></div>` : ""}${issues ? `<div class="answer-rubric"><strong>仍待补齐：</strong><ul>${issues}</ul></div>` : ""}</div>
+        `;
+      }
+      primaryBtns = `
+        <button type="button" class="btn btn-sm btn-primary" ${isGrading ? "disabled" : ""} onclick="runnerSubmitSubjCorrAi('${esc(qid)}')">${ICONS.sparkles} ${isGrading ? "AI 批改中..." : "AI 批改订正"}</button>
+        <button type="button" class="btn btn-sm btn-soft" ${isGrading ? "disabled" : ""} onclick="runnerMarkCorrDone('${esc(qid)}')">${ICONS.check} 标记已订正（自查掌握）</button>
+        <button type="button" class="btn btn-sm" ${isGrading ? "disabled" : ""} onclick="runnerSaveCorrDraft('${esc(qid)}')">保存草稿</button>
+      `;
+    }
+
+    const reasonSet = new Set(draft.reason_tags || []);
+    const reasonChips = CORRECTION_REASONS.map((tag) => `
+      <button type="button" class="reason-chip ${reasonSet.has(tag) ? "active" : ""}" onclick="runnerToggleCorrReason('${esc(qid)}', '${esc(tag)}')">${esc(tag)}</button>
+    `).join("");
+
+    return `
+      <div class="correction-panel runner-corr-panel" id="runner-corr-${esc(qid)}">
+        <div class="correction-editor">
+          <div class="corr-editor-head">
+            <div class="chip-row">
+              <strong>${ICONS.edit} 订正本题</strong>
+              <span style="font-size:0.82rem;color:var(--ink-subtle);">保留首次作答与得分，交卷后自动带入批改报告</span>
+            </div>
+            <button type="button" class="btn btn-xs btn-ghost" onclick="runnerToggleCorr('${esc(qid)}')">收起</button>
+          </div>
+          ${inputHtml}
+          ${extraFeedbackHtml}
+          <div class="corr-meta-block">
+            <div style="font-size:0.86rem;font-weight:700;color:var(--ink-muted);">错因归类（可多选）</div>
+            <div class="reason-chip-row">${reasonChips}</div>
+            <label for="rcorr-note-${esc(qid)}" style="display:block;font-size:0.86rem;font-weight:700;color:var(--ink-muted);margin-bottom:5px;">订正笔记 / 错因反思</label>
+            <textarea id="rcorr-note-${esc(qid)}" class="corr-note-input" rows="2"
+              placeholder="记一下这次为什么错、下次怎么避坑..."
+              oninput="onRunnerCorrNoteInput('${esc(qid)}', this.value)">${esc(draft.note || "")}</textarea>
+          </div>
+          <div class="corr-actions">
+            ${primaryBtns}
+            ${c ? `<button type="button" class="btn btn-sm btn-ghost corr-reset-btn" style="color:var(--bad);" onclick="runnerResetCorr('${esc(qid)}')">重置</button>` : ""}
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function isAnswerShown(r, q) {
@@ -2912,6 +3182,7 @@
 
     let okCount = 0;
     let badCount = 0;
+    let corrCount = 0;
     const dotsHtml = r.questions.map((q, idx) => {
       const cls = ["q-dot"];
       if (q.type === "subjective") cls.push("subj-dot");
@@ -2920,6 +3191,10 @@
       if (st === "ok") { cls.push("dot-ok"); okCount += 1; }
       else if (st === "partial") { cls.push("dot-partial"); }
       else if (st === "bad") { cls.push("dot-bad"); badCount += 1; }
+      if (r.corrections && r.corrections[q.id] && r.corrections[q.id].status === "corrected") {
+        cls.push("dot-corrected");
+        corrCount += 1;
+      }
       if (r.viewMode === "single" && idx === r.curIdx) cls.push("current");
       if (r.flags[q.id]) cls.push("flagged");
       return `<button id="qdot-${esc(q.id)}" class="${cls.join(" ")}" title="第 ${idx + 1} 题 · ${typeLabel(q)}" onclick="jumpToQuestion(${idx})">${idx + 1}</button>`;
@@ -2934,7 +3209,7 @@
         </div>
         <div class="nav-grid">${dotsHtml}</div>
         <div id="runner-legend-row" class="legend-row">
-          ${buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount)}
+          ${buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount, corrCount)}
         </div>
         <div style="font-size:0.8rem;color:var(--ink-subtle);margin-top:10px;line-height:1.55;">
           快捷键：A-D / 1-4 选选项 · ← / → 切题${hasAudio ? " · R 重听录音" : ""} · 大题区支持 Ctrl+V 直接贴图
@@ -3004,6 +3279,9 @@
           const isOk = selSet.size === ansSet.size && [...selSet].every((x) => ansSet.has(x));
           const title = isOk ? "✓ 回答正确" : `✗ ${checked ? "回答有误 · " : ""}正确答案：${ansArr.join("") || "暂无"}`;
           bodyHtml += `<div class="explain-box ${isOk ? "ok" : "bad"}"><strong>${esc(title)}</strong><div style="margin-top:6px;">${renderRichText(q.explanation || "暂无解析")}</div></div>`;
+          if ((checked && !isOk) || (r.corrections && r.corrections[q.id])) {
+            bodyHtml += renderRunnerCorrectionPanel(r, q);
+          }
         } else {
           bodyHtml += `<div class="explain-box ok"><strong>参考答案：${esc(ansArr.join("") || "暂无")}</strong><div style="margin-top:6px;">${renderRichText(q.explanation || "暂无解析")}</div></div>`;
         }
@@ -3046,12 +3324,20 @@
         const isFull = Number(lg.max_score) > 0 && Number(lg.earned) >= Number(lg.max_score);
         const clsTone = isFull ? "ok" : Number(lg.earned) > 0 ? "warn" : "bad";
         const verdictLabel = isFull ? "✓ 回答正确" : Number(lg.earned) > 0 ? "◐ 部分得分" : "✗ 回答有误";
+        const isCorrDone = Boolean(r.corrections && r.corrections[q.id] && r.corrections[q.id].status === "corrected");
+        const corrHeaderAction = isCorrDone
+          ? `<span class="badge badge-ok" style="margin-left:auto;">${ICONS.check} 已订正</span>`
+          : (!isFull ? `<button type="button" class="btn btn-xs btn-soft" style="margin-left:auto;" onclick="focusRunnerCorrection('${esc(q.id)}')">${ICONS.edit} 订正本题</button>` : "");
         const rbList = (lg.rubric_breakdown || []).map((rb) => `<li>${renderRichText(rb.point)}：<strong>${rb.earned}/${rb.max} 分</strong>${rb.comment ? ` · ${renderRichText(rb.comment)}` : ""}</li>`).join("");
         const strengthsList = (lg.strengths || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
         const issuesList = (lg.issues || []).map((s) => `<li>${renderRichText(s)}</li>`).join("");
         liveGradeHtml = `
           <div class="explain-box ${clsTone}">
-            <strong>${verdictLabel} · ${lg.earned} / ${lg.max_score} 分</strong> <span class="badge badge-gray" style="margin-left:6px;">${esc(lg.graded_by || "local")}</span>
+            <div class="live-grade-head">
+              <strong>${verdictLabel} · ${lg.earned} / ${lg.max_score} 分</strong>
+              <span class="badge badge-gray">${esc(lg.graded_by || "local")}</span>
+              ${corrHeaderAction}
+            </div>
             ${lg.detailed_feedback ? `<div style="margin-top:6px;">${renderRichText(lg.detailed_feedback)}</div>` : ""}
             ${lg.ocr_text ? `<div style="margin-top:8px;"><strong>手写识别：</strong>${esc(lg.ocr_text)}</div>` : ""}
             ${strengthsList ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${strengthsList}</ul></div>` : ""}
@@ -3059,6 +3345,7 @@
             ${rbList ? `<div class="answer-rubric"><strong>采分点得分：</strong><ul>${rbList}</ul></div>` : ""}
             <details ${revealed ? "open" : ""} style="margin-top:10px;white-space:normal;"><summary style="cursor:pointer;font-weight:700;">查看完整参考答案</summary>${renderSubjectiveRefAnswer(refAns)}</details>
           </div>
+          ${(!isFull || (r.corrections && r.corrections[q.id])) ? renderRunnerCorrectionPanel(r, q) : ""}
         `;
       }
       const thumbs = photos.map((fn) => {
@@ -3196,10 +3483,11 @@
     lastPointerDownInteractive = Boolean(e.target && e.target.closest && e.target.closest("button, a, label, .q-dot, .opt-item"));
   }, true);
 
-  function buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount) {
+  function buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount, corrCount = 0) {
     return [
       `<span class="legend-dot"><i style="background:var(--primary-soft);border:1px solid var(--primary-border);"></i>已答 ${doneCount}</span>`,
       (okCount + badCount > 0) ? `<span class="legend-dot"><i style="background:var(--ok);"></i>对 ${okCount}</span><span class="legend-dot"><i style="background:var(--bad);"></i>错 ${badCount}</span>` : "",
+      corrCount > 0 ? `<span class="legend-dot"><i style="background:var(--ok-soft);border:1px solid var(--ok);box-shadow:inset 0 -2px 0 var(--ok);"></i>已订正 ${corrCount}</span>` : "",
       `<span class="legend-dot"><i style="background:var(--surface-soft);border:1px dashed var(--border-strong);"></i>大题</span>`,
       `<span class="legend-dot"><i style="background:#f59e0b;"></i>标记 ${flagCount}</span>`
     ].join("");
@@ -3212,10 +3500,12 @@
     const pct = Math.round((doneCount / Math.max(1, total)) * 100);
     let okCount = 0;
     let badCount = 0;
+    let corrCount = 0;
     r.questions.forEach((x) => {
       const s = evaluateLocalQuestion(r, x);
       if (s === "ok") okCount += 1;
       else if (s === "bad") badCount += 1;
+      if (r.corrections && r.corrections[x.id] && r.corrections[x.id].status === "corrected") corrCount += 1;
     });
     const flagCount = Object.values(r.flags || {}).filter(Boolean).length;
     const progText = document.getElementById("runner-progress-text");
@@ -3225,7 +3515,7 @@
     const cardCnt = document.getElementById("runner-card-count");
     if (cardCnt) cardCnt.textContent = `${doneCount}/${total}`;
     const legend = document.getElementById("runner-legend-row");
-    if (legend) legend.innerHTML = buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount);
+    if (legend) legend.innerHTML = buildRunnerLegendHtml(doneCount, okCount, badCount, flagCount, corrCount);
   }
 
   function syncFillDomInPlace(r, q, skipFeedbackShift = false) {
@@ -3245,6 +3535,7 @@
       dot.classList.toggle("dot-ok", st === "ok");
       dot.classList.toggle("dot-bad", st === "bad");
       dot.classList.toggle("dot-partial", st === "partial");
+      dot.classList.toggle("dot-corrected", Boolean(r.corrections && r.corrections[q.id] && r.corrections[q.id].status === "corrected"));
     }
     if (revBtn) {
       const shown = isAnswerShown(r, q);
@@ -3331,12 +3622,399 @@
       });
       r.liveGrades[qid] = res.item;
       r.checked[qid] = true;
+      saveDraft();
     } catch (err) {
       toast("核对失败：" + err.message);
     } finally {
       r.liveGrading[qid] = false;
       renderRunner();
     }
+  };
+
+  window.runnerToggleCorr = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    if (!r.corrOpen) r.corrOpen = {};
+    const next = !isRunnerCorrOpen(r, q);
+    r.corrOpen[qid] = next;
+    if (next) getRunnerCorrDraft(r, q);
+    renderRunnerKeepScroll();
+  };
+
+  window.focusRunnerCorrection = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    if (!r.corrOpen) r.corrOpen = {};
+    r.corrOpen[qid] = true;
+    getRunnerCorrDraft(r, q);
+    renderRunnerKeepScroll();
+    requestAnimationFrame(() => {
+      const box = document.getElementById(`runner-corr-${qid}`);
+      if (box) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const inp = document.getElementById(`rcorr-text-${qid}`) || document.getElementById(`rcorr-fill-${qid}`);
+      if (inp) inp.focus({ preventScroll: true });
+    });
+  };
+
+  window.runnerCopyOrigText = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = getRunnerCorrDraft(r, q);
+    draft.text = String(r.answers[qid] || "");
+    renderRunnerKeepScroll();
+  };
+
+  window.runnerSelectCorrOpt = function (qid, key, qtype) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = getRunnerCorrDraft(r, q);
+    if (qtype === "multi") {
+      const set = new Set(Array.isArray(draft.answer) ? draft.answer : []);
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+      draft.answer = Array.from(set).sort();
+    } else {
+      draft.answer = [key];
+    }
+    renderRunnerKeepScroll();
+  };
+
+  window.onRunnerCorrFillInput = function (qid, val) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (q) getRunnerCorrDraft(r, q).answer = val;
+  };
+
+  window.onRunnerCorrTextInput = function (qid, val) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = getRunnerCorrDraft(r, q);
+    draft.text = val;
+    const el = document.getElementById(`rcorr-char-${qid}`);
+    if (el) el.textContent = `${val.length} 字 · ${(draft.photos || []).length} 图`;
+  };
+
+  window.onRunnerCorrNoteInput = function (qid, val) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (q) getRunnerCorrDraft(r, q).note = val;
+  };
+
+  window.runnerToggleCorrReason = function (qid, tag) {
+    const r = state.runner;
+    if (!r) return;
+    const draft = syncRunnerCorrInputsFromDom(qid);
+    if (!draft) return;
+    const idx = draft.reason_tags.indexOf(tag);
+    if (idx >= 0) draft.reason_tags.splice(idx, 1);
+    else draft.reason_tags.push(tag);
+    renderRunnerKeepScroll();
+  };
+
+  window.runnerSubmitObjCorr = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = syncRunnerCorrInputsFromDom(qid);
+    if (!draft) return;
+    const prev = (r.corrections && r.corrections[qid]) || {};
+    const maxScore = Number(q.score || 1);
+    let ok = false;
+    let storedAns = draft.answer;
+    let wrongReason = "";
+
+    if (q.type === "fill") {
+      const ua = String(draft.answer || "").trim();
+      if (!ua) { toast("请先填写订正答案"); return; }
+      const acc = getFillAcceptable(q);
+      ok = acc.some((a) => normFill(ua) === normFill(a));
+      storedAns = ua;
+      if (!ok) wrongReason = `填写为「${ua}」，与标准答案不符`;
+    } else {
+      const sel = Array.isArray(draft.answer) ? draft.answer : (draft.answer ? [String(draft.answer)] : []);
+      const uaList = Array.from(new Set(sel.map((x) => String(x).trim().toUpperCase()).filter(Boolean))).sort();
+      if (!uaList.length) { toast("请先选择订正选项"); return; }
+      const correctArr = Array.from(new Set((Array.isArray(q.answer) ? q.answer : (q.answer ? [q.answer] : [])).map((x) => String(x).trim().toUpperCase()).filter(Boolean))).sort();
+      ok = uaList.length === correctArr.length && uaList.every((v, i) => v === correctArr[i]);
+      storedAns = uaList;
+      if (!ok) {
+        if (q.type === "multi") {
+          const missing = correctArr.filter((x) => !uaList.includes(x));
+          const extra = uaList.filter((x) => !correctArr.includes(x));
+          const parts = [];
+          if (missing.length) parts.push(`漏选 ${missing.join("")}`);
+          if (extra.length) parts.push(`误选 ${extra.join("")}`);
+          wrongReason = parts.join("、") || "选项不匹配";
+        } else {
+          wrongReason = `误选 ${uaList.join("")}（应为 ${correctArr.join("")}）`;
+        }
+      }
+    }
+
+    if (!r.corrections) r.corrections = {};
+    r.corrections[qid] = {
+      status: ok ? "corrected" : "retrying",
+      answer: storedAns,
+      correct: ok,
+      earned: ok ? maxScore : 0,
+      max_score: maxScore,
+      wrong_reason: wrongReason,
+      graded_by: "auto",
+      note: String(draft.note || "").trim(),
+      reason_tags: draft.reason_tags.slice(),
+      attempts_count: Number(prev.attempts_count || 0) + 1,
+      updated_at: fmtNowStr()
+    };
+    if (!r.corrOpen) r.corrOpen = {};
+    if (ok) r.corrOpen[qid] = false;
+    saveDraft();
+    renderRunnerKeepScroll();
+    toast(ok ? "订正正确！交卷后将自动带入批改报告" : "还有点偏差，再检查一下哦");
+  };
+
+  window.runnerSubmitSubjCorrAi = async function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = syncRunnerCorrInputsFromDom(qid);
+    if (!draft) return;
+    if (!String(draft.text || "").trim() && !(draft.photos || []).length) {
+      toast("请先敲字或上传订正照片后再提交 AI 批改");
+      return;
+    }
+    if (!r.corrGrading) r.corrGrading = {};
+    r.corrGrading[qid] = true;
+    renderRunnerKeepScroll();
+    try {
+      const res = await api("/api/grade-question", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quiz_id: r.quiz.id,
+          qid,
+          answer: String(draft.text || ""),
+          photos: draft.photos || [],
+          is_correction: true,
+          prev_item: (r.liveGrades && r.liveGrades[qid]) || {}
+        })
+      });
+      const it = res.item || {};
+      const prev = (r.corrections && r.corrections[qid]) || {};
+      const isOk = Boolean(it.correct);
+      if (!r.corrections) r.corrections = {};
+      r.corrections[qid] = {
+        status: isOk ? "corrected" : "retrying",
+        text: String(draft.text || ""),
+        photos: (draft.photos || []).slice(),
+        earned: it.earned,
+        max_score: it.max_score,
+        correct: isOk,
+        graded_by: it.graded_by || "",
+        ai_error: it.ai_error || "",
+        ocr_text: it.ocr_text || "",
+        detailed_feedback: it.detailed_feedback || "",
+        rubric_breakdown: it.rubric_breakdown || [],
+        strengths: it.strengths || [],
+        issues: it.issues || [],
+        note: String(draft.note || "").trim(),
+        reason_tags: draft.reason_tags.slice(),
+        attempts_count: Number(prev.attempts_count || 0) + 1,
+        updated_at: fmtNowStr()
+      };
+      if (!r.corrOpen) r.corrOpen = {};
+      if (isOk) r.corrOpen[qid] = false;
+      saveDraft();
+      toast(isOk ? "AI 判定订正达标！交卷后自动带入批改报告" : "AI 已返回订正评语，可对照继续完善");
+    } catch (err) {
+      toast("AI 批改订正失败：" + err.message);
+    } finally {
+      if (r.corrGrading) r.corrGrading[qid] = false;
+      renderRunnerKeepScroll();
+    }
+  };
+
+  window.runnerMarkCorrDone = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = syncRunnerCorrInputsFromDom(qid);
+    if (!draft) return;
+    const prev = Object.assign({}, (r.corrections && r.corrections[qid]) || {});
+    prev.status = "corrected";
+    prev.correct = true;
+    prev.graded_by = prev.graded_by || "self";
+    prev.note = String(draft.note || "").trim();
+    prev.reason_tags = draft.reason_tags.slice();
+    prev.updated_at = fmtNowStr();
+    if (q.type === "subjective") {
+      prev.text = String(draft.text || "");
+      prev.photos = (draft.photos || []).slice();
+    } else {
+      prev.answer = Array.isArray(draft.answer) ? draft.answer.slice() : draft.answer;
+    }
+    if (!r.corrections) r.corrections = {};
+    r.corrections[qid] = prev;
+    if (!r.corrOpen) r.corrOpen = {};
+    r.corrOpen[qid] = false;
+    saveDraft();
+    renderRunnerKeepScroll();
+    toast("已标记本题订正完成");
+  };
+
+  window.runnerSaveCorrDraft = function (qid, silent = false) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    const draft = syncRunnerCorrInputsFromDom(qid);
+    if (!draft) return;
+    const prev = Object.assign({}, (r.corrections && r.corrections[qid]) || {});
+    prev.status = prev.status === "corrected" ? "corrected" : "retrying";
+    prev.note = String(draft.note || "").trim();
+    prev.reason_tags = draft.reason_tags.slice();
+    prev.updated_at = fmtNowStr();
+    if (q.type === "subjective") {
+      prev.text = String(draft.text || "");
+      prev.photos = (draft.photos || []).slice();
+    } else {
+      prev.answer = Array.isArray(draft.answer) ? draft.answer.slice() : draft.answer;
+    }
+    if (!r.corrections) r.corrections = {};
+    r.corrections[qid] = prev;
+    saveDraft();
+    if (!silent) {
+      renderRunnerKeepScroll();
+      toast("订正草稿与笔记已保存");
+    }
+  };
+
+  window.runnerResetCorr = function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    if (!confirm("确定清空本题的订正记录吗？（首次作答与得分不受影响）")) return;
+    if (r.corrections) delete r.corrections[qid];
+    if (r.corrDrafts) delete r.corrDrafts[qid];
+    if (r.corrOpen) r.corrOpen[qid] = r.viewMode === "single";
+    saveDraft();
+    renderRunnerKeepScroll();
+    toast("已重置本题订正记录");
+  };
+
+  async function uploadRunnerCorrPhoto(qid, dataUrl, filename = "photo.jpg") {
+    const r = state.runner;
+    if (!r) return;
+    const draft = syncRunnerCorrInputsFromDom(qid);
+    if (!draft) return;
+    const sid = `${r.sessionId}_corr`;
+    try {
+      const res = await api("/api/upload-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: state.netInfo.upload_token, session_id: sid, qid, data_url: dataUrl, filename
+        })
+      });
+      if (!draft.photos.includes(res.filename)) draft.photos.push(res.filename);
+      if (!r.corrPhotoUrls) r.corrPhotoUrls = {};
+      r.corrPhotoUrls[res.filename] = res.url;
+      runnerSaveCorrDraft(qid, true);
+      renderRunnerKeepScroll();
+      toast("订正照片已附加到本题");
+    } catch (err) {
+      toast("上传订正照片失败：" + err.message);
+    }
+  }
+
+  window.onPickRunnerCorrPhoto = async function (evt, qid) {
+    for (const f of Array.from(evt.target.files || [])) {
+      if (f.type.startsWith("image/")) await uploadRunnerCorrPhoto(qid, await readFileAsDataUrl(f), f.name);
+    }
+    evt.target.value = "";
+  };
+
+  window.onDropRunnerCorrPhoto = async function (evt, qid) {
+    evt.preventDefault();
+    for (const f of Array.from((evt.dataTransfer && evt.dataTransfer.files) || [])) {
+      if (f.type.startsWith("image/")) await uploadRunnerCorrPhoto(qid, await readFileAsDataUrl(f), f.name);
+    }
+  };
+
+  window.onPasteRunnerCorrPhoto = async function (evt, qid) {
+    for (const it of Array.from((evt.clipboardData && evt.clipboardData.items) || [])) {
+      if (it.type && it.type.startsWith("image/")) {
+        const file = it.getAsFile();
+        if (file) {
+          evt.preventDefault();
+          await uploadRunnerCorrPhoto(qid, await readFileAsDataUrl(file), "paste.png");
+        }
+      }
+    }
+  };
+
+  window.rotateRunnerCorrPhoto = async function (qid, filename) {
+    try {
+      const res = await api("/api/rotate-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ filename })
+      });
+      if (state.runner) {
+        if (!state.runner.corrPhotoUrls) state.runner.corrPhotoUrls = {};
+        state.runner.corrPhotoUrls[filename] = res.url;
+        renderRunnerKeepScroll();
+      }
+      toast("已顺时针旋转 90°");
+    } catch (err) {
+      toast("旋转失败：" + err.message);
+    }
+  };
+
+  window.removeRunnerCorrPhoto = async function (qid, filename) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid);
+    if (!q) return;
+    try {
+      await api(`/api/photo/${encodeURIComponent(filename)}?t=${encodeURIComponent(state.netInfo.upload_token)}`, { method: "DELETE" });
+      const draft = getRunnerCorrDraft(r, q);
+      draft.photos = (draft.photos || []).filter((f) => f !== filename);
+      runnerSaveCorrDraft(qid, true);
+      renderRunnerKeepScroll();
+    } catch (err) {
+      toast("删除照片失败：" + err.message);
+    }
+  };
+
+  window.openRunnerCorrQrModal = async function (qid) {
+    const r = state.runner;
+    if (!r) return;
+    const q = r.questions.find((x) => x.id === qid) || { id: qid, stem: "" };
+    await openQrModal(qid, {
+      mode: "runner_corr",
+      sessionId: `${r.sessionId}_corr`,
+      qid,
+      title: `${r.quiz.subject} · ${qid} 订正`,
+      stem: q.stem || ""
+    });
+  };
+
+  window.openRunnerCorrCamModal = async function (qid) {
+    await openCamModal(qid, { mode: "runner_corr", qid });
   };
 
   window.onTextAnswer = function (qid, val) {
@@ -3481,6 +4159,33 @@
     if (!ctx) return;
     try {
       const res = await api(`/api/session-photos?session=${encodeURIComponent(ctx.sessionId)}&qid=${encodeURIComponent(ctx.qid)}`);
+      if (ctx.mode === "runner_corr") {
+        const r = state.runner;
+        if (!r) return;
+        const q = r.questions.find((x) => x.id === ctx.qid);
+        if (!q) return;
+        const draft = getRunnerCorrDraft(r, q);
+        if (!draft) return;
+        if (!r.corrPhotoUrls) r.corrPhotoUrls = {};
+        let changed = false;
+        (res.photos || []).forEach((p) => {
+          if (!draft.photos.includes(p.filename)) {
+            draft.photos.push(p.filename);
+            r.corrPhotoUrls[p.filename] = p.url;
+            changed = true;
+          }
+        });
+        if (changed) {
+          runnerSaveCorrDraft(ctx.qid, true);
+          renderRunnerKeepScroll();
+          toast("收到手机刚拍的订正照片！");
+        }
+        document.getElementById("qr-live-photos").innerHTML = draft.photos.map((fn) => {
+          const u = r.corrPhotoUrls[fn] || `/uploads/${fn}`;
+          return `<div class="photo-thumb" style="width:88px;height:88px;"><img src="${esc(u)}" onclick="openLightbox('${esc(u)}')" /></div>`;
+        }).join("");
+        return;
+      }
       if (ctx.mode === "correction") {
         if (!state.result) return;
         const draft = getCorrectionDraft(ctx.qid);
@@ -3560,7 +4265,9 @@
     canvas.getContext("2d").drawImage(vid, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
     closeCamModal();
-    if (ctx.mode === "correction") {
+    if (ctx.mode === "runner_corr") {
+      await uploadRunnerCorrPhoto(ctx.qid, dataUrl, "webcam.jpg");
+    } else if (ctx.mode === "correction") {
       await uploadCorrectionPhoto(ctx.qid, dataUrl, "webcam.jpg");
     } else {
       await uploadDataUrlForQid(ctx.qid, dataUrl, "webcam.jpg");
@@ -3589,7 +4296,9 @@
           answers: r.answers,
           photos: r.photos,
           elapsed_sec: r.elapsedSec,
-          mode: r.mode
+          mode: r.mode,
+          live_grades: r.liveGrades || {},
+          corrections: r.corrections || {}
         })
       });
       await pollGradeJob(res.job_id);
@@ -4726,7 +5435,10 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
     if (state.view === "runner" && state.runner && state.runner.questions.length) {
       const r = state.runner;
       const q = r.questions[r.curIdx] || r.questions[0];
-      return buildQuestionContext(r.quiz, q, { userAnswer: r.answers[q.id] });
+      return buildQuestionContext(r.quiz, q, {
+        userAnswer: r.answers[q.id],
+        correction: (r.corrections && r.corrections[q.id]) || null
+      });
     }
     if (state.view === "study" && state.study && state.study.guide) {
       const g = state.study.guide;
@@ -4879,7 +5591,10 @@ ${strengths ? `<div class="answer-rubric"><strong>亮点：</strong><ul>${streng
     let ctx = null;
     if (source === "runner" && state.runner) {
       const q = state.runner.questions.find((x) => x.id === qid);
-      ctx = buildQuestionContext(state.runner.quiz, q, { userAnswer: state.runner.answers[qid] });
+      ctx = buildQuestionContext(state.runner.quiz, q, {
+        userAnswer: state.runner.answers[qid],
+        correction: (state.runner.corrections && state.runner.corrections[qid]) || null
+      });
     } else if (source === "result" && state.result) {
       const quiz = state.result.quiz || {};
       const q = (quiz.questions || []).find((x) => x.id === qid);

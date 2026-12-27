@@ -561,6 +561,8 @@ def _run_grade_job(
     photos: dict[str, list[str]],
     elapsed_sec: int,
     mode: str,
+    live_grades: dict[str, Any] | None = None,
+    corrections: dict[str, Any] | None = None,
 ) -> None:
     cfg = load_config()
     q_order = {q["id"]: idx for idx, q in enumerate(questions_to_grade)}
@@ -581,7 +583,18 @@ def _run_grade_job(
             qid = q["id"]
             text_ans = str(answers.get(qid) or "")
             pfiles = [os.path.basename(x) for x in (photos.get(qid) or []) if x]
-            res = grade_subjective_question(q, text_ans, pfiles, UPLOADS_DIR, cfg)
+            lg = (live_grades or {}).get(qid)
+            if (
+                isinstance(lg, dict)
+                and lg.get("qid") == qid
+                and lg.get("kind") == "subjective"
+                and str(lg.get("graded_by") or "").startswith("ai:")
+                and str(lg.get("user_text") or "") == text_ans
+                and [os.path.basename(x) for x in (lg.get("photos") or []) if x] == pfiles
+            ):
+                res = dict(lg)
+            else:
+                res = grade_subjective_question(q, text_ans, pfiles, UPLOADS_DIR, cfg)
             with _LOCK:
                 JOBS[job_id]["done_subjective"] += 1
             return res
@@ -591,6 +604,14 @@ def _run_grade_job(
             for fut in futs:
                 res = fut.result()
                 graded_map[res["qid"]] = res
+
+    for qid, raw_corr in (corrections or {}).items():
+        if qid in graded_map and isinstance(raw_corr, dict) and raw_corr:
+            corr = dict(raw_corr)
+            if isinstance(corr.get("photos"), list):
+                corr["photos"] = [os.path.basename(x) for x in corr["photos"] if x]
+            corr["status"] = "corrected" if corr.get("status") == "corrected" else "retrying"
+            graded_map[qid]["correction"] = corr
 
     graded_items = sorted(graded_map.values(), key=lambda x: q_order.get(x["qid"], 9999))
 
@@ -1326,6 +1347,8 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                         body.get("photos") or {},
                         int(body.get("elapsed_sec") or 0),
                         str(body.get("mode") or "full"),
+                        body.get("live_grades") or {},
+                        body.get("corrections") or {},
                     ),
                     daemon=True,
                 )
@@ -1501,7 +1524,13 @@ class QuizRequestHandler(BaseHTTPRequestHandler):
                 if q.get("type") == "subjective":
                     cfg = load_config()
                     pfiles = [os.path.basename(x) for x in (body.get("photos") or []) if x]
-                    item = grade_subjective_question(q, str(body.get("answer") or ""), pfiles, UPLOADS_DIR, cfg)
+                    if bool(body.get("is_correction")):
+                        prev_item = body.get("prev_item") if isinstance(body.get("prev_item"), dict) else {}
+                        item = grade_subjective_correction(
+                            q, prev_item, str(body.get("answer") or ""), pfiles, UPLOADS_DIR, cfg
+                        )
+                    else:
+                        item = grade_subjective_question(q, str(body.get("answer") or ""), pfiles, UPLOADS_DIR, cfg)
                 else:
                     item = grade_objective_question(q, body.get("answer"))
                 return self._send_json(HTTPStatus.OK, {"ok": True, "item": item})

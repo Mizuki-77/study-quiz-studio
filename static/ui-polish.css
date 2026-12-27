@@ -879,6 +879,52 @@ table.clean-table tbody tr { transition: background-color 0.15s ease; }
   outline: none;
 }
 
+.live-grade-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-grade-head .btn-soft {
+  background: var(--surface);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.runner-corr-panel {
+  margin-top: 12px;
+}
+
+.runner-corr-bar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.runner-corr-textarea {
+  min-height: 112px;
+}
+
+.q-dot.dot-corrected {
+  border-color: var(--ok);
+  box-shadow: inset 0 -3px 0 var(--ok);
+}
+
+.q-dot.dot-corrected.current {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.28);
+}
+
 /* ---------- 11. Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
