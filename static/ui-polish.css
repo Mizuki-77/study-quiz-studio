@@ -455,6 +455,12 @@ table.clean-table tbody tr { transition: background-color 0.15s ease; }
   overflow: hidden;
 }
 .toast.show { transform: none; }
+[data-theme="dark"] .toast {
+  background: color-mix(in srgb, var(--surface-hover) 94%, transparent);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
 .toast::before {
   content: "i";
   width: 20px; height: 20px;
